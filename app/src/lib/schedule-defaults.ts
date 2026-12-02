@@ -5,6 +5,7 @@ import type {
   ScheduleCategory,
   SchoolWindowRule,
   SelectedWizardSkill,
+  SunsetWindow,
 } from "@/types/schedule";
 import {
   calculateAgeYears,
@@ -36,6 +37,201 @@ export function isAfternoonNapBlock(block: ScheduleBlock): boolean {
   if (block.category !== "rest") return false;
   const t = block.objectTitle.toLowerCase();
   return t.includes("tidur siang") || t.includes("afternoon nap") || t.includes("power nap");
+}
+
+export interface SmartSlotParams {
+  dayOfWeek: number;
+  durationMin: number;
+  category: ScheduleCategory;
+  existingBlocks: ScheduleBlock[];
+  profile: LearnerProfile;
+  modePreset: string;
+  sabbathWin?: SunsetWindow;
+  excludeBlockId?: string;
+}
+
+export interface SmartSlotResult {
+  dayOfWeek: number;
+  startMin: number;
+  endMin: number;
+}
+
+function scoreSlotForCategory(
+  startMin: number,
+  dayOfWeek: number,
+  category: ScheduleCategory
+): number {
+  const isWeekend = dayOfWeek === 5 || dayOfWeek === 6;
+  // Return lower penalty = better fit (chronobiology-aware domain scheduling)
+  if (category === "rest") {
+    return Math.abs(startMin - (13 * 60 + 15));
+  }
+  if (category === "school") {
+    return Math.abs(startMin - (7 * 60 + 30));
+  }
+  if (category === "sabbath") {
+    if (dayOfWeek === 5) return Math.abs(startMin - 9 * 60);
+    return Math.abs(startMin - (6 * 60 + 30));
+  }
+  if (
+    category === "sports" ||
+    category === "music" ||
+    category === "play" ||
+    category === "wellness"
+  ) {
+    if (isWeekend) {
+      // Prefer crisp weekend morning (08:30–11:30) or relaxed afternoon (15:00–17:30)
+      return Math.min(Math.abs(startMin - 9 * 60), Math.abs(startMin - (15 * 60 + 30)) + 25);
+    }
+    // Prefer late afternoon physical/creative window (15:30–18:00)
+    return Math.abs(startMin - (15 * 60 + 45));
+  }
+  // Cognitive / STEM / Languages / Finance / Meta-learning
+  if (isWeekend) {
+    return Math.min(Math.abs(startMin - (9 * 60 + 30)), Math.abs(startMin - 14 * 60) + 20);
+  }
+  // Prefer prime post-nap focus window (14:00–17:00), then calm evening review (18:45–20:00)
+  return Math.min(Math.abs(startMin - (14 * 60 + 15)), Math.abs(startMin - 19 * 60) + 45);
+}
+
+/**
+ * Smart Duration-Based Open-Slot Finder.
+ * Given a day, duration (e.g. 30 min), category, and existing blocks, dynamically finds
+ * the cleanest conflict-free time window honoring school hours, afternoon nap, Sabbath guard,
+ * and breathing buffers between activities.
+ */
+export function findSmartOpenSlot(params: SmartSlotParams): SmartSlotResult | null {
+  const {
+    dayOfWeek,
+    category,
+    existingBlocks,
+    profile,
+    modePreset,
+    excludeBlockId,
+  } = params;
+  const durationMin = Math.max(15, Math.min(240, Math.round(params.durationMin)));
+  const sabbathWin = params.sabbathWin ?? computeWeeklySabbathWindow(new Date(), profile);
+  const isSabbathProtected =
+    profile.sabbathEnabled && category !== "sabbath" && category !== "rest";
+
+  // Respect Saturday Sabbath Guard for non-Sabbath / non-Rest activities
+  if (isSabbathProtected && dayOfWeek === profile.sabbathEndDow) {
+    return null;
+  }
+
+  const dayStart = category === "sabbath" || category === "rest" ? 6 * 60 : 6 * 60 + 45;
+  let dayEnd = category === "rest" ? 21 * 60 : 20 * 60 + 30;
+  if (isSabbathProtected && dayOfWeek === profile.sabbathStartDow) {
+    dayEnd = Math.min(dayEnd, sabbathWin.prepStartMin);
+  }
+  if (dayEnd - dayStart < durationMin) return null;
+
+  // Build sorted occupied intervals on this day (existing active blocks + enabled school window)
+  const occupied: Array<{ start: number; end: number }> = [];
+  for (const b of existingBlocks) {
+    if (b.deletedAt) continue;
+    if (b.modePreset !== modePreset) continue;
+    if (b.dayOfWeek !== dayOfWeek) continue;
+    if (excludeBlockId && b.id === excludeBlockId) continue;
+    occupied.push({ start: b.startMin, end: b.endMin });
+  }
+  if (modePreset !== "holiday") {
+    const win = profile.schoolWindows.find((w) => w.dayOfWeek === dayOfWeek && w.enabled);
+    if (win) {
+      occupied.push({ start: win.startMin, end: win.endMin });
+    }
+  }
+  occupied.sort((a, b) => a.start - b.start);
+
+  // Merge overlapping occupied intervals
+  const merged: Array<{ start: number; end: number }> = [];
+  for (const iv of occupied) {
+    const last = merged[merged.length - 1];
+    if (!last || iv.start > last.end) {
+      merged.push({ ...iv });
+    } else {
+      last.end = Math.max(last.end, iv.end);
+    }
+  }
+
+  // Try preferred breathing buffers in order: 15m -> 5m -> 0m (always ZERO overlap!)
+  for (const buffer of [15, 5, 0]) {
+    const candidates: Array<{ startMin: number; score: number }> = [];
+    let cursor = dayStart;
+
+    const considerGap = (gapStart: number, gapEnd: number) => {
+      const alignedStart = Math.ceil(gapStart / 5) * 5;
+      const latestStart = gapEnd - durationMin;
+      if (latestStart < alignedStart) return;
+
+      // Sample candidate start points in 15-min steps + exact boundaries so chronobiology scoring picks the ideal slot
+      const pts = new Set<number>([alignedStart, Math.floor(latestStart / 5) * 5]);
+      for (let t = Math.ceil(alignedStart / 15) * 15; t <= latestStart; t += 15) {
+        pts.add(t);
+      }
+      for (const s of pts) {
+        if (s >= alignedStart && s + durationMin <= gapEnd) {
+          candidates.push({
+            startMin: s,
+            score: scoreSlotForCategory(s, dayOfWeek, category),
+          });
+        }
+      }
+    };
+
+    for (const iv of merged) {
+      const gapEnd = Math.min(dayEnd, iv.start - buffer);
+      if (gapEnd > cursor) {
+        considerGap(cursor, gapEnd);
+      }
+      cursor = Math.max(cursor, iv.end + buffer);
+    }
+    if (dayEnd > cursor) {
+      considerGap(cursor, dayEnd);
+    }
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => a.score - b.score || a.startMin - b.startMin);
+      const best = candidates[0];
+      return {
+        dayOfWeek,
+        startMin: best.startMin,
+        endMin: best.startMin + durationMin,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Find the best open slot across the entire week (prefers least-loaded valid day).
+ */
+export function findSmartOpenSlotAcrossWeek(
+  params: Omit<SmartSlotParams, "dayOfWeek"> & { preferredDays?: number[] }
+): SmartSlotResult | null {
+  const candidateDays =
+    params.preferredDays && params.preferredDays.length > 0
+      ? params.preferredDays
+      : [0, 1, 2, 3, 4, 6, 5];
+
+  // Order candidate days by current active block count (least busy first)
+  const dayLoad = new Map<number, number>();
+  for (const d of candidateDays) {
+    const count = params.existingBlocks.filter(
+      (b) => !b.deletedAt && b.modePreset === params.modePreset && b.dayOfWeek === d
+    ).length;
+    dayLoad.set(d, count);
+  }
+  const orderedDays = [...candidateDays].sort(
+    (a, b) => (dayLoad.get(a) ?? 0) - (dayLoad.get(b) ?? 0)
+  );
+
+  for (const d of orderedDays) {
+    const hit = findSmartOpenSlot({ ...params, dayOfWeek: d });
+    if (hit) return hit;
+  }
+  return null;
 }
 
 export function buildAfternoonNapBlock(params: {
@@ -238,6 +434,7 @@ export function generateDynamicScheduleTemplate(
     }
 
     const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
+    const effectiveGrade = profile.gradeLabel?.trim() || ageBand.gradeLabel;
     if (!isHoliday && schoolWin && schoolWin.enabled && !isSabbathDay) {
       blocks.push(
         makeBlock(
@@ -245,7 +442,7 @@ export function generateDynamicScheduleTemplate(
           schoolWin.startMin,
           schoolWin.endMin,
           "school",
-          `${schoolWin.label} · ${ageBand.gradeLabel}`,
+          `${schoolWin.label} · ${effectiveGrade}`,
           "01-k12-exam-systems",
           "Fokus aktif di kelas dan catat poin penting",
           true
@@ -331,59 +528,29 @@ export function generateDynamicScheduleTemplate(
           b.endMin > startMin
       );
 
-    // 1. Place all user-pinned custom courses / skills FIRST on their exact chosen days & times
-    for (const entry of pinnedEntries) {
+    // 1. Place all user-pinned courses FIRST:
+    //    - If exact start time was given, place at that exact time.
+    //    - If ONLY days + duration were given (no specific start time!), intelligently find the
+    //      cleanest open slot on each chosen day via findSmartOpenSlot (ZERO overlap, ZERO 15:00 stacking!).
+    const pinnedWithExactTime = pinnedEntries.filter((e) => e.preferredStartMin !== undefined);
+    const pinnedDurationOnly = pinnedEntries.filter((e) => e.preferredStartMin === undefined);
+
+    for (const entry of pinnedWithExactTime) {
       const resolved = resolveCatalogObjectForAge(entry.catalog, age);
-      const dur = Math.max(20, entry.durationMin ?? resolved.recommendedDurationMin);
+      const dur = Math.max(15, entry.durationMin ?? resolved.recommendedDurationMin);
       const uniqueDays = Array.from(new Set(entry.preferredDays || [])).filter(
         (d) => d >= 0 && d <= 6
       );
       for (const dayIdx of uniqueDays) {
-        const startMin =
-          entry.preferredStartMin !== undefined
-            ? entry.preferredStartMin
-            : dayIdx === 6
-              ? 9 * 60
-              : 15 * 60;
+        const startMin = entry.preferredStartMin!;
         const endMin = Math.min(22 * 60, startMin + dur);
         if (endMin <= startMin) continue;
         blocks.push(buildFromEntry(entry, dayIdx, startMin, endMin, true));
       }
     }
 
-    // 2. Fill remaining open afternoon/evening/weekend slots ONLY from unpinned flexPool
-    //    (deduplicated per day so the same course never repeats twice on the same day!)
-    let cursor = 0;
-    const placedFlexOnDay = new Map<number, Set<string>>();
-    const placeFlexIfOpen = (dayOfWeek: number, startMin: number, maxEndMin: number) => {
-      if (rotationPool.length === 0) return startMin;
-      const usedToday = placedFlexOnDay.get(dayOfWeek) ?? new Set<string>();
-      let chosen: SelectedWizardSkill | null = null;
-      for (let attempt = 0; attempt < rotationPool.length; attempt++) {
-        const candidate = rotationPool[(cursor + attempt) % rotationPool.length];
-        if (!usedToday.has(candidate.catalog.id)) {
-          chosen = candidate;
-          cursor = (cursor + attempt + 1) % rotationPool.length;
-          break;
-        }
-      }
-      if (!chosen) return startMin;
-
-      const resolved = resolveCatalogObjectForAge(chosen.catalog, age);
-      const desiredDur = chosen.durationMin ?? resolved.recommendedDurationMin;
-      const available = maxEndMin - startMin;
-      if (available < 25) return startMin;
-      const dur = Math.min(Math.max(25, desiredDur), available);
-      const endMin = startMin + dur;
-      if (overlapsExisting(dayOfWeek, startMin, endMin)) return startMin;
-
-      usedToday.add(chosen.catalog.id);
-      placedFlexOnDay.set(dayOfWeek, usedToday);
-      blocks.push(buildFromEntry(chosen, dayOfWeek, startMin, endMin, false));
-      return endMin;
-    };
-
-    // Helper to place Afternoon Nap ("Tidur Siang") cleanly without overlapping school, pinned courses, or Sabbath
+    // Place Morning/Night routines, Afternoon Nap, and Sabbath anchors BEFORE smart-duration placement
+    // so duration-only courses automatically dodge school, nap, night sleep, and Sabbath windows!
     const placeNapIfAllowed = (dayOfWeek: number, preferredStartMin: number): number => {
       if (!napCfg.enabled || !napCfg.days.includes(dayOfWeek)) return preferredStartMin;
       const napEnd = Math.min(17 * 60, preferredStartMin + napCfg.durationMin);
@@ -402,23 +569,13 @@ export function generateDynamicScheduleTemplate(
       return napEnd;
     };
 
-    // Mon–Thu (0..3)
     for (let d = 0; d <= 3; d++) {
       const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
       const minNapStart =
         !isHoliday && schoolWin && schoolWin.enabled
           ? Math.max(napCfg.startMin, schoolWin.endMin + 30)
           : napCfg.startMin;
-      const napEnd = placeNapIfAllowed(d, minNapStart);
-      const afternoonStart = napCfg.enabled && napCfg.days.includes(d)
-        ? Math.max(13 * 60 + 45, napEnd + 15)
-        : !isHoliday && schoolWin && schoolWin.enabled
-          ? Math.max(13 * 60 + 45, schoolWin.endMin + 75)
-          : 14 * 60;
-      const end1 = placeFlexIfOpen(d, afternoonStart, afternoonStart + 60);
-      const slot2Start = end1 + 20;
-      placeFlexIfOpen(d, slot2Start, Math.min(18 * 60, slot2Start + 60));
-      placeFlexIfOpen(d, 19 * 60, 20 * 60);
+      placeNapIfAllowed(d, minNapStart);
       blocks.push(
         makeBlock(
           d,
@@ -434,7 +591,6 @@ export function generateDynamicScheduleTemplate(
       );
     }
 
-    // Friday (4): Afternoon Nap right after Friday school + pre-sunset safe slots capped strictly before Sabbath prep
     const friLimit = profile.sabbathEnabled
       ? Math.max(14 * 60 + 30, sabbathWin.prepStartMin)
       : 18 * 60;
@@ -443,15 +599,10 @@ export function generateDynamicScheduleTemplate(
       !isHoliday && friWin && friWin.enabled
         ? Math.max(12 * 60 + 15, friWin.endMin + 30)
         : Math.min(napCfg.startMin, 12 * 60 + 30);
-    const friNapEnd =
-      friNapStart + napCfg.durationMin <= friLimit - 30
-        ? placeNapIfAllowed(4, friNapStart)
-        : 13 * 60;
-    const friStudyStart = Math.max(13 * 60 + 15, friNapEnd + 15);
-    const fri1End = placeFlexIfOpen(4, friStudyStart, Math.min(friLimit, friStudyStart + 75));
-    if (fri1End + 45 <= friLimit) {
-      placeFlexIfOpen(4, fri1End + 15, friLimit);
+    if (friNapStart + napCfg.durationMin <= friLimit - 30) {
+      placeNapIfAllowed(4, friNapStart);
     }
+    placeNapIfAllowed(6, napCfg.startMin);
 
     if (profile.sabbathEnabled) {
       blocks.push(
@@ -500,17 +651,74 @@ export function generateDynamicScheduleTemplate(
           "worship_allowed"
         )
       );
-    } else {
-      placeFlexIfOpen(5, 9 * 60 + 30, 11 * 60);
-      placeFlexIfOpen(5, 14 * 60, 15 * 60 + 30);
     }
 
-    // Sunday (6)
-    placeFlexIfOpen(6, 9 * 60 + 30, 11 * 60);
-    const sunNapEnd = placeNapIfAllowed(6, napCfg.startMin);
-    const sunAfternoonStart = Math.max(14 * 60, sunNapEnd + 15);
-    placeFlexIfOpen(6, sunAfternoonStart, sunAfternoonStart + 75);
-    placeFlexIfOpen(6, Math.max(15 * 60 + 45, sunAfternoonStart + 90), 17 * 60 + 15);
+    // 2. Now smart-place pinned-day courses that gave ONLY duration (no specific start time!)
+    for (const entry of pinnedDurationOnly) {
+      const resolved = resolveCatalogObjectForAge(entry.catalog, age);
+      const dur = Math.max(15, entry.durationMin ?? resolved.recommendedDurationMin);
+      const uniqueDays = Array.from(new Set(entry.preferredDays || [])).filter(
+        (d) => d >= 0 && d <= 6
+      );
+      for (const dayIdx of uniqueDays) {
+        const slot = findSmartOpenSlot({
+          dayOfWeek: dayIdx,
+          durationMin: dur,
+          category: entry.catalog.category,
+          existingBlocks: blocks,
+          profile,
+          modePreset,
+          sabbathWin,
+        });
+        if (slot) {
+          blocks.push(buildFromEntry(entry, dayIdx, slot.startMin, slot.endMin, false));
+        }
+      }
+    }
+
+    // 3. Smartly distribute unpinned flexPool items (duration-only, no day/time specified)
+    //    across balanced days using findSmartOpenSlot (strict exact durationMin, 0 overlaps, max 1x/day!)
+    if (rotationPool.length > 0) {
+      const flexDays = profile.sabbathEnabled ? [0, 1, 2, 3, 4, 6] : [0, 1, 2, 3, 4, 5, 6];
+      const placedFlexOnDay = new Map<number, Set<string>>();
+      let cursor = 0;
+
+      // Target up to 2 balanced flex sessions per Mon-Thu/Sun and 1 on Fri
+      for (const dayIdx of flexDays) {
+        const targetSlots = dayIdx === 4 ? 1 : 2;
+        const usedToday = placedFlexOnDay.get(dayIdx) ?? new Set<string>();
+        for (let s = 0; s < targetSlots; s++) {
+          let chosen: SelectedWizardSkill | null = null;
+          for (let attempt = 0; attempt < rotationPool.length; attempt++) {
+            const candidate = rotationPool[(cursor + attempt) % rotationPool.length];
+            if (!usedToday.has(candidate.catalog.id)) {
+              chosen = candidate;
+              cursor = (cursor + attempt + 1) % rotationPool.length;
+              break;
+            }
+          }
+          if (!chosen) break;
+
+          const resolved = resolveCatalogObjectForAge(chosen.catalog, age);
+          const dur = Math.max(15, chosen.durationMin ?? resolved.recommendedDurationMin);
+          const slot = findSmartOpenSlot({
+            dayOfWeek: dayIdx,
+            durationMin: dur,
+            category: chosen.catalog.category,
+            existingBlocks: blocks,
+            profile,
+            modePreset,
+            sabbathWin,
+          });
+          if (slot) {
+            usedToday.add(chosen.catalog.id);
+            placedFlexOnDay.set(dayIdx, usedToday);
+            blocks.push(buildFromEntry(chosen, dayIdx, slot.startMin, slot.endMin, false));
+          }
+        }
+      }
+    }
+
     return blocks;
   }
 

@@ -682,7 +682,12 @@
     "emptyScheduleTitle": "スケジュールはまだ空です",
     "emptyScheduleDesc": "各曜日の + ボタンから活動を追加するか、テンプレート再生成をクリックしてください。",
     "movedWithOverlapMsg": "「{title}」を{day}へ移動しました（{clash}と重複中 — クリックして調整）。",
-    "movedCleanMsg": "「{title}」を{day}（{time}）へ移動しました。"
+    "movedCleanMsg": "「{title}」を{day}（{time}）へ移動しました。",
+    "smartSlotActiveBadge": "スマート自動配置",
+    "autoSmartTimeToggle": "スマート自動時刻（所要時間から空き枠へ配置）",
+    "autoSmartTimeHint": "手動時刻モード",
+    "gradeInputExample": "例：小学4年、中学1年",
+    "customStartOptionalLabel": "開始時刻（空欄 = スマート自動配置）"
   },
   "admin": {
     "title": "バックエンド管理コンソール",

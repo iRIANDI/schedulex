@@ -682,7 +682,12 @@
     "emptyScheduleTitle": "当前日程表为空",
     "emptyScheduleDesc": "点击任意日期列中的 + 按钮添加活动，或点击重新生成模板自动填充。",
     "movedWithOverlapMsg": "已将“{title}”移至{day}（与{clash}时间冲突，点击卡片调整时间）。",
-    "movedCleanMsg": "已将“{title}”移至{day}（{time}）。"
+    "movedCleanMsg": "已将“{title}”移至{day}（{time}）。",
+    "smartSlotActiveBadge": "智能自动排期",
+    "autoSmartTimeToggle": "智能自动时间（按时长自动避冲突排入）",
+    "autoSmartTimeHint": "手动时间模式",
+    "gradeInputExample": "例如：四年级、初一、高一",
+    "customStartOptionalLabel": "开始时间（留空 = 智能自动排期）"
   },
   "admin": {
     "title": "后台管理控制台",

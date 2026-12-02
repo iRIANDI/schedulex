@@ -15,17 +15,7 @@ import {
   Check,
   AlertTriangle,
   Sunrise,
-  BookOpen,
-  Music,
-  Trophy,
-  Cpu,
-  TrendingUp,
-  MessageSquare,
-  Brain,
-  HeartPulse,
-  GraduationCap,
   Sparkles,
-  Gamepad2,
   Moon,
   ListChecks,
   Pencil,
@@ -126,6 +116,7 @@ import {
   exportScheduleToDesignerPDF,
 } from "@/lib/schedule-export-pdf";
 import { buildActivityBlueprint } from "@/lib/activity-syllabus";
+import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { scheduleCatalogSeed } from "@/lib/schedule-catalog-seed";
 import { ultimateGlobalCatalogSeed } from "@/lib/ultimate-global-catalog-seed";
@@ -133,29 +124,6 @@ import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { ProfileManagerModal } from "./ProfileManagerModal";
 import { ActivityMentorDrawer } from "./ActivityMentorDrawer";
 import { ScheduleOnboardingWizard } from "./ScheduleOnboardingWizard";
-
-const CATEGORY_STYLE: Record<
-  ScheduleCategory,
-  {
-    accentVar: string;
-    tintVar: string;
-    borderVar: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }
-> = {
-  math: { accentVar: "var(--phase-1-accent)", tintVar: "var(--phase-1-tint)", borderVar: "var(--phase-1-border)", icon: BookOpen },
-  music: { accentVar: "var(--phase-5-accent)", tintVar: "var(--phase-5-tint)", borderVar: "var(--phase-5-border)", icon: Music },
-  sports: { accentVar: "var(--phase-2-accent)", tintVar: "var(--phase-2-tint)", borderVar: "var(--phase-2-border)", icon: Trophy },
-  ai_tech: { accentVar: "var(--phase-6-accent)", tintVar: "var(--phase-6-tint)", borderVar: "var(--phase-6-border)", icon: Cpu },
-  finance_biz: { accentVar: "var(--phase-3-accent)", tintVar: "var(--phase-3-tint)", borderVar: "var(--phase-3-border)", icon: TrendingUp },
-  communication: { accentVar: "var(--phase-4-accent)", tintVar: "var(--phase-4-tint)", borderVar: "var(--phase-4-border)", icon: MessageSquare },
-  learning_meta: { accentVar: "var(--phase-0-accent)", tintVar: "var(--phase-0-tint)", borderVar: "var(--phase-0-border)", icon: Brain },
-  wellness: { accentVar: "var(--phase-2-accent)", tintVar: "var(--phase-2-tint)", borderVar: "var(--phase-2-border)", icon: HeartPulse },
-  school: { accentVar: "var(--phase-1-accent)", tintVar: "var(--phase-1-tint)", borderVar: "var(--phase-1-border)", icon: GraduationCap },
-  sabbath: { accentVar: "var(--phase-0-accent)", tintVar: "var(--phase-0-tint)", borderVar: "var(--phase-0-border)", icon: Sparkles },
-  play: { accentVar: "var(--phase-6-accent)", tintVar: "var(--phase-6-tint)", borderVar: "var(--phase-6-border)", icon: Gamepad2 },
-  rest: { accentVar: "var(--muted-foreground)", tintVar: "var(--secondary)", borderVar: "var(--border)", icon: Moon },
-};
 
 function downloadTextFile(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -201,6 +169,8 @@ export function ScheduleWorkspace() {
   const [hideRest, setHideRest] = useState(false);
   const [mobileDay, setMobileDay] = useState(0);
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
+  const [dragOverDay, setDragOverDay] = useState<number | null>(null);
+  const [spotlightCat, setSpotlightCat] = useState<ScheduleCategory | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [syncBusy, setSyncBusy] = useState(false);
 
@@ -574,6 +544,32 @@ export function ScheduleWorkspace() {
     } else {
       setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
       setProfile(next);
+      // If gradeLabel changed, update active school block titles immediately so "Kelas 4" reflects everywhere!
+      const nextGrade = next.gradeLabel?.trim();
+      const prevGrade = profile.gradeLabel?.trim();
+      if (nextGrade && nextGrade !== prevGrade) {
+        const nowIso = new Date().toISOString();
+        const updatedSchools = blocksRef.current
+          .filter((b) => !b.deletedAt && b.category === "school")
+          .map((b) => {
+            const win = next.schoolWindows.find((w) => w.dayOfWeek === b.dayOfWeek);
+            const prefix = win?.label || (b.dayOfWeek === 4 ? "Sekolah (Jumat)" : "Sekolah");
+            return {
+              ...b,
+              objectTitle: `${prefix} · ${nextGrade}`,
+              version: b.version + 1,
+              updatedAt: nowIso,
+            };
+          });
+        if (updatedSchools.length > 0) {
+          await saveBlocksBatchOfflineFirst(updatedSchools, user?.id);
+          setBlocks((prev) => {
+            const map = new Map(prev.map((x) => [x.id, x]));
+            for (const s of updatedSchools) map.set(s.id, s);
+            return Array.from(map.values());
+          });
+        }
+      }
       setStatusMessage(`Profile "${next.displayName}" saved.`);
     }
     const pending = await getPendingOutbox();
@@ -2228,23 +2224,25 @@ export function ScheduleWorkspace() {
             })}
           </span>
           <div className="flex flex-wrap gap-1.5">
-            {weeklyMetrics.sortedCats.slice(0, 6).map(([catKey, mins]) => {
-              const meta = CATEGORY_STYLE[catKey];
+            {weeklyMetrics.sortedCats.slice(0, 8).map(([catKey, mins]) => {
+              const meta = CATEGORY_THEME[catKey];
               const Icon = meta.icon;
+              const isSpotlight = spotlightCat === catKey;
               return (
-                <span
+                <button
                   key={catKey}
-                  className="inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium"
-                  style={{
-                    backgroundColor: meta.tintVar,
-                    borderColor: meta.borderVar,
-                    color: meta.accentVar,
-                  }}
+                  type="button"
+                  onMouseEnter={() => setSpotlightCat(catKey)}
+                  onMouseLeave={() => setSpotlightCat(null)}
+                  onClick={() => setSpotlightCat((cur) => (cur === catKey ? null : catKey))}
+                  style={getCategoryCssVars(catKey)}
+                  data-selected={isSpotlight ? "true" : "false"}
+                  className="cat-choice-pill inline-flex cursor-pointer items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold"
                 >
-                  <Icon className="h-3 w-3" />
+                  <Icon className="h-3 w-3" aria-hidden="true" />
                   {t(`cat_${catKey}`)}: {(mins / 60).toFixed(1)}
                   {t("hoursShort")}
-                </span>
+                </button>
               );
             })}
           </div>
@@ -2339,14 +2337,23 @@ export function ScheduleWorkspace() {
             .sort((a, b) => a.startMin - b.startMin);
           const isSabbathDay = profile.sabbathEnabled && dayIdx === profile.sabbathEndDow;
 
+          const isDragTarget = dragOverDay === dayIdx;
+
           return (
             <div
               key={dayName}
               data-day-col
               onDragOver={(e) => {
-                if (canEdit) e.preventDefault();
+                if (canEdit) {
+                  e.preventDefault();
+                  if (dragOverDay !== dayIdx) setDragOverDay(dayIdx);
+                }
+              }}
+              onDragLeave={() => {
+                if (dragOverDay === dayIdx) setDragOverDay(null);
               }}
               onDrop={() => {
+                setDragOverDay(null);
                 if (!canEdit || !dragBlockId) return;
                 const found = blocks.find((x) => x.id === dragBlockId);
                 if (found && found.dayOfWeek !== dayIdx) {
@@ -2382,18 +2389,27 @@ export function ScheduleWorkspace() {
                 }
                 setDragBlockId(null);
               }}
-              className={`${
+              className={`schedule-day-cell group/col ${
                 mobileDay === dayIdx ? "flex" : "hidden lg:flex"
-              } min-h-[320px] flex-col space-y-2.5 rounded-[12px] border p-3 ${
-                isSabbathDay
-                  ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/25"
-                  : "border-[var(--node-border)] bg-[var(--node-surface)]/70"
+              } min-h-[340px] flex-col space-y-2.5 rounded-[12px] border p-3 ${
+                isDragTarget
+                  ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] ring-2 ring-[var(--phase-0-accent)]/40"
+                  : isSabbathDay
+                    ? "border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)]/50"
+                    : "border-[var(--node-border)] bg-[var(--node-surface)]/80"
               }`}
             >
-              <div className="flex items-center justify-between gap-1.5 border-b border-border pb-2">
-                <h2 className="truncate text-sm font-semibold text-foreground">{dayName}</h2>
+              <div className="flex items-center justify-between gap-1.5 border-b border-border/80 pb-2 transition-colors group-hover/col:border-[var(--phase-0-border)]">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h2 className="truncate text-sm font-bold text-foreground transition-colors group-hover/col:text-[var(--phase-0-accent)]">
+                    {dayName}
+                  </h2>
+                  <span className="rounded-[4px] bg-secondary px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                    {dayItems.length}
+                  </span>
+                </div>
                 {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
-                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--phase-3-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--phase-3-accent)]">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]">
                     <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
                     {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
                   </span>
@@ -2401,7 +2417,7 @@ export function ScheduleWorkspace() {
                 {isSabbathDay && (
                   <span
                     title={`${t("sabbathTag")} · ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--phase-0-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--phase-0-accent)]"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-sabbath-accent)]"
                   >
                     <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
                     {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
@@ -2411,10 +2427,11 @@ export function ScheduleWorkspace() {
 
               <div className="flex-1 space-y-2">
                 {dayItems.map((b) => {
-                  const meta = CATEGORY_STYLE[b.category] ?? CATEGORY_STYLE.learning_meta;
+                  const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
                   const CatIcon = meta.icon;
                   const conflict = conflictsMap.get(b.id);
                   const doneToday = b.completedDates?.includes(todayIso);
+                  const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
                   const displayTitle = localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles);
                   const bp = buildActivityBlueprint(b, activeAge, profile.longTermGoal, locale);
                   const syl = syllabusMap[b.id];
@@ -2426,19 +2443,24 @@ export function ScheduleWorkspace() {
                     <div
                       key={b.id}
                       draggable={canEdit}
+                      style={getCategoryCssVars(b.category)}
                       onDragStart={() => {
                         if (canEdit) setDragBlockId(b.id);
                       }}
+                      onDragEnd={() => {
+                        setDragBlockId(null);
+                        setDragOverDay(null);
+                      }}
                       onClick={() => openBlockDrawer(b, "syllabus")}
-                      className={`group relative flex cursor-pointer overflow-hidden rounded-[9px] border bg-[var(--node-surface)] transition-[transform,border-color] duration-150 hover:-translate-y-0.5 ${
+                      className={`schedule-block-card group relative flex cursor-pointer overflow-hidden rounded-[10px] border ${
                         conflict
-                          ? "border-[var(--phase-3-accent)] ring-1 ring-[var(--phase-3-accent)]"
-                          : "border-[var(--node-border)]"
-                      } ${doneToday ? "opacity-65" : ""}`}
+                          ? "ring-2 ring-[var(--phase-3-accent)]"
+                          : ""
+                      } ${doneToday ? "opacity-65" : ""} ${dimmedBySpotlight ? "opacity-35" : ""}`}
                     >
                       <div
                         aria-hidden="true"
-                        className="w-[3.5px] shrink-0"
+                        className="w-[4.5px] shrink-0"
                         style={{ backgroundColor: meta.accentVar }}
                       />
 
@@ -2452,7 +2474,7 @@ export function ScheduleWorkspace() {
                               e.stopPropagation();
                               openBlockDrawer(b, canEdit ? "edit" : "syllabus");
                             }}
-                            className="cursor-pointer whitespace-nowrap rounded-[4px] px-1 py-0.5 font-mono text-[10.5px] font-semibold tracking-tight text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-foreground"
+                            className="cursor-pointer whitespace-nowrap rounded-[5px] bg-background/75 px-1.5 py-0.5 font-mono text-[10.5px] font-bold tracking-tight text-foreground tabular-nums transition-colors hover:bg-background"
                           >
                             {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
                           </button>
@@ -2472,32 +2494,33 @@ export function ScheduleWorkspace() {
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
                                 doneToday
                                   ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
-                                  : "border-border bg-background text-muted-foreground hover:border-foreground"
+                                  : "border-border/80 bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
                               }`}
                             />
                           ) : (
                             <span
                               title={t("guestReadOnlyBadge")}
-                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-secondary/60 text-muted-foreground"
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-background/75 text-muted-foreground"
                             >
                               <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-start gap-1.5">
+                        {/* Bold Domain Badge + Title */}
+                        <div className="space-y-1">
                           <span
-                            aria-hidden="true"
-                            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px]"
+                            className="inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-bold leading-none"
                             style={{
-                              backgroundColor: meta.tintVar,
-                              color: meta.accentVar,
+                              backgroundColor: meta.accentVar,
+                              color: "var(--phase-on-accent)",
                             }}
                           >
-                            <CatIcon className="h-2.5 w-2.5" />
+                            <CatIcon className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span className="truncate">{t(`cat_${b.category}`)}</span>
                           </span>
                           <p
-                            className={`text-xs font-semibold leading-snug text-foreground ${
+                            className={`text-xs font-bold leading-snug text-foreground ${
                               doneToday ? "line-through" : ""
                             }`}
                           >

@@ -52,6 +52,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Light Mode — Warm Architectural Paper & High-Contrast Ink (WCAG AAA) */
   --background: oklch(0.982 0.005 85);
   --foreground: oklch(0.175 0.012 260);
@@ -91,14 +92,21 @@
   /* Diagram & Skill Tree Canvas Tokens — Light Mode */
   --canvas-bg: #f6f5f0;
   --canvas-dot: #d6d3c9;
-  --node-surface: #ffffff;
-  --node-surface-hover: #fcfcf9;
+  --node-surface: #fdfcf9;
+  --node-surface-hover: #f9f8f3;
   --node-border: #e1dfd6;
   --node-ink: #18181b;
   --node-subink: #52525b;
-  --minimap-bg: #ffffff;
+  --minimap-bg: #fdfcf9;
   --minimap-border: #dedcd3;
   --minimap-mask: rgba(24, 24, 27, 0.07);
+  --dialog-scrim: rgba(12, 12, 17, 0.56);
+  --day-cell-hover-shadow: 0 8px 24px -10px rgba(24, 24, 27, 0.14);
+  --card-fallback-glow: 0 6px 16px -4px rgba(24, 24, 27, 0.16);
+  --selection-bg: rgba(109, 40, 217, 0.18);
+  --selection-fg: #18181b;
+  --scrollbar-thumb: #c8c5ba;
+  --scrollbar-track: #f3f1ea;
 
   /* 7 Phase Semantic Accents — High-Contrast Light Mode (>= 5.0:1 on white) */
   --phase-on-accent: #ffffff;
@@ -136,9 +144,83 @@
   --phase-6-tint: #f0fdfa;
   --phase-6-border: #99f6e4;
   --phase-6-edge: rgba(15, 118, 110, 0.36);
+
+  /* 12 Distinct Schedule Domain Color Tokens — Bold High-Contrast Light Mode */
+  --cat-school-accent: #1d4ed8;
+  --cat-school-bg: #eff6ff;
+  --cat-school-bg-hover: #dbeafe;
+  --cat-school-border: #93c5fd;
+  --cat-school-glow: 0 6px 18px -4px rgba(29, 78, 216, 0.24);
+
+  --cat-math-accent: #4338ca;
+  --cat-math-bg: #eef2ff;
+  --cat-math-bg-hover: #e0e7ff;
+  --cat-math-border: #a5b4fc;
+  --cat-math-glow: 0 6px 18px -4px rgba(67, 56, 202, 0.24);
+
+  --cat-ai_tech-accent: #0e7490;
+  --cat-ai_tech-bg: #ecfeff;
+  --cat-ai_tech-bg-hover: #cffafe;
+  --cat-ai_tech-border: #67e8f9;
+  --cat-ai_tech-glow: 0 6px 18px -4px rgba(14, 116, 144, 0.24);
+
+  --cat-sports-accent: #047857;
+  --cat-sports-bg: #ecfdf5;
+  --cat-sports-bg-hover: #d1fae5;
+  --cat-sports-border: #6ee7b7;
+  --cat-sports-glow: 0 6px 18px -4px rgba(4, 120, 87, 0.24);
+
+  --cat-music-accent: #be185d;
+  --cat-music-bg: #fdf2f8;
+  --cat-music-bg-hover: #fce7f3;
+  --cat-music-border: #f9a8d4;
+  --cat-music-glow: 0 6px 18px -4px rgba(190, 24, 93, 0.24);
+
+  --cat-finance_biz-accent: #b45309;
+  --cat-finance_biz-bg: #fffbeb;
+  --cat-finance_biz-bg-hover: #fef3c7;
+  --cat-finance_biz-border: #fcd34d;
+  --cat-finance_biz-glow: 0 6px 18px -4px rgba(180, 83, 9, 0.24);
+
+  --cat-communication-accent: #c2410c;
+  --cat-communication-bg: #fff7ed;
+  --cat-communication-bg-hover: #ffedd5;
+  --cat-communication-border: #fdba74;
+  --cat-communication-glow: 0 6px 18px -4px rgba(194, 65, 12, 0.24);
+
+  --cat-learning_meta-accent: #6d28d9;
+  --cat-learning_meta-bg: #f5f3ff;
+  --cat-learning_meta-bg-hover: #ede9fe;
+  --cat-learning_meta-border: #c4b5fd;
+  --cat-learning_meta-glow: 0 6px 18px -4px rgba(109, 40, 217, 0.24);
+
+  --cat-wellness-accent: #0f766e;
+  --cat-wellness-bg: #f0fdfa;
+  --cat-wellness-bg-hover: #ccfbf1;
+  --cat-wellness-border: #5eead4;
+  --cat-wellness-glow: 0 6px 18px -4px rgba(15, 118, 110, 0.24);
+
+  --cat-sabbath-accent: #7e22ce;
+  --cat-sabbath-bg: #faf5ff;
+  --cat-sabbath-bg-hover: #f3e8ff;
+  --cat-sabbath-border: #d8b4fe;
+  --cat-sabbath-glow: 0 6px 18px -4px rgba(126, 34, 206, 0.26);
+
+  --cat-play-accent: #3f6212;
+  --cat-play-bg: #f7fee7;
+  --cat-play-bg-hover: #ecfccb;
+  --cat-play-border: #bef264;
+  --cat-play-glow: 0 6px 18px -4px rgba(63, 98, 18, 0.22);
+
+  --cat-rest-accent: #334155;
+  --cat-rest-bg: #f1f5f9;
+  --cat-rest-bg-hover: #e2e8f0;
+  --cat-rest-border: #94a3b8;
+  --cat-rest-glow: 0 6px 18px -4px rgba(51, 65, 85, 0.22);
 }
 
 .dark {
+  color-scheme: dark;
   /* Dark Mode — Deep Architectural Obsidian & Luminous Accessible Ink */
   --background: oklch(0.135 0.008 270);
   --foreground: oklch(0.975 0.004 85);
@@ -168,7 +250,7 @@
   --sidebar: oklch(0.16 0.01 270);
   --sidebar-foreground: oklch(0.975 0.004 85);
   --sidebar-primary: oklch(0.68 0.17 280);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0.005 85);
   --sidebar-accent: oklch(0.23 0.012 270);
   --sidebar-accent-foreground: oklch(0.975 0.004 85);
   --sidebar-border: oklch(0.27 0.012 270);
@@ -185,6 +267,13 @@
   --minimap-bg: #14141c;
   --minimap-border: #2b2b3b;
   --minimap-mask: rgba(0, 0, 0, 0.48);
+  --dialog-scrim: rgba(6, 6, 12, 0.72);
+  --day-cell-hover-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  --card-fallback-glow: 0 8px 20px -4px rgba(0, 0, 0, 0.48);
+  --selection-bg: rgba(167, 139, 250, 0.28);
+  --selection-fg: #f4f4f6;
+  --scrollbar-thumb: #3b3b4e;
+  --scrollbar-track: #14141c;
 
   /* 7 Phase Semantic Accents — Luminous Dark Mode (dark ink on accent >= 7.7:1) */
   --phase-on-accent: #0c0c11;
@@ -222,6 +311,79 @@
   --phase-6-tint: rgba(45, 212, 191, 0.14);
   --phase-6-border: rgba(45, 212, 191, 0.35);
   --phase-6-edge: rgba(45, 212, 191, 0.42);
+
+  /* 12 Distinct Schedule Domain Color Tokens — Luminous Obsidian Dark Mode */
+  --cat-school-accent: #60a5fa;
+  --cat-school-bg: rgba(59, 130, 246, 0.14);
+  --cat-school-bg-hover: rgba(59, 130, 246, 0.24);
+  --cat-school-border: rgba(96, 165, 250, 0.44);
+  --cat-school-glow: 0 8px 22px -4px rgba(59, 130, 246, 0.34);
+
+  --cat-math-accent: #818cf8;
+  --cat-math-bg: rgba(99, 102, 241, 0.15);
+  --cat-math-bg-hover: rgba(99, 102, 241, 0.26);
+  --cat-math-border: rgba(129, 140, 248, 0.46);
+  --cat-math-glow: 0 8px 22px -4px rgba(99, 102, 241, 0.34);
+
+  --cat-ai_tech-accent: #22d3ee;
+  --cat-ai_tech-bg: rgba(6, 182, 212, 0.14);
+  --cat-ai_tech-bg-hover: rgba(6, 182, 212, 0.24);
+  --cat-ai_tech-border: rgba(34, 211, 238, 0.44);
+  --cat-ai_tech-glow: 0 8px 22px -4px rgba(6, 182, 212, 0.34);
+
+  --cat-sports-accent: #34d399;
+  --cat-sports-bg: rgba(16, 185, 129, 0.14);
+  --cat-sports-bg-hover: rgba(16, 185, 129, 0.24);
+  --cat-sports-border: rgba(52, 211, 153, 0.44);
+  --cat-sports-glow: 0 8px 22px -4px rgba(16, 185, 129, 0.34);
+
+  --cat-music-accent: #f472b6;
+  --cat-music-bg: rgba(236, 72, 153, 0.14);
+  --cat-music-bg-hover: rgba(236, 72, 153, 0.25);
+  --cat-music-border: rgba(244, 114, 182, 0.46);
+  --cat-music-glow: 0 8px 22px -4px rgba(236, 72, 153, 0.34);
+
+  --cat-finance_biz-accent: #fbbf24;
+  --cat-finance_biz-bg: rgba(245, 158, 11, 0.14);
+  --cat-finance_biz-bg-hover: rgba(245, 158, 11, 0.25);
+  --cat-finance_biz-border: rgba(251, 191, 36, 0.44);
+  --cat-finance_biz-glow: 0 8px 22px -4px rgba(245, 158, 11, 0.32);
+
+  --cat-communication-accent: #fb923c;
+  --cat-communication-bg: rgba(249, 115, 22, 0.14);
+  --cat-communication-bg-hover: rgba(249, 115, 22, 0.25);
+  --cat-communication-border: rgba(251, 146, 60, 0.44);
+  --cat-communication-glow: 0 8px 22px -4px rgba(249, 115, 22, 0.32);
+
+  --cat-learning_meta-accent: #a78bfa;
+  --cat-learning_meta-bg: rgba(139, 92, 246, 0.15);
+  --cat-learning_meta-bg-hover: rgba(139, 92, 246, 0.26);
+  --cat-learning_meta-border: rgba(167, 139, 250, 0.46);
+  --cat-learning_meta-glow: 0 8px 22px -4px rgba(139, 92, 246, 0.34);
+
+  --cat-wellness-accent: #2dd4bf;
+  --cat-wellness-bg: rgba(20, 184, 166, 0.14);
+  --cat-wellness-bg-hover: rgba(20, 184, 166, 0.24);
+  --cat-wellness-border: rgba(45, 212, 191, 0.44);
+  --cat-wellness-glow: 0 8px 22px -4px rgba(20, 184, 166, 0.32);
+
+  --cat-sabbath-accent: #c084fc;
+  --cat-sabbath-bg: rgba(168, 85, 247, 0.16);
+  --cat-sabbath-bg-hover: rgba(168, 85, 247, 0.27);
+  --cat-sabbath-border: rgba(192, 132, 252, 0.48);
+  --cat-sabbath-glow: 0 8px 22px -4px rgba(168, 85, 247, 0.36);
+
+  --cat-play-accent: #a3e635;
+  --cat-play-bg: rgba(132, 204, 22, 0.13);
+  --cat-play-bg-hover: rgba(132, 204, 22, 0.23);
+  --cat-play-border: rgba(163, 230, 53, 0.42);
+  --cat-play-glow: 0 8px 22px -4px rgba(132, 204, 22, 0.3);
+
+  --cat-rest-accent: #94a3b8;
+  --cat-rest-bg: rgba(100, 116, 139, 0.18);
+  --cat-rest-bg-hover: rgba(100, 116, 139, 0.29);
+  --cat-rest-border: rgba(148, 163, 184, 0.46);
+  --cat-rest-glow: 0 8px 22px -4px rgba(100, 116, 139, 0.3);
 }
 
 @layer base {
@@ -231,15 +393,21 @@
   html {
     @apply font-sans;
     overflow-x: clip;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
   body {
     @apply bg-background text-foreground;
     overflow-x: clip;
     font-synthesis: none;
   }
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--selection-fg);
+  }
   h1, h2, h3 {
     font-family: var(--font-display);
     overflow-wrap: break-word;
+    text-wrap: balance;
   }
   .wordmark {
     font-family: var(--font-display);
@@ -258,7 +426,7 @@
   dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background: rgba(12, 12, 17, 0.56);
+    background: var(--dialog-scrim);
     backdrop-filter: blur(4px);
   }
 }
@@ -318,4 +486,76 @@ iframe.skiptranslate,
 }
 body {
   top: 0px !important;
+}
+
+/* ── Tactile 7-Day Matrix Cell & Domain-Colored Schedule Card Interactions ── */
+.schedule-day-cell {
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    box-shadow 180ms ease-out;
+}
+.schedule-day-cell:hover,
+.schedule-day-cell:focus-within {
+  border-color: var(--phase-0-border);
+  background-color: var(--node-surface-hover);
+  box-shadow: var(--day-cell-hover-shadow);
+}
+
+.schedule-block-card {
+  background-color: var(--card-bg, var(--node-surface));
+  border-color: var(--card-border, var(--node-border));
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 170ms ease-out;
+}
+.schedule-block-card:hover,
+.schedule-block-card:focus-within {
+  transform: translateY(-2px);
+  background-color: var(--card-bg-hover, var(--node-surface-hover));
+  border-color: var(--card-accent, var(--ring));
+  box-shadow: var(--card-glow, var(--card-fallback-glow));
+}
+.schedule-block-card:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+.cat-choice-pill {
+  background-color: var(--card-bg, var(--secondary));
+  border-color: var(--card-border, var(--border));
+  color: var(--card-accent, var(--foreground));
+  transition:
+    transform 120ms ease-out,
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.cat-choice-pill:hover {
+  transform: translateY(-1px);
+  background-color: var(--card-bg-hover, var(--accent));
+  border-color: var(--card-accent, var(--ring));
+  box-shadow: var(--card-glow, none);
+}
+.cat-choice-pill[data-selected="true"] {
+  background-color: var(--card-accent);
+  border-color: var(--card-accent);
+  color: var(--phase-on-accent);
+  box-shadow: var(--card-glow, none);
+}
+.cat-choice-pill:active {
+  transform: scale(0.97);
+}
+
+@media (forced-colors: active) {
+  .schedule-day-cell,
+  .schedule-block-card,
+  .cat-choice-pill {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+  .cat-choice-pill[data-selected="true"] {
+    outline: 2px solid Highlight;
+  }
 }

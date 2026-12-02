@@ -27,6 +27,7 @@ import {
   Clock,
   Lock,
   AlertTriangle,
+  Wand2,
 } from "lucide-react";
 import type {
   ActivitySyllabusProgress,
@@ -40,6 +41,8 @@ import type {
   SyllabusModuleItem,
 } from "@/types/schedule";
 import { buildActivityBlueprint } from "@/lib/activity-syllabus";
+import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
+import { findSmartOpenSlot, findSmartOpenSlotAcrossWeek } from "@/lib/schedule-defaults";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { generateUlid } from "@/lib/ulid";
@@ -166,6 +169,8 @@ export function ActivityMentorDrawer({
   const [formSabbathPolicy, setFormSabbathPolicy] =
     useState<ScheduleBlock["sabbathPolicy"]>("protect");
   const [applyScope, setApplyScope] = useState<"single" | "all_similar">("single");
+  const [autoSmartTime, setAutoSmartTime] = useState(false);
+  const [smartDurationMin, setSmartDurationMin] = useState(30);
   const [formError, setFormError] = useState("");
 
   const similarBlocks = useMemo(
@@ -173,8 +178,32 @@ export function ActivityMentorDrawer({
     [block, blocks, modePreset]
   );
 
-  const formStartMin = hhmmToMinutes(formStart);
-  const formEndMin = hhmmToMinutes(formEnd);
+  const smartSlot = useMemo(() => {
+    if (!autoSmartTime) return null;
+    return (
+      findSmartOpenSlot({
+        dayOfWeek: formDay,
+        durationMin: smartDurationMin,
+        category: formCategory,
+        existingBlocks: blocks,
+        profile,
+        modePreset,
+        excludeBlockId: block?.id,
+      }) ??
+      findSmartOpenSlotAcrossWeek({
+        durationMin: smartDurationMin,
+        category: formCategory,
+        existingBlocks: blocks,
+        profile,
+        modePreset,
+        excludeBlockId: block?.id,
+      })
+    );
+  }, [autoSmartTime, formDay, smartDurationMin, formCategory, blocks, profile, modePreset, block?.id]);
+
+  const effectiveDay = autoSmartTime && smartSlot ? smartSlot.dayOfWeek : formDay;
+  const formStartMin = autoSmartTime && smartSlot ? smartSlot.startMin : hhmmToMinutes(formStart);
+  const formEndMin = autoSmartTime && smartSlot ? smartSlot.endMin : hhmmToMinutes(formEnd);
   const timeRangeInvalid = formEndMin <= formStartMin;
 
   const overlappingBlocks = useMemo(() => {
@@ -189,13 +218,13 @@ export function ActivityMentorDrawer({
         (b) =>
           !b.deletedAt &&
           b.modePreset === modePreset &&
-          b.dayOfWeek === formDay &&
+          b.dayOfWeek === effectiveDay &&
           !excludeIds.has(b.id) &&
           b.startMin < formEndMin &&
           b.endMin > formStartMin
       )
       .sort((a, b) => a.startMin - b.startMin);
-  }, [blocks, modePreset, formDay, formStartMin, formEndMin, timeRangeInvalid, block, applyScope, similarBlocks]);
+  }, [blocks, modePreset, effectiveDay, formStartMin, formEndMin, timeRangeInvalid, block, applyScope, similarBlocks]);
 
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -239,6 +268,8 @@ export function ActivityMentorDrawer({
       setTimerSec(Math.max(5, block.endMin - block.startMin) * 60);
       setTimerRunning(false);
       setApplyScope("single");
+      setAutoSmartTime(false);
+      setSmartDurationMin(Math.max(15, block.endMin - block.startMin));
     } else {
       setFormTitle("");
       setFormI18nTitles(undefined);
@@ -251,6 +282,8 @@ export function ActivityMentorDrawer({
       setFormNotes("");
       setFormLocked(false);
       setFormSabbathPolicy("protect");
+      setAutoSmartTime(true);
+      setSmartDurationMin(30);
     }
   }, [block, initialDay, open, locale]);
 
@@ -443,8 +476,12 @@ export function ActivityMentorDrawer({
     setFormCatalogId(resolved.id);
     setFormCategory(resolved.category);
     setFormNotes(resolved.adaptedGuidance);
-    const s = hhmmToMinutes(formStart);
-    setFormEnd(minutesToHHMM(Math.min(1439, s + resolved.recommendedDurationMin)));
+    const dur = Math.max(15, resolved.recommendedDurationMin);
+    setSmartDurationMin(dur);
+    if (!autoSmartTime) {
+      const s = hhmmToMinutes(formStart);
+      setFormEnd(minutesToHHMM(Math.min(1439, s + dur)));
+    }
     setFormSabbathPolicy(
       resolved.category === "rest"
         ? "rest_allowed"
@@ -455,35 +492,30 @@ export function ActivityMentorDrawer({
   };
 
   const handleJumpToFreeSlot = () => {
-    const dur = Math.max(15, formEndMin > formStartMin ? formEndMin - formStartMin : 45);
-    const dayBlocks = blocks
-      .filter(
-        (b) =>
-          !b.deletedAt &&
-          b.modePreset === modePreset &&
-          b.dayOfWeek === formDay &&
-          b.id !== block?.id
-      )
-      .sort((a, b) => a.startMin - b.startMin);
-
-    let candidate = Math.max(6 * 60, formStartMin);
-    for (let guard = 0; guard < 30; guard++) {
-      const clash = dayBlocks.find(
-        (b) => b.startMin < candidate + dur && b.endMin > candidate
-      );
-      if (!clash) break;
-      candidate = clash.endMin + 15;
-    }
-    if (candidate + dur <= 22 * 60 + 30) {
-      setFormStart(minutesToHHMM(candidate));
-      setFormEnd(minutesToHHMM(candidate + dur));
+    const dur = Math.max(15, formEndMin > formStartMin ? formEndMin - formStartMin : smartDurationMin);
+    const found = findSmartOpenSlot({
+      dayOfWeek: formDay,
+      durationMin: dur,
+      category: formCategory,
+      existingBlocks: blocks,
+      profile,
+      modePreset,
+      excludeBlockId: block?.id,
+    });
+    if (found) {
+      setAutoSmartTime(false);
+      setFormDay(found.dayOfWeek);
+      setFormStart(minutesToHHMM(found.startMin));
+      setFormEnd(minutesToHHMM(found.endMin));
+      setSmartDurationMin(dur);
       setFormError("");
     }
   };
 
   const shiftFormTime = (delta: number) => {
-    const s = hhmmToMinutes(formStart);
-    const e = hhmmToMinutes(formEnd);
+    setAutoSmartTime(false);
+    const s = formStartMin;
+    const e = formEndMin;
     const dur = Math.max(15, e - s);
     const ns = Math.max(0, Math.min(1439 - dur, s + delta));
     setFormStart(minutesToHHMM(ns));
@@ -493,8 +525,9 @@ export function ActivityMentorDrawer({
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) return;
-    const startMin = hhmmToMinutes(formStart);
-    const endMin = hhmmToMinutes(formEnd);
+    const startMin = formStartMin;
+    const endMin = formEndMin;
+    const targetDay = effectiveDay;
     if (endMin <= startMin) {
       setFormError(t("editInvalidTimeRange"));
       return;
@@ -510,7 +543,7 @@ export function ActivityMentorDrawer({
           catalogObjectId: formCatalogId,
           skillSlug: formSkillSlug,
           category: formCategory,
-          dayOfWeek: formDay,
+          dayOfWeek: targetDay,
           startMin,
           endMin,
           isLocked: formLocked,
@@ -528,7 +561,7 @@ export function ActivityMentorDrawer({
           i18nTitles: formI18nTitles,
           category: formCategory,
           recurrenceType: "weekly",
-          dayOfWeek: formDay,
+          dayOfWeek: targetDay,
           startMin,
           endMin,
           modePreset,
@@ -1164,41 +1197,126 @@ export function ActivityMentorDrawer({
                 onCustomCreated={onCustomCatalogCreated}
               />
 
-              <form onSubmit={handleFormSubmit} className="space-y-3">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium text-foreground">
-                      {t("editTitleLabel")}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formTitle}
-                      onChange={(e) => {
-                        setFormTitle(e.target.value);
-                        // Clear stale bilingual title pair whenever user manually renames
-                        setFormI18nTitles(undefined);
-                      }}
-                      placeholder={t("editTitlePlaceholder")}
-                      className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-foreground">
-                      {t("editCategoryLabel")}
-                    </label>
-                    <select
-                      value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value as ScheduleCategory)}
-                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+              <form onSubmit={handleFormSubmit} className="space-y-3.5">
+                {/* Live Colored Schedule Matrix Card Preview */}
+                {(() => {
+                  const previewMeta = CATEGORY_THEME[formCategory] ?? CATEGORY_THEME.learning_meta;
+                  const PreviewIcon = previewMeta.icon;
+                  return (
+                    <div
+                      style={getCategoryCssVars(formCategory)}
+                      className="schedule-block-card flex overflow-hidden rounded-[10px] border"
                     >
-                      {CATEGORIES.map((k) => (
-                        <option key={k} value={k}>
-                          {t(`cat_${k}`)}
-                        </option>
-                      ))}
-                    </select>
+                      <div
+                        aria-hidden="true"
+                        className="w-[5px] shrink-0"
+                        style={{ backgroundColor: previewMeta.accentVar }}
+                      />
+                      <div className="flex flex-1 flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className="inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-bold leading-none"
+                              style={{
+                                backgroundColor: previewMeta.accentVar,
+                                color: "var(--phase-on-accent)",
+                              }}
+                            >
+                              <PreviewIcon className="h-2.5 w-2.5" aria-hidden="true" />
+                              {t(`cat_${formCategory}`)}
+                            </span>
+                            <span className="rounded bg-background/80 px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-foreground">
+                              {days[effectiveDay]} · {minutesToHHMM(formStartMin)}–{minutesToHHMM(formEndMin)} ({Math.max(0, formEndMin - formStartMin)}m)
+                            </span>
+                          </div>
+                          <p className="truncate text-xs font-bold text-foreground">
+                            {formTitle.trim() || t("editTitlePlaceholder")}
+                          </p>
+                        </div>
+                        {autoSmartTime && smartSlot && (
+                          <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--phase-2-accent)]">
+                            <Wand2 className="h-3 w-3" aria-hidden="true" />
+                            {t("smartSlotActiveBadge")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-foreground">
+                    {t("editTitleLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formTitle}
+                    onChange={(e) => {
+                      setFormTitle(e.target.value);
+                      // Clear stale bilingual title pair whenever user manually renames
+                      setFormI18nTitles(undefined);
+                    }}
+                    placeholder={t("editTitlePlaceholder")}
+                    className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
+
+                {/* Bold 12-Domain Visual Color Chip Picker */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                    {t("editCategoryLabel")}
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CATEGORIES.map((k) => {
+                      const cMeta = CATEGORY_THEME[k];
+                      const CIcon = cMeta.icon;
+                      const selected = formCategory === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => {
+                            setFormCategory(k);
+                            if (k === "rest") setFormSabbathPolicy("rest_allowed");
+                            else if (k === "sabbath") setFormSabbathPolicy("worship_allowed");
+                          }}
+                          style={getCategoryCssVars(k)}
+                          data-selected={selected ? "true" : "false"}
+                          className="cat-choice-pill inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border px-2.5 py-1.5 text-[11px] font-semibold"
+                        >
+                          <CIcon className="h-3 w-3" aria-hidden="true" />
+                          <span>{t(`cat_${k}`)}</span>
+                        </button>
+                      );
+                    })}
                   </div>
+                </div>
+
+                {/* Smart Auto-Time Toggle Bar (Duration-only Intelligent Placement!) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/45 px-3 py-2 text-xs">
+                  <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={autoSmartTime}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setAutoSmartTime(checked);
+                        if (!checked && smartSlot) {
+                          setFormDay(smartSlot.dayOfWeek);
+                          setFormStart(minutesToHHMM(smartSlot.startMin));
+                          setFormEnd(minutesToHHMM(smartSlot.endMin));
+                        }
+                      }}
+                    />
+                    <Wand2 className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
+                    <span>{t("autoSmartTimeToggle")}</span>
+                  </label>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {autoSmartTime && smartSlot
+                      ? `${days[smartSlot.dayOfWeek]} ${minutesToHHMM(smartSlot.startMin)}–${minutesToHHMM(smartSlot.endMin)}`
+                      : t("autoSmartTimeHint")}
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1207,7 +1325,7 @@ export function ActivityMentorDrawer({
                       {t("editDayLabel")}
                     </label>
                     <select
-                      value={formDay}
+                      value={effectiveDay}
                       onChange={(e) => setFormDay(Number(e.target.value))}
                       className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
                     >
@@ -1224,9 +1342,12 @@ export function ActivityMentorDrawer({
                     </label>
                     <input
                       type="time"
-                      value={formStart}
-                      onChange={(e) => setFormStart(e.target.value)}
-                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                      value={minutesToHHMM(formStartMin)}
+                      onChange={(e) => {
+                        setAutoSmartTime(false);
+                        setFormStart(e.target.value);
+                      }}
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 font-mono text-xs text-foreground"
                     />
                   </div>
                   <div>
@@ -1235,9 +1356,12 @@ export function ActivityMentorDrawer({
                     </label>
                     <input
                       type="time"
-                      value={formEnd}
-                      onChange={(e) => setFormEnd(e.target.value)}
-                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                      value={minutesToHHMM(formEndMin)}
+                      onChange={(e) => {
+                        setAutoSmartTime(false);
+                        setFormEnd(e.target.value);
+                      }}
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 font-mono text-xs text-foreground"
                     />
                   </div>
                   <div>
@@ -1291,19 +1415,29 @@ export function ActivityMentorDrawer({
                     +30m
                   </button>
                   <span className="ml-2 text-muted-foreground">{t("durationLabel")}</span>
-                  {QUICK_DURATIONS.map((dur) => (
-                    <button
-                      key={dur}
-                      type="button"
-                      onClick={() => {
-                        const s = hhmmToMinutes(formStart);
-                        setFormEnd(minutesToHHMM(Math.min(1439, s + dur)));
-                      }}
-                      className="rounded-[6px] border border-border bg-background px-2 py-1 font-mono text-foreground hover:bg-accent"
-                    >
-                      {dur}m
-                    </button>
-                  ))}
+                  {QUICK_DURATIONS.map((dur) => {
+                    const isActiveDur = Math.max(0, formEndMin - formStartMin) === dur;
+                    return (
+                      <button
+                        key={dur}
+                        type="button"
+                        onClick={() => {
+                          setSmartDurationMin(dur);
+                          if (!autoSmartTime) {
+                            const s = formStartMin;
+                            setFormEnd(minutesToHHMM(Math.min(1439, s + dur)));
+                          }
+                        }}
+                        className={`cursor-pointer rounded-[6px] border px-2 py-1 font-mono transition-colors ${
+                          isActiveDur
+                            ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] font-bold text-[var(--phase-0-accent)]"
+                            : "border-border bg-background text-foreground hover:bg-accent"
+                        }`}
+                      >
+                        {dur}m
+                      </button>
+                    );
+                  })}
                   <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground">
                     <input
                       type="checkbox"

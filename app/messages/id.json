@@ -682,7 +682,12 @@
     "emptyScheduleTitle": "Papan jadwal Anda masih kosong",
     "emptyScheduleDesc": "Tambahkan aktivitas rapi lewat tombol + di kolom hari, atau klik Buat Ulang Template untuk isi otomatis.",
     "movedWithOverlapMsg": "\"{title}\" dipindah ke {day} (bentrok dengan {clash} — klik kartu untuk geser jam).",
-    "movedCleanMsg": "\"{title}\" dipindah ke {day} ({time})."
+    "movedCleanMsg": "\"{title}\" dipindah ke {day} ({time}).",
+    "smartSlotActiveBadge": "Auto-Jam Cerdas",
+    "autoSmartTimeToggle": "Auto-Jam Cerdas (tempatkan otomatis sesuai durasi)",
+    "autoSmartTimeHint": "Mode jam manual",
+    "gradeInputExample": "Contoh: Kelas 4, SMP Kelas 7, SMA Kelas 10",
+    "customStartOptionalLabel": "Jam Mulai (kosongkan = Auto-Jam Cerdas)"
   },
   "admin": {
     "title": "Konsol Backend Admin",

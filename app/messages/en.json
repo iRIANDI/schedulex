@@ -682,7 +682,12 @@
     "emptyScheduleTitle": "Your schedule is currently empty",
     "emptyScheduleDesc": "Add activities cleanly using the + buttons on any day column, or click Regenerate Template to fill automatically.",
     "movedWithOverlapMsg": "Moved \"{title}\" to {day} (overlaps with {clash} — click card to adjust time).",
-    "movedCleanMsg": "Moved \"{title}\" to {day} ({time})."
+    "movedCleanMsg": "Moved \"{title}\" to {day} ({time}).",
+    "smartSlotActiveBadge": "Smart Auto-Slot",
+    "autoSmartTimeToggle": "Smart Auto-Time (place cleanly by duration)",
+    "autoSmartTimeHint": "Manual time mode",
+    "gradeInputExample": "e.g., Grade 4, Grade 7, Year 10",
+    "customStartOptionalLabel": "Start Time (leave empty = Smart Auto-Slot)"
   },
   "admin": {
     "title": "Backend Admin Console",

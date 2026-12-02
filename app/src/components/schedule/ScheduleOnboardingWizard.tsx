@@ -29,6 +29,7 @@ import {
   resolveCatalogObjectForAge,
 } from "@/lib/age-progression";
 import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { autoTranslateTier1 } from "@/lib/bilingual-translate";
 import { CITY_PRESETS, hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { createCustomCatalogObject } from "@/lib/catalog-builder";
@@ -311,7 +312,7 @@ export function ScheduleOnboardingWizard({
               </div>
             </div>
             <span className="rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--phase-2-accent)]">
-              {t("ageYears", { age })} · {ageBand.label}
+              {t("ageYears", { age })} · {gradeLabel.trim() || ageBand.label}
             </span>
           </div>
         </div>
@@ -372,7 +373,7 @@ export function ScheduleOnboardingWizard({
                   type="text"
                   value={gradeLabel}
                   onChange={(e) => setGradeLabel(e.target.value)}
-                  placeholder={ageBand.gradeLabel}
+                  placeholder={t("gradeInputExample")}
                   className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
               </div>
@@ -577,133 +578,205 @@ export function ScheduleOnboardingWizard({
               </div>
             </div>
 
-            {/* Inline Quick-Add Custom Les / Course Panel (Tier-1 Bilingual ID <-> EN + Auto-Translate) */}
-            {showCustomForm && (
-              <div className="space-y-3 rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/35 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-foreground">
-                    {t("customCourseFormTitle")}
-                  </p>
-                  <ActionButton
-                    loading={translatingCustom}
-                    loadingLabel={t("autoTranslatingLabel")}
-                    disabled={!customTitleId.trim() && !customTitleEn.trim()}
-                    onClick={() => handleAutoTranslateInline()}
-                    icon={<Languages className="h-3.5 w-3.5" aria-hidden="true" />}
-                    className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--phase-1-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    {t("autoTranslatePairBtn")}
-                  </ActionButton>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
-                      {t("customTitleIdLabel")}
-                    </label>
-                    <input
-                      type="text"
-                      value={customTitleId}
-                      onChange={(e) => setCustomTitleId(e.target.value)}
-                      onBlur={() => {
-                        if (customTitleId.trim() && !customTitleEn.trim()) {
-                          void handleAutoTranslateInline("id2en");
-                        }
-                      }}
-                      placeholder={t("customTitleIdPlaceholder")}
-                      className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
-                    />
+            {/* Inline Quick-Add Custom Les / Course Panel (Tier-1 Bilingual ID <-> EN + Bold Domain Theme Preview) */}
+            {showCustomForm && (() => {
+              const cMeta = CATEGORY_THEME[customCategory] ?? CATEGORY_THEME.sports;
+              const CIcon = cMeta.icon;
+              const previewTitle =
+                (locale === "id" ? customTitleId.trim() : customTitleEn.trim()) ||
+                customTitleId.trim() ||
+                customTitleEn.trim() ||
+                t("customTitleIdPlaceholder");
+              return (
+                <div
+                  style={getCategoryCssVars(customCategory)}
+                  className="space-y-3 rounded-[11px] border-2 bg-[var(--card-bg)] p-4 transition-colors"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1 text-[11px] font-bold"
+                        style={{
+                          backgroundColor: cMeta.accentVar,
+                          color: "var(--phase-on-accent)",
+                        }}
+                      >
+                        <CIcon className="h-3 w-3" aria-hidden="true" />
+                        {t(`cat_${customCategory}`)}
+                      </span>
+                      <p className="text-xs font-bold text-foreground">
+                        {t("customCourseFormTitle")}
+                      </p>
+                    </div>
+                    <ActionButton
+                      loading={translatingCustom}
+                      loadingLabel={t("autoTranslatingLabel")}
+                      disabled={!customTitleId.trim() && !customTitleEn.trim()}
+                      onClick={() => handleAutoTranslateInline()}
+                      icon={<Languages className="h-3.5 w-3.5" aria-hidden="true" />}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--phase-1-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                    >
+                      {t("autoTranslatePairBtn")}
+                    </ActionButton>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
-                      {t("customTitleEnLabel")}
-                    </label>
-                    <input
-                      type="text"
-                      value={customTitleEn}
-                      onChange={(e) => setCustomTitleEn(e.target.value)}
-                      onBlur={() => {
-                        if (customTitleEn.trim() && !customTitleId.trim()) {
-                          void handleAutoTranslateInline("en2id");
-                        }
-                      }}
-                      placeholder={t("customTitleEnPlaceholder")}
-                      className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+
+                  {/* Live Schedule Matrix Card Preview */}
+                  <div
+                    style={getCategoryCssVars(customCategory)}
+                    className="schedule-block-card flex overflow-hidden rounded-[9px] border"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="w-[4.5px] shrink-0"
+                      style={{ backgroundColor: cMeta.accentVar }}
                     />
+                    <div className="flex flex-1 flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <span className="truncate text-xs font-bold text-foreground">
+                        {previewTitle}
+                      </span>
+                      <span className="rounded bg-background/85 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-foreground tabular-nums">
+                        {customStartTime
+                          ? `${customStartTime} · ${customDuration}m`
+                          : `${customDuration}m · ${t("smartSlotActiveBadge")}`}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <select
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value as ScheduleCategory)}
-                    className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground sm:col-span-2"
-                  >
-                    {CUSTOM_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {t(`cat_${c}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={customDuration}
-                    onChange={(e) => setCustomDuration(Number(e.target.value))}
-                    className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
-                  >
-                    {[30, 45, 60, 90, 120, 150, 180].map((m) => (
-                      <option key={m} value={m}>
-                        {m}m
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="time"
-                    value={customStartTime}
-                    onChange={(e) => setCustomStartTime(e.target.value)}
-                    aria-label={t("editStartLabel")}
-                    className="rounded-[8px] border border-border bg-background px-2 py-1.5 font-mono text-xs text-foreground"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <span className="mr-1 text-[11px] text-muted-foreground">
-                      {t("customCourseDayOptional")}
-                    </span>
-                    {days.map((d, idx) => {
-                      const picked = customDays.includes(idx);
-                      return (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() =>
-                            setCustomDays((prev) =>
-                              prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
-                            )
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-foreground">
+                        {t("customTitleIdLabel")}
+                      </label>
+                      <input
+                        type="text"
+                        value={customTitleId}
+                        onChange={(e) => setCustomTitleId(e.target.value)}
+                        onBlur={() => {
+                          if (customTitleId.trim() && !customTitleEn.trim()) {
+                            void handleAutoTranslateInline("id2en");
                           }
-                          className={`cursor-pointer rounded-[5px] border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
-                            picked
-                              ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
-                              : "border-border bg-background text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          {d.slice(0, 3)}
-                        </button>
-                      );
-                    })}
+                        }}
+                        placeholder={t("customTitleIdPlaceholder")}
+                        className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-foreground">
+                        {t("customTitleEnLabel")}
+                      </label>
+                      <input
+                        type="text"
+                        value={customTitleEn}
+                        onChange={(e) => setCustomTitleEn(e.target.value)}
+                        onBlur={() => {
+                          if (customTitleEn.trim() && !customTitleId.trim()) {
+                            void handleAutoTranslateInline("en2id");
+                          }
+                        }}
+                        placeholder={t("customTitleEnPlaceholder")}
+                        className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                      />
+                    </div>
                   </div>
 
-                  <ActionButton
-                    onClick={() => handleAddInlineCustomCourse()}
-                    disabled={!customTitleId.trim() && !customTitleEn.trim()}
-                    icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-                    className="inline-flex items-center gap-1 rounded-[7px] bg-[var(--phase-2-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
-                  >
-                    {t("customCourseAddBtn")}
-                  </ActionButton>
+                  {/* Bold Interactive Domain Color Chips */}
+                  <div>
+                    <label className="mb-1.5 block text-[10.5px] font-semibold text-foreground">
+                      {t("editCategoryLabel")}
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CUSTOM_CATEGORIES.map((c) => {
+                        const meta = CATEGORY_THEME[c];
+                        const Icon = meta.icon;
+                        const active = customCategory === c;
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setCustomCategory(c)}
+                            style={getCategoryCssVars(c)}
+                            data-selected={active ? "true" : "false"}
+                            className="cat-choice-pill inline-flex cursor-pointer items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[11px] font-semibold"
+                          >
+                            <Icon className="h-3 w-3" aria-hidden="true" />
+                            <span>{t(`cat_${c}`)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-foreground">
+                        {t("durationLabel")}
+                      </label>
+                      <select
+                        value={customDuration}
+                        onChange={(e) => setCustomDuration(Number(e.target.value))}
+                        className="w-full rounded-[8px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                      >
+                        {[15, 30, 45, 60, 90, 120, 150, 180].map((m) => (
+                          <option key={m} value={m}>
+                            {m}m
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-foreground">
+                        {t("customStartOptionalLabel")}
+                      </label>
+                      <input
+                        type="time"
+                        value={customStartTime}
+                        onChange={(e) => setCustomStartTime(e.target.value)}
+                        aria-label={t("editStartLabel")}
+                        className="w-full rounded-[8px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="mr-1 text-[11px] font-medium text-foreground">
+                        {t("customCourseDayOptional")}
+                      </span>
+                      {days.map((d, idx) => {
+                        const picked = customDays.includes(idx);
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() =>
+                              setCustomDays((prev) =>
+                                prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
+                              )
+                            }
+                            className={`cursor-pointer rounded-[6px] border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
+                              picked
+                                ? "border-[var(--card-accent)] bg-[var(--card-accent)] text-[var(--phase-on-accent)]"
+                                : "border-border bg-background text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {d.slice(0, 3)}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <ActionButton
+                      onClick={() => handleAddInlineCustomCourse()}
+                      disabled={!customTitleId.trim() && !customTitleEn.trim()}
+                      icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                      className="inline-flex items-center gap-1 rounded-[7px] bg-[var(--card-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
+                    >
+                      {t("customCourseAddBtn")}
+                    </ActionButton>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {selectedItems.length === 0 ? (
               <button
@@ -731,7 +804,8 @@ export function ScheduleOnboardingWizard({
                 <div className="flex flex-wrap gap-2">
                   {selectedItems.map((entry) => {
                     const sk = entry.catalog;
-                    const phaseIdx = Math.max(0, Math.min(6, sk.phase));
+                    const cMeta = CATEGORY_THEME[sk.category] ?? CATEGORY_THEME.learning_meta;
+                    const CIcon = cMeta.icon;
                     const resolved = resolveCatalogObjectForAge(sk, age, locale);
                     const dur = entry.durationMin ?? resolved.recommendedDurationMin;
                     const pinLabel =
@@ -739,22 +813,24 @@ export function ScheduleOnboardingWizard({
                         ? `${entry.preferredDays.map((d) => days[d].slice(0, 3)).join(",")}${
                             entry.preferredStartMin !== undefined
                               ? ` ${minutesToHHMM(entry.preferredStartMin)}`
-                              : ""
+                              : ` · ${t("smartSlotActiveBadge")}`
                           }`
-                        : null;
+                        : t("smartSlotActiveBadge");
 
                     return (
                       <span
                         key={sk.id}
-                        className="inline-flex items-center gap-1.5 rounded-[7px] border px-2.5 py-1 text-xs font-medium"
-                        style={{
-                          backgroundColor: `var(--phase-${phaseIdx}-tint)`,
-                          borderColor: `var(--phase-${phaseIdx}-border)`,
-                          color: `var(--phase-${phaseIdx}-accent)`,
-                        }}
+                        style={getCategoryCssVars(sk.category)}
+                        className="schedule-block-card inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-xs font-semibold"
                       >
-                        <span className="font-mono text-[10px] font-bold">
-                          {sk.objectKind === "custom" ? "CUSTOM" : `P${phaseIdx}`}
+                        <span
+                          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px]"
+                          style={{
+                            backgroundColor: cMeta.accentVar,
+                            color: "var(--phase-on-accent)",
+                          }}
+                        >
+                          <CIcon className="h-2.5 w-2.5" aria-hidden="true" />
                         </span>
                         <span
                           className="max-w-[200px] truncate text-foreground"
@@ -762,12 +838,12 @@ export function ScheduleOnboardingWizard({
                         >
                           {localizeScheduleBlockTitle(sk.title, locale, sk.i18nTitles)}
                         </span>
-                        <span className="font-mono text-[10px] text-muted-foreground">{dur}m</span>
-                        {pinLabel && (
-                          <span className="rounded bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-                            {pinLabel}
-                          </span>
-                        )}
+                        <span className="font-mono text-[10px] font-bold text-muted-foreground tabular-nums">
+                          {dur}m
+                        </span>
+                        <span className="rounded bg-background/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                          {pinLabel}
+                        </span>
                         <button
                           type="button"
                           aria-label={`Remove ${sk.title}`}

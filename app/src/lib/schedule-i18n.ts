@@ -346,7 +346,36 @@ const EXACT_EVENT_TITLES: Record<string, Record<SupportedLocale, string>> = {
 };
 
 function mapGradeSnippet(raw: string, loc: SupportedLocale): string {
-  const low = raw.toLowerCase();
+  const clean = raw.replace(/^\(|\)$/g, "").trim();
+  if (!clean) return "";
+
+  // Preserve exact user-entered single grade (e.g. "Kelas 4", "SD Kelas 4", "Grade 4", "4", "SMP 8")
+  const hasRange = /\d+\s*[-–—]\s*\d+/.test(clean);
+  if (!hasRange) {
+    const exactGrade = /^(?:(?:sd|smp|sma)\s+)?(?:kelas|kls|grade|gr\.?)\s*(\d{1,2})\b(.*)$/i.exec(
+      clean
+    );
+    if (exactGrade) {
+      const num = exactGrade[1];
+      const suffix = exactGrade[2]?.trim() ? ` ${exactGrade[2].trim()}` : "";
+      if (loc === "id") return `Kelas ${num}${suffix}`;
+      if (loc === "en") return `Grade ${num}${suffix}`;
+      if (loc === "zh") return `${num}年级${suffix}`;
+      if (loc === "ja") return `${num}年${suffix}`;
+    }
+    if (/^\d{1,2}$/.test(clean)) {
+      if (loc === "id") return `Kelas ${clean}`;
+      if (loc === "en") return `Grade ${clean}`;
+      if (loc === "zh") return `${clean}年级`;
+      if (loc === "ja") return `${clean}年`;
+    }
+    // Preserve any other custom user grade label verbatim (e.g. "TK B", "Homeschool Year 4")
+    if (!/awal|akhir|universit/i.test(clean)) {
+      return clean;
+    }
+  }
+
+  const low = clean.toLowerCase();
   if (low.includes("1–4") || low.includes("1-4") || low.includes("awal")) {
     return LOCALIZED_AGE_BANDS["6-9"][loc].shortGrade;
   }
@@ -362,7 +391,7 @@ function mapGradeSnippet(raw: string, loc: SupportedLocale): string {
   if (low.includes("universit") || low.includes("19")) {
     return LOCALIZED_AGE_BANDS["19+"][loc].shortGrade;
   }
-  return raw.replace(/^\(|\)$/g, "").trim();
+  return clean;
 }
 
 /**
