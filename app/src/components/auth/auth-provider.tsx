@@ -49,7 +49,13 @@ const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () =>
+      Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL &&
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      )
+  );
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
 
   const PLAN_LIMITS: Record<string, number> = {
@@ -111,12 +117,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    // Skip if Supabase is not configured
+    // Skip if Supabase is not configured (loading already initialized false)
     if (
       !process.env.NEXT_PUBLIC_SUPABASE_URL ||
       !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     ) {
-      setLoading(false);
       return;
     }
 
@@ -194,7 +199,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id, user?.email]);
 
   const isAdmin =
-    !!user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+    (!!user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase())) ||
+    planInfo?.plan === "admin";
 
   const signOut = async () => {
     // Clear state immediately so UI updates

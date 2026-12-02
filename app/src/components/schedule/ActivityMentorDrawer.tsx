@@ -78,10 +78,34 @@ interface ActivityMentorDrawerProps {
   userId?: string | null;
   onClose: () => void;
   onSaveBlock: (block: ScheduleBlock) => Promise<void>;
+  onSaveBlocksBatch?: (blocks: ScheduleBlock[]) => Promise<void>;
   onDeleteBlock: (block: ScheduleBlock) => Promise<void>;
   onSaveSyllabus: (progress: ActivitySyllabusProgress) => Promise<void>;
   onApplyAiMutations: (mutations: AiClientMutation[]) => Promise<void>;
   onCustomCatalogCreated: (item: ScheduleCatalogObject) => void;
+}
+
+function findSimilarWeeklyBlocks(
+  target: ScheduleBlock | null,
+  allBlocks: ScheduleBlock[],
+  modePreset: string
+): ScheduleBlock[] {
+  if (!target) return [];
+  const normKey = (title: string) =>
+    title
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, "")
+      .replace(/·.*/g, "")
+      .trim();
+  const targetKey = normKey(target.objectTitle);
+  return allBlocks.filter((b) => {
+    if (b.deletedAt || b.modePreset !== modePreset) return false;
+    if (b.id === target.id) return true;
+    if (b.category !== target.category) return false;
+    if (target.category === "school") return true;
+    if (target.skillSlug && b.skillSlug === target.skillSlug) return true;
+    return targetKey.length >= 3 && normKey(b.objectTitle) === targetKey;
+  });
 }
 
 export function ActivityMentorDrawer({
@@ -97,6 +121,7 @@ export function ActivityMentorDrawer({
   userId,
   onClose,
   onSaveBlock,
+  onSaveBlocksBatch,
   onDeleteBlock,
   onSaveSyllabus,
   onApplyAiMutations,
@@ -129,6 +154,12 @@ export function ActivityMentorDrawer({
   const [formLocked, setFormLocked] = useState(false);
   const [formSabbathPolicy, setFormSabbathPolicy] =
     useState<ScheduleBlock["sabbathPolicy"]>("protect");
+  const [applyScope, setApplyScope] = useState<"single" | "all_similar">("single");
+
+  const similarBlocks = useMemo(
+    () => findSimilarWeeklyBlocks(block, blocks, modePreset),
+    [block, blocks, modePreset]
+  );
 
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -153,6 +184,7 @@ export function ActivityMentorDrawer({
       setFormSabbathPolicy(block.sabbathPolicy);
       setTimerSec(Math.max(5, block.endMin - block.startMin) * 60);
       setTimerRunning(false);
+      setApplyScope("single");
     } else {
       setFormTitle("");
       setFormSkillSlug(null);
@@ -214,19 +246,28 @@ export function ActivityMentorDrawer({
 
   if (!open) return null;
 
-  // 1-Click Live Time Shift right from Drawer Header
+  // 1-Click Live Time Shift right from Drawer Header (supports Single or Uniform Bulk Shift!)
   const handleQuickShiftBlock = async (deltaMin: number) => {
     if (!block) return;
-    const dur = Math.max(15, block.endMin - block.startMin);
-    const nextStart = Math.max(0, Math.min(1439 - dur, block.startMin + deltaMin));
-    const nextEnd = nextStart + dur;
-    await onSaveBlock({
-      ...block,
-      startMin: nextStart,
-      endMin: nextEnd,
-      version: block.version + 1,
-      updatedAt: new Date().toISOString(),
+    const nowIso = new Date().toISOString();
+    const targets =
+      applyScope === "all_similar" && similarBlocks.length > 1 ? similarBlocks : [block];
+    const updatedList = targets.map((b) => {
+      const dur = Math.max(15, b.endMin - b.startMin);
+      const nextStart = Math.max(0, Math.min(1439 - dur, b.startMin + deltaMin));
+      return {
+        ...b,
+        startMin: nextStart,
+        endMin: nextStart + dur,
+        version: b.version + 1,
+        updatedAt: nowIso,
+      };
     });
+    if (updatedList.length > 1 && onSaveBlocksBatch) {
+      await onSaveBlocksBatch(updatedList);
+    } else if (updatedList[0]) {
+      await onSaveBlock(updatedList[0]);
+    }
   };
 
   const toggleModule = async (moduleId: string) => {
@@ -387,6 +428,36 @@ export function ActivityMentorDrawer({
           version: 1,
           updatedAt: nowIso,
         };
+    if (block && applyScope === "all_similar" && similarBlocks.length > 1 && onSaveBlocksBatch) {
+      const batch: ScheduleBlock[] = similarBlocks.map((b) => {
+        // When uniformly updating school start/end across Mon-Fri, preserve Friday's shorter end if editing Mon-Thu
+        const preserveShorterFriEnd =
+          b.category === "school" &&
+          b.dayOfWeek === 4 &&
+          block.dayOfWeek !== 4 &&
+          b.endMin < endMin &&
+          b.endMin > startMin;
+        return {
+          ...b,
+          objectTitle: b.id === block.id ? formTitle.trim() : b.objectTitle,
+          catalogObjectId: b.id === block.id ? formCatalogId : b.catalogObjectId,
+          skillSlug: b.id === block.id ? formSkillSlug : b.skillSlug,
+          category: formCategory,
+          dayOfWeek: b.id === block.id ? formDay : b.dayOfWeek,
+          startMin,
+          endMin: preserveShorterFriEnd ? b.endMin : endMin,
+          isLocked: formLocked,
+          sabbathPolicy: formSabbathPolicy,
+          notes: formNotes.trim(),
+          version: b.version + 1,
+          updatedAt: nowIso,
+        };
+      });
+      await onSaveBlocksBatch(batch);
+      onClose();
+      return;
+    }
+
     await onSaveBlock(next);
     onClose();
   };
@@ -464,6 +535,23 @@ export function ActivityMentorDrawer({
                   {d > 0 ? `+${d}m` : `${d}m`}
                 </button>
               ))}
+              {similarBlocks.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setApplyScope((s) => (s === "all_similar" ? "single" : "all_similar"))
+                  }
+                  className={`rounded-[5px] border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
+                    applyScope === "all_similar"
+                      ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {applyScope === "all_similar"
+                    ? t("scopeUniformShort", { count: similarBlocks.length })
+                    : t("scopeSingleShort")}
+                </button>
+              )}
               {tab !== "edit" && (
                 <button
                   type="button"
@@ -1089,6 +1177,45 @@ export function ActivityMentorDrawer({
                     className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                   />
                 </div>
+
+                {/* Unified Bulk vs Individual Day Apply Selector */}
+                {block && similarBlocks.length > 1 && (
+                  <div className="space-y-2 rounded-[9px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/35 p-3">
+                    <p className="text-xs font-semibold text-foreground">
+                      {t("applyScopeTitle")}
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => setApplyScope("single")}
+                        className={`rounded-[7px] border px-3 py-2 text-left text-xs transition-colors ${
+                          applyScope === "single"
+                            ? "border-primary bg-[var(--node-surface)] font-semibold text-foreground"
+                            : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <div>{t("scopeSingleLabel", { day: days[formDay] })}</div>
+                        <div className="mt-0.5 text-[10.5px] font-normal text-muted-foreground">
+                          {t("scopeSingleDesc")}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setApplyScope("all_similar")}
+                        className={`rounded-[7px] border px-3 py-2 text-left text-xs transition-colors ${
+                          applyScope === "all_similar"
+                            ? "border-[var(--phase-2-accent)] bg-[var(--node-surface)] font-semibold text-foreground"
+                            : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <div>{t("scopeUniformLabel", { count: similarBlocks.length })}</div>
+                        <div className="mt-0.5 text-[10.5px] font-normal text-muted-foreground">
+                          {t("scopeUniformDesc")}
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between border-t border-border pt-3">
                   {block ? (

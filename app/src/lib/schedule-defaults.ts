@@ -17,13 +17,13 @@ export const DEFAULT_PROFILE_ID = deterministicUlid("profile:default-learner", 1
 
 export function createDefaultSchoolWindows(): SchoolWindowRule[] {
   return [
-    { dayOfWeek: 0, enabled: true, startMin: 7 * 60, endMin: 12 * 60 + 30, label: "Sekolah" },
-    { dayOfWeek: 1, enabled: true, startMin: 7 * 60, endMin: 12 * 60 + 30, label: "Sekolah" },
-    { dayOfWeek: 2, enabled: true, startMin: 7 * 60, endMin: 12 * 60 + 30, label: "Sekolah" },
-    { dayOfWeek: 3, enabled: true, startMin: 7 * 60, endMin: 12 * 60 + 30, label: "Sekolah" },
-    { dayOfWeek: 4, enabled: true, startMin: 7 * 60, endMin: 11 * 60 + 30, label: "Sekolah (Jumat)" },
-    { dayOfWeek: 5, enabled: false, startMin: 7 * 60, endMin: 12 * 60, label: "Libur Akhir Pekan" },
-    { dayOfWeek: 6, enabled: false, startMin: 7 * 60, endMin: 12 * 60, label: "Libur Akhir Pekan" },
+    { dayOfWeek: 0, enabled: true, startMin: 7 * 60 + 30, endMin: 12 * 60 + 30, label: "Sekolah" },
+    { dayOfWeek: 1, enabled: true, startMin: 7 * 60 + 30, endMin: 12 * 60 + 30, label: "Sekolah" },
+    { dayOfWeek: 2, enabled: true, startMin: 7 * 60 + 30, endMin: 12 * 60 + 30, label: "Sekolah" },
+    { dayOfWeek: 3, enabled: true, startMin: 7 * 60 + 30, endMin: 12 * 60 + 30, label: "Sekolah" },
+    { dayOfWeek: 4, enabled: true, startMin: 7 * 60 + 30, endMin: 11 * 60 + 30, label: "Sekolah (Jumat)" },
+    { dayOfWeek: 5, enabled: false, startMin: 7 * 60 + 30, endMin: 12 * 60, label: "Libur Akhir Pekan" },
+    { dayOfWeek: 6, enabled: false, startMin: 7 * 60 + 30, endMin: 12 * 60, label: "Libur Akhir Pekan" },
   ];
 }
 

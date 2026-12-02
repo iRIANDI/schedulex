@@ -34,6 +34,7 @@ import {
   Upload,
   RefreshCw,
   Copy,
+  Layers,
   X,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -178,6 +179,10 @@ export function ScheduleWorkspace() {
   const [drawerInitialDay, setDrawerInitialDay] = useState(0);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [openPanel, setOpenPanel] = useState<"none" | "settings" | "sheets" | "roadmap">("none");
+  const [schoolEditMode, setSchoolEditMode] = useState<"uniform" | "individual">("uniform");
+  const [uniformStart, setUniformStart] = useState("07:30");
+  const [uniformEnd, setUniformEnd] = useState("12:30");
+  const [uniformFriEnd, setUniformFriEnd] = useState("11:30");
 
   const catalogMap = useMemo(() => {
     const map = new Map<string, ScheduleCatalogObject>();
@@ -327,6 +332,17 @@ export function ScheduleWorkspace() {
 
       const currentProfile = allProfiles[0];
       setProfile(currentProfile);
+      const firstSchoolWin =
+        currentProfile.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
+        currentProfile.schoolWindows.find((w) => w.enabled);
+      const friSchoolWin = currentProfile.schoolWindows.find((w) => w.dayOfWeek === 4);
+      if (firstSchoolWin) {
+        setUniformStart(minutesToHHMM(firstSchoolWin.startMin));
+        setUniformEnd(minutesToHHMM(firstSchoolWin.endMin));
+      }
+      if (friSchoolWin) {
+        setUniformFriEnd(minutesToHHMM(friSchoolWin.endMin));
+      }
 
       if (user?.id && typeof navigator !== "undefined" && navigator.onLine) {
         await pullDeltaFromSupabase(currentProfile.id);
@@ -375,6 +391,17 @@ export function ScheduleWorkspace() {
     if (!found) return;
     setProfile(found);
     setSimulatedAgeOffset(0);
+    const firstSchoolWin =
+      found.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
+      found.schoolWindows.find((w) => w.enabled);
+    const friSchoolWin = found.schoolWindows.find((w) => w.dayOfWeek === 4);
+    if (firstSchoolWin) {
+      setUniformStart(minutesToHHMM(firstSchoolWin.startMin));
+      setUniformEnd(minutesToHHMM(firstSchoolWin.endMin));
+    }
+    if (friSchoolWin) {
+      setUniformFriEnd(minutesToHHMM(friSchoolWin.endMin));
+    }
     let savedBlocks = await getBlocksLocal(found.id);
     if (savedBlocks.length === 0) {
       savedBlocks = generateDynamicScheduleTemplate(found, catalogMap, modePreset);
@@ -445,11 +472,112 @@ export function ScheduleWorkspace() {
     setPendingSyncCount(pending.length);
   };
 
+  const syncSchoolBlocksForWindows = async (
+    nextWindows: SchoolWindowRule[],
+    affectedDays?: number[]
+  ): Promise<number> => {
+    if (modePreset === "holiday") return 0;
+    const nowIso = new Date().toISOString();
+    const targetDaySet = affectedDays ? new Set(affectedDays) : null;
+    const changed: ScheduleBlock[] = [];
+    const nextBlocks = [...blocks];
+
+    for (const win of nextWindows) {
+      if (targetDaySet && !targetDaySet.has(win.dayOfWeek)) continue;
+      const existingIdx = nextBlocks.findIndex(
+        (b) =>
+          !b.deletedAt &&
+          b.modePreset === modePreset &&
+          b.category === "school" &&
+          b.dayOfWeek === win.dayOfWeek
+      );
+
+      if (win.enabled) {
+        if (existingIdx >= 0) {
+          const cur = nextBlocks[existingIdx];
+          const patched: ScheduleBlock = {
+            ...cur,
+            startMin: win.startMin,
+            endMin: Math.max(win.startMin + 30, win.endMin),
+            version: cur.version + 1,
+            updatedAt: nowIso,
+          };
+          nextBlocks[existingIdx] = patched;
+          changed.push(patched);
+        } else {
+          const created: ScheduleBlock = {
+            id: generateUlid(),
+            profileId: profile.id,
+            catalogObjectId: catalogMap.get("skill:01-k12-exam-systems")?.id ?? null,
+            skillSlug: "01-k12-exam-systems",
+            objectTitle: `${win.label} · ${profile.gradeLabel || activeAgeBand.gradeLabel}`,
+            category: "school",
+            recurrenceType: "weekly",
+            dayOfWeek: win.dayOfWeek,
+            startMin: win.startMin,
+            endMin: Math.max(win.startMin + 30, win.endMin),
+            modePreset,
+            isLocked: true,
+            sabbathPolicy: "protect",
+            notes: "Fokus aktif di kelas dan catat poin penting",
+            targetAgeBand: activeAgeBand.key,
+            completedDates: [],
+            version: 1,
+            updatedAt: nowIso,
+          };
+          nextBlocks.push(created);
+          changed.push(created);
+        }
+      } else if (existingIdx >= 0) {
+        const cur = nextBlocks[existingIdx];
+        const deleted: ScheduleBlock = {
+          ...cur,
+          deletedAt: nowIso,
+          version: cur.version + 1,
+          updatedAt: nowIso,
+        };
+        nextBlocks.splice(existingIdx, 1);
+        changed.push(deleted);
+      }
+    }
+
+    if (changed.length > 0) {
+      setBlocks(nextBlocks);
+      for (const blk of changed) {
+        await saveBlockOfflineFirst(blk, user?.id);
+      }
+      const pending = await getPendingOutbox();
+      setPendingSyncCount(pending.length);
+    }
+    return changed.length;
+  };
+
   const updateSchoolWindow = async (dayIdx: number, patch: Partial<SchoolWindowRule>) => {
     const nextWindows = profile.schoolWindows.map((w) =>
       w.dayOfWeek === dayIdx ? { ...w, ...patch } : w
     );
     await updateProfileQuick({ schoolWindows: nextWindows });
+    await syncSchoolBlocksForWindows(nextWindows, [dayIdx]);
+  };
+
+  const handleApplyUniformSchoolHours = async () => {
+    const startMin = hhmmToMinutes(uniformStart);
+    const stdEndMin = Math.max(startMin + 30, hhmmToMinutes(uniformEnd));
+    const friEndMin = Math.max(startMin + 30, hhmmToMinutes(uniformFriEnd));
+    const nextWindows = profile.schoolWindows.map((w) => ({
+      ...w,
+      startMin,
+      endMin: w.dayOfWeek === 4 ? friEndMin : stdEndMin,
+    }));
+    await updateProfileQuick({ schoolWindows: nextWindows });
+    const updatedCount = await syncSchoolBlocksForWindows(nextWindows);
+    setStatusMessage(
+      t("uniformAppliedMsg", {
+        count: updatedCount,
+        start: minutesToHHMM(startMin),
+        end: minutesToHHMM(stdEndMin),
+      })
+    );
   };
 
   const handleSaveBlock = async (block: ScheduleBlock) => {
@@ -463,8 +591,51 @@ export function ScheduleWorkspace() {
       }
       return [...prev, block];
     });
+    if (block.category === "school" && !block.deletedAt) {
+      const nextWindows = profile.schoolWindows.map((w) =>
+        w.dayOfWeek === block.dayOfWeek
+          ? { ...w, enabled: true, startMin: block.startMin, endMin: block.endMin }
+          : w
+      );
+      await updateProfileQuick({ schoolWindows: nextWindows });
+    }
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
+  };
+
+  const handleSaveBlocksBatch = async (updatedBlocks: ScheduleBlock[]) => {
+    if (updatedBlocks.length === 0) return;
+    for (const blk of updatedBlocks) {
+      await saveBlockOfflineFirst(blk, user?.id);
+    }
+    setBlocks((prev) => {
+      const map = new Map(prev.map((x) => [x.id, x]));
+      for (const blk of updatedBlocks) {
+        map.set(blk.id, blk);
+      }
+      return Array.from(map.values());
+    });
+    const schoolUpdates = updatedBlocks.filter((b) => b.category === "school" && !b.deletedAt);
+    if (schoolUpdates.length > 0) {
+      const byDay = new Map(schoolUpdates.map((b) => [b.dayOfWeek, b]));
+      const nextWindows = profile.schoolWindows.map((w) => {
+        const hit = byDay.get(w.dayOfWeek);
+        return hit ? { ...w, enabled: true, startMin: hit.startMin, endMin: hit.endMin } : w;
+      });
+      await updateProfileQuick({ schoolWindows: nextWindows });
+      const monWin = nextWindows.find((w) => w.enabled && w.dayOfWeek <= 3);
+      const friWin = nextWindows.find((w) => w.dayOfWeek === 4);
+      if (monWin) {
+        setUniformStart(minutesToHHMM(monWin.startMin));
+        setUniformEnd(minutesToHHMM(monWin.endMin));
+      }
+      if (friWin) {
+        setUniformFriEnd(minutesToHHMM(friWin.endMin));
+      }
+    }
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(t("batchUpdatedMsg", { count: updatedBlocks.length }));
   };
 
   // 1-Click Direct Card Time Shift (-15m / +15m)
@@ -1217,7 +1388,35 @@ export function ScheduleWorkspace() {
         {openPanel === "settings" && (
           <div className="space-y-4 rounded-[10px] border border-border bg-secondary/40 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">{t("settingsTitle")}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground">{t("settingsTitle")}</h2>
+                <div className="inline-flex rounded-[7px] border border-border bg-background p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setSchoolEditMode("uniform")}
+                    className={`inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
+                      schoolEditMode === "uniform"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Layers className="h-3 w-3" aria-hidden="true" />
+                    {t("schoolModeUniform")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSchoolEditMode("individual")}
+                    className={`inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
+                      schoolEditMode === "individual"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                    {t("schoolModeIndividual")}
+                  </button>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => void handleRegenerateTemplate()}
@@ -1228,48 +1427,123 @@ export function ScheduleWorkspace() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {profile.schoolWindows.map((win) => (
-                <div
-                  key={win.dayOfWeek}
-                  className="flex items-center gap-1.5 rounded-[8px] border border-border bg-[var(--node-surface)] p-2 text-xs"
-                >
-                  <input
-                    type="checkbox"
-                    checked={win.enabled}
-                    onChange={(e) =>
-                      void updateSchoolWindow(win.dayOfWeek, { enabled: e.target.checked })
-                    }
-                  />
-                  <span className="w-16 truncate font-semibold text-foreground">
-                    {days[win.dayOfWeek]}
-                  </span>
-                  <input
-                    type="time"
-                    disabled={!win.enabled}
-                    value={minutesToHHMM(win.startMin)}
-                    onChange={(e) =>
-                      void updateSchoolWindow(win.dayOfWeek, {
-                        startMin: hhmmToMinutes(e.target.value),
-                      })
-                    }
-                    className="rounded border border-border bg-background px-1 py-0.5 text-[11px] disabled:opacity-40"
-                  />
-                  <span className="text-muted-foreground">–</span>
-                  <input
-                    type="time"
-                    disabled={!win.enabled}
-                    value={minutesToHHMM(win.endMin)}
-                    onChange={(e) =>
-                      void updateSchoolWindow(win.dayOfWeek, {
-                        endMin: hhmmToMinutes(e.target.value),
-                      })
-                    }
-                    className="rounded border border-border bg-background px-1 py-0.5 text-[11px] disabled:opacity-40"
-                  />
+            {schoolEditMode === "uniform" ? (
+              <div className="space-y-3 rounded-[9px] border border-[var(--phase-1-border)] bg-[var(--node-surface)] p-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                      {t("uniformStartLabel")}
+                    </label>
+                    <input
+                      type="time"
+                      value={uniformStart}
+                      onChange={(e) => setUniformStart(e.target.value)}
+                      className="w-full rounded-[7px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                      {t("uniformEndLabel")}
+                    </label>
+                    <input
+                      type="time"
+                      value={uniformEnd}
+                      onChange={(e) => setUniformEnd(e.target.value)}
+                      className="w-full rounded-[7px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                      {t("uniformFriEndLabel")}
+                    </label>
+                    <input
+                      type="time"
+                      value={uniformFriEnd}
+                      onChange={(e) => setUniformFriEnd(e.target.value)}
+                      className="w-full rounded-[7px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleApplyUniformSchoolHours()}
+                    className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[7px] bg-[var(--phase-1-accent)] px-3.5 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("applyUniformSchoolBtn")}
+                  </button>
                 </div>
-              ))}
-            </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5 text-xs">
+                  <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                    {t("uniformDaysLabel")}
+                  </span>
+                  {profile.schoolWindows.map((win) => (
+                    <button
+                      key={win.dayOfWeek}
+                      type="button"
+                      onClick={() =>
+                        void updateSchoolWindow(win.dayOfWeek, { enabled: !win.enabled })
+                      }
+                      className={`rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        win.enabled
+                          ? "border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {days[win.dayOfWeek]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-[11px] text-muted-foreground">
+                  {t("individualAutoSyncHint")}
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {profile.schoolWindows.map((win) => (
+                    <div
+                      key={win.dayOfWeek}
+                      className="flex items-center gap-1.5 rounded-[8px] border border-border bg-[var(--node-surface)] p-2 text-xs"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={win.enabled}
+                        onChange={(e) =>
+                          void updateSchoolWindow(win.dayOfWeek, { enabled: e.target.checked })
+                        }
+                      />
+                      <span className="w-16 truncate font-semibold text-foreground">
+                        {days[win.dayOfWeek]}
+                      </span>
+                      <input
+                        type="time"
+                        disabled={!win.enabled}
+                        value={minutesToHHMM(win.startMin)}
+                        onChange={(e) =>
+                          void updateSchoolWindow(win.dayOfWeek, {
+                            startMin: hhmmToMinutes(e.target.value),
+                          })
+                        }
+                        className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[11px] disabled:opacity-40"
+                      />
+                      <span className="text-muted-foreground">–</span>
+                      <input
+                        type="time"
+                        disabled={!win.enabled}
+                        value={minutesToHHMM(win.endMin)}
+                        onChange={(e) =>
+                          void updateSchoolWindow(win.dayOfWeek, {
+                            endMin: hhmmToMinutes(e.target.value),
+                          })
+                        }
+                        className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[11px] disabled:opacity-40"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1603,6 +1877,7 @@ export function ScheduleWorkspace() {
         userId={user?.id}
         onClose={() => setDrawerOpen(false)}
         onSaveBlock={handleSaveBlock}
+        onSaveBlocksBatch={handleSaveBlocksBatch}
         onDeleteBlock={handleDeleteBlock}
         onSaveSyllabus={handleSaveSyllabus}
         onApplyAiMutations={handleApplyAiMutations}

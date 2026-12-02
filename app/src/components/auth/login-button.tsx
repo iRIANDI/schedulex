@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Zap } from "lucide-react";
+import { Mail, Zap, ShieldCheck } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { useAuth } from "./auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslations } from "next-intl";
@@ -109,7 +110,16 @@ export function LoginButton() {
               ) : null}
             </div>
           </div>
-          {!isAdmin && (
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              onClick={() => setShowMenu(false)}
+              className="mt-1 flex w-full items-center gap-1.5 rounded-md px-3 py-2 text-left text-sm font-medium text-[var(--phase-0-accent)] transition-colors hover:bg-[var(--phase-0-tint)]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("backendAdmin")}
+            </Link>
+          ) : (
             <button
               onClick={() => {
                 setShowPricing(true);
