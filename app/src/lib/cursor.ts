@@ -3,9 +3,6 @@
  */
 
 function toBase64Url(str: string): string {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(str, "utf-8").toString("base64url");
-  }
   const bytes = new TextEncoder().encode(str);
   let bin = "";
   for (let i = 0; i < bytes.length; i++) {
@@ -15,9 +12,6 @@ function toBase64Url(str: string): string {
 }
 
 function fromBase64Url(b64url: string): string {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(b64url, "base64url").toString("utf-8");
-  }
   const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
   const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
   const bin = atob(b64 + pad);

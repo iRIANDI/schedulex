@@ -445,7 +445,7 @@ export function SkillTreePickerModal({
                           }
                     }
                   >
-                    P{ph.id} · {tTree(`phase_${ph.id}`)}
+                    P{ph.id} · {tTree(`phase${ph.id}`)}
                   </button>
                 );
               })}
