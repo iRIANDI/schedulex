@@ -23,12 +23,15 @@ export function SkillSections({ skill }: { skill: Skill }) {
 
   return (
     <Tabs defaultValue={available[0].key} className="w-full">
-      <TabsList className="w-full justify-start overflow-x-auto bg-card border border-border" data-onboarding="skill-tabs">
+      <TabsList
+        className="h-auto min-h-9 w-full justify-start overflow-x-auto overflow-y-hidden border border-border bg-card p-1"
+        data-onboarding="skill-tabs"
+      >
         {available.map((s) => (
           <TabsTrigger
             key={s.key}
             value={s.key}
-            className="text-muted-foreground data-[state=active]:text-foreground data-[state=active]:bg-accent"
+            className="px-3 py-1.5 text-muted-foreground data-active:bg-accent data-active:text-foreground data-[state=active]:bg-accent data-[state=active]:text-foreground"
           >
             {t(s.i18nKey)}
           </TabsTrigger>

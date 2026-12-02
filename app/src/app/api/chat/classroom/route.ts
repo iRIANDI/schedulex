@@ -4,8 +4,7 @@
  * Returns SSE stream with multiple agent responses per turn.
  */
 
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
 import { resolveModel } from "@/lib/model-router";
 import { getSkillBySlug } from "@/lib/skills";
 import { getTutorByKey, buildTutorPrompt } from "@/lib/tutors";
@@ -62,8 +61,8 @@ export async function POST(req: Request) {
   // Teacher always responds to user input
   try {
     const teacherPrompt = teacher ? buildTutorPrompt(teacher) : "";
-    const teacherResult = await generateText({
-      model: openai.chat(teachingModel),
+    const { result: teacherResult } = await generateTextWithFallback({
+      requestedModel: teachingModel,
       system: `${teacherPrompt}\n\nYou are the LEAD TEACHER in a classroom discussion about: ${skillContext}\n\nKeep responses focused (under 200 words). Address the student directly. Use the same language as the student.`,
       prompt: `Previous discussion:\n${contextStr}\n\nStudent says: ${userMessage}\n\nRespond as the teacher:`,
       maxOutputTokens: 500,
@@ -82,8 +81,8 @@ export async function POST(req: Request) {
   // Student A might chime in (60% chance)
   if (Math.random() < 0.6) {
     try {
-      const studentAResult = await generateText({
-        model: openai.chat(genModel),
+      const { result: studentAResult } = await generateTextWithFallback({
+        requestedModel: genModel,
         system: `You are MIA 🙋, a curious student in a classroom. You ask "why" and "how" questions or share your own confusion. Keep it to 1-2 sentences. Use the same language as the conversation.`,
         prompt: `Topic: ${skill.title}\nTeacher just said: ${agentResponses[0]?.content || ""}\n\nReact briefly as a curious student:`,
         maxOutputTokens: 150,
@@ -103,8 +102,8 @@ export async function POST(req: Request) {
   // Assistant might add perspective (40% chance, only if exists)
   if (assistant && Math.random() < 0.4) {
     try {
-      const assistantResult = await generateText({
-        model: openai.chat(teachingModel),
+      const { result: assistantResult } = await generateTextWithFallback({
+        requestedModel: teachingModel,
         system: `You are ${assistant.name}, a teaching assistant. Add a complementary perspective or example in 1-2 sentences. Don't repeat what the teacher said. Use the same language as the conversation.`,
         prompt: `Teacher (${teacher?.name}) said: ${agentResponses[0]?.content || ""}\nStudent asked: ${userMessage}\n\nAdd your perspective:`,
         maxOutputTokens: 200,
@@ -124,8 +123,8 @@ export async function POST(req: Request) {
   // Student B might challenge or add nuance (30% chance)
   if (Math.random() < 0.3) {
     try {
-      const studentBResult = await generateText({
-        model: openai.chat(genModel),
+      const { result: studentBResult } = await generateTextWithFallback({
+        requestedModel: genModel,
         system: `You are ALEX 🤓, a studious student who likes to fact-check or add nuances. Keep it to 1-2 sentences. Use the same language as the conversation.`,
         prompt: `Topic: ${skill.title}\nDiscussion so far: ${agentResponses.map((r) => `${r.name}: ${r.content}`).join("\n")}\n\nAdd a brief observation or question:`,
         maxOutputTokens: 150,

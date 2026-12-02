@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { tokenizeSearchText } from "@/lib/catalog-builder";
+import { getSanitizedAiSystemConfig } from "@/lib/ai-provider-router";
 
 function getAdminEmails(): string[] {
   return `${process.env.ADMIN_EMAILS ?? ""},${process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? ""}`
@@ -183,10 +184,11 @@ export async function GET(request: NextRequest) {
       catalogQuery = catalogQuery.gt("id", catalogCursor);
     }
 
-    const [usersRes, learnersRes, catalogRes] = await Promise.all([
+    const [usersRes, learnersRes, catalogRes, aiConfig] = await Promise.all([
       usersQuery,
       learnersQuery,
       catalogQuery,
+      getSanitizedAiSystemConfig(),
     ]);
 
     const userRows = usersRes.data ?? [];
@@ -213,9 +215,10 @@ export async function GET(request: NextRequest) {
       health: {
         supabaseConnected: true,
         serviceRoleConfigured: true,
-        llmConfigured: Boolean(
-          process.env.OPENAI_API_KEY && !process.env.OPENAI_API_KEY.startsWith("sk-...")
-        ),
+        llmConfigured: aiConfig.readyCount > 0,
+        readyAiProviders: aiConfig.readyCount,
+        activePrimaryProvider: aiConfig.primaryProvider,
+        activePrimaryModel: aiConfig.providers[aiConfig.primaryProvider]?.modelId ?? "",
         appUrl: process.env.NEXT_PUBLIC_APP_URL || "",
         syncSecretConfigured: Boolean(process.env.SCHEDULE_SYNC_SECRET),
       },

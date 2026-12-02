@@ -1,5 +1,4 @@
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
 import { resolveModel } from "@/lib/model-router";
 
 interface TutorInfo {
@@ -28,7 +27,7 @@ export async function POST(req: Request) {
   }
 
   // Use a cheap/fast model via model router
-  const socialModel = resolveModel("generation", "deepseek/deepseek-v3.2", "free");
+  const socialModel = resolveModel("generation", "gemini-2.5-flash", "free");
 
   const tutorDescriptions = tutorTeam
     .map((t) => `- ${t.name} (${t.emoji}): ${t.personality.slice(0, 80)}`)
@@ -66,8 +65,8 @@ Respond ONLY with valid JSON, no markdown code blocks:
 Use the same language as the session summary. If the summary is in Chinese, write in Chinese.`;
 
   try {
-    const result = await generateText({
-      model: openai.chat(socialModel),
+    const { result } = await generateTextWithFallback({
+      requestedModel: socialModel,
       prompt,
       maxOutputTokens: 800,
     });

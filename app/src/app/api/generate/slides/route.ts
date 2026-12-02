@@ -3,8 +3,7 @@
  * Uses the Generation model for cost efficiency.
  */
 
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
 import { resolveModel } from "@/lib/model-router";
 import { getSkillBySlug } from "@/lib/skills";
 
@@ -17,6 +16,7 @@ export async function POST(req: Request) {
     slideCount = 8,
     userModel,
     plan = "free",
+    locale = "id",
   }: {
     skillSlug: string;
     topic?: string;
@@ -24,14 +24,15 @@ export async function POST(req: Request) {
     slideCount?: number;
     userModel?: string;
     plan?: string;
+    locale?: string;
   } = body;
 
-  const skill = getSkillBySlug(skillSlug);
+  const skill = getSkillBySlug(skillSlug, locale);
   if (!skill) {
     return new Response("Skill not found", { status: 404 });
   }
 
-  const model = resolveModel("generation", userModel || "deepseek/deepseek-v3.2", plan);
+  const model = resolveModel("generation", userModel || "gemini-2.5-flash", plan);
 
   const prompt = `Generate a set of ${Math.min(slideCount, 12)} educational slides about "${topic || skill.title}".
 
@@ -62,8 +63,8 @@ Rules:
 - Include code examples or formulas where relevant`;
 
   try {
-    const result = await generateText({
-      model: openai.chat(model),
+    const { result } = await generateTextWithFallback({
+      requestedModel: model,
       prompt,
       maxOutputTokens: 3000,
     });

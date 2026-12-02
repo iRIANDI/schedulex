@@ -1,4 +1,5 @@
 import { Skill } from "@/types/skill";
+import { idTranslations } from "./id";
 import { zhTranslations } from "./zh";
 import { jaTranslations } from "./ja";
 
@@ -6,6 +7,7 @@ type SkillTranslation = Omit<Skill, "slug" | "phase">;
 type TranslationMap = Record<string, SkillTranslation>;
 
 const translationsByLocale: Record<string, TranslationMap> = {
+  id: idTranslations,
   zh: zhTranslations,
   ja: jaTranslations,
 };

@@ -1,13 +1,17 @@
 /**
  * Available AI models for the chat tutor.
- * All models go through OpenRouter.
+ * Supports direct multi-provider routing (Google Gemini, OpenAI ChatGPT,
+ * Anthropic Claude, DeepSeek) with automatic Admin fallback chain.
  */
+
+import type { AiProviderId } from "./ai-models-catalog";
 
 export type ModelTier = "fast" | "balanced" | "powerful" | "reasoning";
 export type PlanLevel = "free" | "basic" | "pro";
 
 export interface ModelOption {
   id: string;
+  provider: AiProviderId;
   label: string;
   description: string;
   tier: ModelTier;
@@ -15,142 +19,160 @@ export interface ModelOption {
 }
 
 export const MODELS: ModelOption[] = [
-  // ── Fast (cheap, quick response) — Free tier ──
+  // ── Fast (quick, cost-effective) — Free tier ──
   {
-    id: "deepseek/deepseek-v3.2",
-    label: "DeepSeek V3.2",
-    description: "极速响应，中文出色",
+    id: "gemini-2.5-flash",
+    provider: "google",
+    label: "Gemini 2.5 Flash",
+    description: "Google fast multimodal · 1M context",
     tier: "fast",
     minPlan: "free",
   },
   {
-    id: "minimax/minimax-m2.5",
-    label: "MiniMax M2.5",
-    description: "快速多语言",
+    id: "deepseek-chat",
+    provider: "deepseek",
+    label: "DeepSeek Chat (V3/V4)",
+    description: "DeepSeek ultra-fast & sharp reasoning",
     tier: "fast",
     minPlan: "free",
   },
   {
-    id: "google/gemini-3.1-flash-lite-preview",
-    label: "Gemini 3.1 Flash Lite",
-    description: "Google轻量快速",
+    id: "deepseek-flash",
+    provider: "deepseek",
+    label: "DeepSeek V4.1 Flash",
+    description: "DeepSeek low-latency agentic flash",
     tier: "fast",
     minPlan: "free",
   },
   {
-    id: "qwen/qwen3.5-flash-02-23",
-    label: "Qwen 3.5 Flash",
-    description: "阿里云快速模型",
+    id: "gpt-4o-mini",
+    provider: "openai",
+    label: "GPT-4o Mini",
+    description: "OpenAI fast lightweight ChatGPT",
     tier: "fast",
     minPlan: "free",
   },
   {
-    id: "mistralai/ministral-14b-2512",
-    label: "Ministral 3 14B",
-    description: "Mistral轻量模型",
+    id: "claude-haiku-4-5",
+    provider: "anthropic",
+    label: "Claude Haiku 4.5",
+    description: "Anthropic ultra-responsive tutor",
     tier: "fast",
     minPlan: "free",
   },
 
-  // ── Balanced (good quality/cost ratio) — Basic tier ──
+  // ── Balanced (optimal quality/speed) — Basic tier ──
   {
-    id: "anthropic/claude-sonnet-4.6",
-    label: "Claude Sonnet 4.6",
-    description: "Anthropic均衡之选",
-    tier: "balanced",
-    minPlan: "basic",
-  },
-  {
-    id: "google/gemini-3-flash-preview",
-    label: "Gemini 3 Flash",
-    description: "Google均衡模型",
-    tier: "balanced",
-    minPlan: "basic",
-  },
-  {
-    id: "minimax/minimax-m2.1",
-    label: "MiniMax M2.1",
-    description: "性价比优秀",
-    tier: "balanced",
-    minPlan: "basic",
-  },
-  {
-    id: "qwen/qwen3.5-plus-02-15",
-    label: "Qwen 3.5 Plus",
-    description: "阿里云增强版",
-    tier: "balanced",
-    minPlan: "basic",
-  },
-  {
-    id: "openai/gpt-5.2-chat",
+    id: "gpt-5.2-chat",
+    provider: "openai",
     label: "GPT-5.2 Chat",
-    description: "OpenAI对话优化",
+    description: "OpenAI ChatGPT balanced flagship",
+    tier: "balanced",
+    minPlan: "basic",
+  },
+  {
+    id: "claude-sonnet-4-5",
+    provider: "anthropic",
+    label: "Claude Sonnet 4.5",
+    description: "Anthropic Socratic mentoring specialist",
+    tier: "balanced",
+    minPlan: "basic",
+  },
+  {
+    id: "gemini-4-argon",
+    provider: "google",
+    label: "Gemini 4 Argon",
+    description: "Google 2026 balanced frontier model",
+    tier: "balanced",
+    minPlan: "basic",
+  },
+  {
+    id: "gpt-6.2-astra",
+    provider: "openai",
+    label: "GPT-6.2 Astra",
+    description: "OpenAI 2026 fast multimodal agent",
     tier: "balanced",
     minPlan: "basic",
   },
 
-  // ── Powerful (highest quality) — Pro tier ──
+  // ── Powerful (flagship intelligence) — Pro tier ──
   {
-    id: "openai/gpt-5.4-pro",
+    id: "gemini-2.5-pro",
+    provider: "google",
+    label: "Gemini 2.5 Pro",
+    description: "Google flagship STEM & curriculum model",
+    tier: "powerful",
+    minPlan: "pro",
+  },
+  {
+    id: "gpt-5.4-pro",
+    provider: "openai",
     label: "GPT-5.4 Pro",
-    description: "OpenAI最强旗舰",
+    description: "OpenAI flagship deep analysis",
     tier: "powerful",
     minPlan: "pro",
   },
   {
-    id: "anthropic/claude-opus-4.6",
-    label: "Claude Opus 4.6",
-    description: "最强推理能力",
+    id: "gpt-6.2-sol",
+    provider: "openai",
+    label: "GPT-6.2 Sol",
+    description: "OpenAI 2026 frontier flagship",
     tier: "powerful",
     minPlan: "pro",
   },
   {
-    id: "google/gemini-3.1-pro-preview",
-    label: "Gemini 3.1 Pro",
-    description: "Google旗舰模型",
+    id: "claude-sonnet-5.5",
+    provider: "anthropic",
+    label: "Claude Sonnet 5.5",
+    description: "Anthropic 2026 frontier Sonnet",
     tier: "powerful",
     minPlan: "pro",
   },
   {
-    id: "openai/gpt-5.2-pro",
-    label: "GPT-5.2 Pro",
-    description: "OpenAI专业版",
+    id: "claude-opus-4-5",
+    provider: "anthropic",
+    label: "Claude Opus 4.5",
+    description: "Anthropic deepest synthesis & pedagogy",
+    tier: "powerful",
+    minPlan: "pro",
+  },
+  {
+    id: "deepseek-v4-pro",
+    provider: "deepseek",
+    label: "DeepSeek V4 Pro",
+    description: "DeepSeek 2026 flagship model",
     tier: "powerful",
     minPlan: "pro",
   },
 
-  // ── Reasoning (deep thinking, slower) — Pro tier ──
+  // ── Reasoning (deep chain-of-thought) — Pro tier ──
   {
-    id: "deepseek/deepseek-v3.2-speciale",
-    label: "DeepSeek V3.2 Speciale",
-    description: "深度推理专用",
+    id: "deepseek-reasoner",
+    provider: "deepseek",
+    label: "DeepSeek Reasoner (R1/V4)",
+    description: "Deep chain-of-thought math & logic",
     tier: "reasoning",
     minPlan: "pro",
   },
   {
-    id: "qwen/qwen3-max-thinking",
-    label: "Qwen3 Max Thinking",
-    description: "阿里云深度思考",
+    id: "gemini-4-carbon",
+    provider: "google",
+    label: "Gemini 4 Carbon",
+    description: "Google 2026 deep reasoning frontier",
     tier: "reasoning",
     minPlan: "pro",
   },
   {
-    id: "openai/gpt-5.3-codex",
-    label: "GPT-5.3 Codex",
-    description: "代码与推理专精",
-    tier: "reasoning",
-    minPlan: "pro",
-  },
-  {
-    id: "qwen/qwen3.5-397b-a17b",
-    label: "Qwen 3.5 397B",
-    description: "千亿参数巨型模型",
+    id: "claude-opus-5.5",
+    provider: "anthropic",
+    label: "Claude Opus 5.5",
+    description: "Anthropic 2026 peak reasoning",
     tier: "reasoning",
     minPlan: "pro",
   },
 ];
 
-export const DEFAULT_MODEL = "deepseek/deepseek-v3.2";
+export const DEFAULT_MODEL = "gemini-2.5-flash";
 
 /** Task category labels for model router UI */
 export type TaskCategoryLabel = "teaching" | "generation" | "code";

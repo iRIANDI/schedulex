@@ -23,8 +23,7 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
-import { createOpenAI } from "@ai-sdk/openai";
-import { streamText, convertToModelMessages, UIMessage } from "ai";
+import { convertToModelMessages, UIMessage } from "ai";
 import { getSkillBySlug } from "@/lib/skills";
 import { getPersonaPrompt } from "@/lib/personas";
 import {
@@ -33,6 +32,10 @@ import {
   buildSocraticPrompt,
   buildStoryPrompt,
 } from "@/lib/tutors";
+import {
+  AllAiProvidersFailedError,
+  streamTextWithFallback,
+} from "@/lib/ai-provider-router";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -48,7 +51,7 @@ const PLAN_LIMITS: Record<string, number> = {
 import { getAccessibleModelIds } from "@/lib/models";
 
 // Admin emails (bypass all limits)
-const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
+const ADMIN_EMAILS = `${process.env.ADMIN_EMAILS ?? ""},${process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? ""}`
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
@@ -78,83 +81,6 @@ async function getAuthUser() {
     return null;
   }
 }
-
-/**
- * Auto-detect proxy: env vars → Windows system proxy (registry)
- * No manual config needed — automatically picks up system/Clash/V2Ray proxy.
- */
-function detectProxyUrl(): string | null {
-  // 1. Check environment variables (set by some proxy tools or manually)
-  const envProxy =
-    process.env.HTTPS_PROXY ||
-    process.env.HTTP_PROXY ||
-    process.env.ALL_PROXY ||
-    process.env.https_proxy ||
-    process.env.http_proxy ||
-    process.env.all_proxy;
-  if (envProxy) return envProxy;
-
-  // 2. On Windows, read system proxy from registry
-  if (process.platform === "win32") {
-    try {
-      const { execSync } = require("child_process");
-      const regOutput = execSync(
-        'reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyEnable',
-        { encoding: "utf-8", timeout: 3000 }
-      );
-      const enableMatch = regOutput.match(/ProxyEnable\s+REG_DWORD\s+0x(\d+)/);
-      if (enableMatch && parseInt(enableMatch[1], 16) === 1) {
-        const serverOutput = execSync(
-          'reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyServer',
-          { encoding: "utf-8", timeout: 3000 }
-        );
-        const serverMatch = serverOutput.match(/ProxyServer\s+REG_SZ\s+(.+)/);
-        if (serverMatch) {
-          let server = serverMatch[1].trim();
-          // Handle format "http=host:port;https=host:port" → pick https or first
-          if (server.includes("=")) {
-            const parts = server.split(";");
-            const httpsPart = parts.find((p: string) => p.startsWith("https="));
-            const httpPart = parts.find((p: string) => p.startsWith("http="));
-            server = (httpsPart || httpPart || parts[0]).split("=")[1];
-          }
-          if (!server.startsWith("http")) server = `http://${server}`;
-          console.log(`[Proxy] Auto-detected system proxy: ${server}`);
-          return server;
-        }
-      }
-    } catch {
-      // Registry read failed, continue without proxy
-    }
-  }
-
-  return null;
-}
-
-function createProxyFetch(): typeof globalThis.fetch | undefined {
-  const proxyUrl = detectProxyUrl();
-  if (!proxyUrl) return undefined;
-
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { ProxyAgent } = require("undici");
-    const dispatcher = new ProxyAgent(proxyUrl);
-    return ((url: string | URL | Request, init?: RequestInit) => {
-      return globalThis.fetch(url, { ...init, dispatcher } as RequestInit);
-    }) as typeof globalThis.fetch;
-  } catch {
-    console.warn("[Proxy] undici not available, proxy ignored");
-    return undefined;
-  }
-}
-
-const proxyFetch = createProxyFetch();
-
-const openai = createOpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  baseURL: process.env.OPENAI_BASE_URL,
-  ...(proxyFetch ? { fetch: proxyFetch } : {}),
-});
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
@@ -257,6 +183,7 @@ export async function POST(req: Request) {
   const body = await req.json();
   const messages: UIMessage[] = body.messages;
   const skillSlug: string = body.skillSlug;
+  const locale: string = typeof body.locale === "string" ? body.locale : "id";
   const persona: string | undefined = body.persona;
   const customPrompt: string | undefined = body.customPrompt;
   const requestModel: string | undefined = body.model;
@@ -264,7 +191,7 @@ export async function POST(req: Request) {
   const storyContext: string | undefined = body.storyContext;
   const crossTutorMemory: string | undefined = body.crossTutorMemory;
 
-  const skill = getSkillBySlug(skillSlug);
+  const skill = getSkillBySlug(skillSlug, locale);
   if (!skill) {
     return new Response("Skill not found", { status: 404 });
   }
@@ -324,7 +251,9 @@ export async function POST(req: Request) {
   parts.push("## Instructions");
   parts.push(skill.instructions);
   parts.push("");
-  parts.push("Respond in the same language the user uses. If the user writes in Chinese, respond in Chinese. If in English, respond in English.");
+  parts.push(
+    "Respond in the same language the user uses. If the user writes in Indonesian, respond in natural fluent Indonesian. If in English, respond in English. If in Chinese or Japanese, respond in that language."
+  );
   parts.push("Use Markdown formatting in your responses for better readability.");
   parts.push("");
 
@@ -392,11 +321,29 @@ export async function POST(req: Request) {
   const systemPrompt = parts.join("\n");
   const modelMessages = await convertToModelMessages(messages);
 
-  const result = streamText({
-    model: openai.chat(requestModel || process.env.OPENAI_MODEL || "deepseek/deepseek-chat-v3-0324"),
-    system: systemPrompt,
-    messages: modelMessages,
-  });
-
-  return result.toUIMessageStreamResponse();
+  try {
+    const { response } = await streamTextWithFallback({
+      system: systemPrompt,
+      messages: modelMessages,
+      requestedModel: requestModel,
+    });
+    return response;
+  } catch (err) {
+    if (err instanceof AllAiProvidersFailedError) {
+      return new Response(
+        JSON.stringify({
+          error: err.message,
+          attempts: err.attempts,
+        }),
+        {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    }
+    return new Response(
+      err instanceof Error ? err.message : "AI chat stream failed",
+      { status: 500 }
+    );
+  }
 }

@@ -1134,8 +1134,15 @@ export function ActivityMentorDrawer({
                     {msg.telemetry && (
                       <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
                         <span className="rounded border border-border px-1.5 py-0.5 font-mono">
-                          {msg.telemetry.engine}
+                          {msg.telemetry.providerUsed && msg.telemetry.modelUsed
+                            ? `${msg.telemetry.providerUsed} · ${msg.telemetry.modelUsed}`
+                            : msg.telemetry.engine}
                         </span>
+                        {msg.telemetry.fallbackAttempts && msg.telemetry.fallbackAttempts.length > 1 && (
+                          <span className="rounded border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-1.5 py-0.5 font-mono text-[var(--phase-3-accent)]">
+                            failover:{msg.telemetry.fallbackAttempts.length}x
+                          </span>
+                        )}
                         <span className="rounded border border-border px-1.5 py-0.5 font-mono">
                           CAG:{msg.telemetry.cagHit ? "HIT" : "WARM"}
                         </span>

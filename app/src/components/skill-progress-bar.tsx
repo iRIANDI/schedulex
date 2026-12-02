@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getSkillProgress } from "@/lib/learning-tracker";
 
 export function SkillProgressBar({
@@ -10,13 +11,21 @@ export function SkillProgressBar({
   slug: string;
   compact?: boolean;
 }) {
+  const t = useTranslations("skill");
   const [mastery, setMastery] = useState(0);
   const [kpCount, setKpCount] = useState(0);
 
   useEffect(() => {
-    const progress = getSkillProgress(slug);
-    setMastery(progress.mastery);
-    setKpCount(progress.knowledgePoints.length);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const progress = getSkillProgress(slug);
+      setMastery(progress.mastery);
+      setKpCount(progress.knowledgePoints.length);
+    });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (kpCount === 0 && !compact) return null;
@@ -50,7 +59,7 @@ export function SkillProgressBar({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
         <span className="text-muted-foreground">
-          {kpCount} knowledge points
+          {t("knowledgePointsCount", { count: kpCount })}
         </span>
         <span className="font-medium text-foreground">{mastery}%</span>
       </div>

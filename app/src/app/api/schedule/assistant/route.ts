@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOpenAI } from "@ai-sdk/openai";
-import { generateText, stepCountIs, tool } from "ai";
+import { stepCountIs, tool } from "ai";
 import { z } from "zod";
 import type {
   ActivitySyllabusProgress,
   AiAssistantTelemetry,
   AiClientMutation,
+  AiFallbackAttemptTelemetry,
   LearnerProfile,
   ScheduleBlock,
   ScheduleCategory,
@@ -13,6 +13,11 @@ import type {
 import { assembleMentorPromptContext, retrieveRagCatalogHits } from "@/lib/ai-mentor-engine";
 import { buildActivityBlueprint } from "@/lib/activity-syllabus";
 import { calculateAgeYears } from "@/lib/age-progression";
+import {
+  AllAiProvidersFailedError,
+  generateTextWithFallback,
+  loadAiSystemConfig,
+} from "@/lib/ai-provider-router";
 import {
   computeWeeklySabbathWindow,
   evaluateBlockAgainstSabbath,
@@ -366,167 +371,177 @@ export async function POST(request: NextRequest) {
       return { ok: true, blockTitle: targetBlock.objectTitle, moduleTitle: mod.title, checked: input.checked };
     };
 
-    // ── Path 1: Native Vercel AI SDK v6 Multi-Step Tool Calling (when LLM API key is configured) ──
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (apiKey && !apiKey.startsWith("sk-...")) {
-      try {
-        const openai = createOpenAI({
-          apiKey,
-          baseURL: process.env.OPENAI_BASE_URL,
-        });
+    // ── Path 1: Multi-Provider Vercel AI SDK v6 Tool Calling with Automatic Fallback Chain ──
+    const aiConfig = await loadAiSystemConfig();
+    let fallbackAttempts: AiFallbackAttemptTelemetry[] = [];
 
-        const result = await generateText({
-          model: openai.chat(process.env.OPENAI_MODEL || "deepseek/deepseek-chat-v3-0324"),
-          system: `${systemPrompt}\n\nLANGUAGE COMPLIANCE: Always answer strictly in the user's active UI locale ("${locale}").`,
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
-          stopWhen: stepCountIs(5),
-          tools: {
-            get_schedule_overview: tool({
-              description: "Membaca daftar jadwal mingguan aktif beserta analisis konflik Sabat.",
-              inputSchema: z.object({
-                dayFilter: z.number().int().min(0).max(6).optional(),
-              }),
-              execute: async ({ dayFilter }) => {
-                const filtered = blocks
-                  .filter((b) => !b.deletedAt && (dayFilter === undefined || b.dayOfWeek === dayFilter))
-                  .map((b) => ({
-                    id: b.id,
-                    day: DAY_NAMES[b.dayOfWeek],
-                    time: `${minutesToHHMM(b.startMin)}-${minutesToHHMM(b.endMin)}`,
-                    title: b.objectTitle,
-                    category: b.category,
-                    skillSlug: b.skillSlug,
-                  }));
-                toolsExecuted.push({
-                  name: "get_schedule_overview",
-                  summary: `Membaca ${filtered.length} blok jadwal`,
-                });
-                return { count: filtered.length, items: filtered };
-              },
+    try {
+      const { result, providerUsed, modelUsed, attempts } = await generateTextWithFallback({
+        configOverride: aiConfig,
+        system: `${systemPrompt}\n\nLANGUAGE COMPLIANCE: Always answer strictly in the user's active UI locale ("${locale}").`,
+        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        stopWhen: stepCountIs(5),
+        tools: {
+          get_schedule_overview: tool({
+            description: "Membaca daftar jadwal mingguan aktif beserta analisis konflik Sabat.",
+            inputSchema: z.object({
+              dayFilter: z.number().int().min(0).max(6).optional(),
             }),
-            create_schedule_block: tool({
-              description: "Membuat dan menambahkan blok kegiatan baru ke jadwal mingguan dengan ULID PK.",
-              inputSchema: z.object({
-                objectTitle: z.string(),
-                dayOfWeek: z.number().int().min(0).max(6).describe("0=Senin .. 6=Minggu"),
-                startTime: z.string().describe("Format HH:MM, misal 16:00"),
-                endTime: z.string().optional(),
-                durationMin: z.number().int().min(10).max(240).optional(),
-                category: z
-                  .enum([
-                    "math", "music", "sports", "ai_tech", "finance_biz",
-                    "communication", "learning_meta", "wellness", "school",
-                    "sabbath", "play", "rest",
-                  ])
-                  .optional(),
-                notes: z.string().optional(),
-              }),
-              execute: execCreateBlock,
-            }),
-            update_schedule_block: tool({
-              description: "Mengubah hari, jam, judul, atau catatan dari blok jadwal yang sudah ada.",
-              inputSchema: z.object({
-                blockIdOrTitle: z.string(),
-                dayOfWeek: z.number().int().min(0).max(6).optional(),
-                startTime: z.string().optional(),
-                endTime: z.string().optional(),
-                objectTitle: z.string().optional(),
-                notes: z.string().optional(),
-              }),
-              execute: execUpdateBlock,
-            }),
-            delete_schedule_block: tool({
-              description: "Menghapus blok kegiatan dari jadwal mingguan.",
-              inputSchema: z.object({
-                blockIdOrTitle: z.string(),
-              }),
-              execute: execDeleteBlock,
-            }),
-            update_learner_profile: tool({
-              description: "Mengedit profil pelajar (nama, tanggal lahir, kota, tujuan jangka panjang, target tidur).",
-              inputSchema: z.object({
-                displayName: z.string().optional(),
-                birthDate: z.string().optional(),
-                cityName: z.string().optional(),
-                longTermGoal: z.string().optional(),
-                targetSleepHours: z.number().optional(),
-                sabbathBufferMin: z.number().int().optional(),
-              }),
-              execute: execUpdateProfile,
-            }),
-            get_activity_blueprint: tool({
-              description: "Mengambil breakdown silabus, modul checklist, durasi target, referensi video, serta tips anti-bosan & motivasi.",
-              inputSchema: z.object({
-                blockIdOrTitle: z.string().optional(),
-              }),
-              execute: async ({ blockIdOrTitle }) => {
-                const target =
-                  (blockIdOrTitle
-                    ? blocks.find(
-                        (b) =>
-                          b.id === blockIdOrTitle ||
-                          b.objectTitle.toLowerCase().includes(blockIdOrTitle.toLowerCase())
-                      )
-                    : null) ??
-                  activeBlock ??
-                  blocks[0];
-                if (!target) return { error: "Belum ada blok jadwal." };
-                const bp = buildActivityBlueprint(target, age, profile.longTermGoal);
-                toolsExecuted.push({
-                  name: "get_activity_blueprint",
-                  summary: `Menyusun silabus & referensi untuk "${target.objectTitle}"`,
-                });
-                return bp;
-              },
-            }),
-            toggle_syllabus_module: tool({
-              description: "Mencentang atau membatalkan centang modul silabus agar progres belajar terukur.",
-              inputSchema: z.object({
-                blockId: z.string().optional(),
-                moduleIndex: z.number().int().min(1).optional(),
-                moduleId: z.string().optional(),
-                checked: z.boolean(),
-              }),
-              execute: execToggleModule,
-            }),
-            search_skill_catalog: tool({
-              description: "Mencari objek skill, metodologi, atau modul dari 776+ katalog Human Skill Tree.",
-              inputSchema: z.object({
-                query: z.string(),
-              }),
-              execute: async ({ query }) => {
-                const hits = retrieveRagCatalogHits(query, age, null, 6);
-                toolsExecuted.push({
-                  name: "search_skill_catalog",
-                  summary: `Menemukan ${hits.length} objek untuk "${query}"`,
-                });
-                return hits.map((h) => ({
-                  id: h.id,
-                  title: h.title,
-                  kind: h.objectKind,
-                  category: h.category,
-                  durationMin: h.defaultDurationMin,
-                  summary: h.summary,
+            execute: async ({ dayFilter }) => {
+              const filtered = blocks
+                .filter((b) => !b.deletedAt && (dayFilter === undefined || b.dayOfWeek === dayFilter))
+                .map((b) => ({
+                  id: b.id,
+                  day: DAY_NAMES[b.dayOfWeek],
+                  time: `${minutesToHHMM(b.startMin)}-${minutesToHHMM(b.endMin)}`,
+                  title: b.objectTitle,
+                  category: b.category,
+                  skillSlug: b.skillSlug,
                 }));
-              },
+              toolsExecuted.push({
+                name: "get_schedule_overview",
+                summary: `Membaca ${filtered.length} blok jadwal`,
+              });
+              return { count: filtered.length, items: filtered };
+            },
+          }),
+          create_schedule_block: tool({
+            description: "Membuat dan menambahkan blok kegiatan baru ke jadwal mingguan dengan ULID PK.",
+            inputSchema: z.object({
+              objectTitle: z.string(),
+              dayOfWeek: z.number().int().min(0).max(6).describe("0=Senin .. 6=Minggu"),
+              startTime: z.string().describe("Format HH:MM, misal 16:00"),
+              endTime: z.string().optional(),
+              durationMin: z.number().int().min(10).max(240).optional(),
+              category: z
+                .enum([
+                  "math", "music", "sports", "ai_tech", "finance_biz",
+                  "communication", "learning_meta", "wellness", "school",
+                  "sabbath", "play", "rest",
+                ])
+                .optional(),
+              notes: z.string().optional(),
             }),
-          },
-        });
+            execute: execCreateBlock,
+          }),
+          update_schedule_block: tool({
+            description: "Mengubah hari, jam, judul, atau catatan dari blok jadwal yang sudah ada.",
+            inputSchema: z.object({
+              blockIdOrTitle: z.string(),
+              dayOfWeek: z.number().int().min(0).max(6).optional(),
+              startTime: z.string().optional(),
+              endTime: z.string().optional(),
+              objectTitle: z.string().optional(),
+              notes: z.string().optional(),
+            }),
+            execute: execUpdateBlock,
+          }),
+          delete_schedule_block: tool({
+            description: "Menghapus blok kegiatan dari jadwal mingguan.",
+            inputSchema: z.object({
+              blockIdOrTitle: z.string(),
+            }),
+            execute: execDeleteBlock,
+          }),
+          update_learner_profile: tool({
+            description: "Mengedit profil pelajar (nama, tanggal lahir, kota, tujuan jangka panjang, target tidur).",
+            inputSchema: z.object({
+              displayName: z.string().optional(),
+              birthDate: z.string().optional(),
+              cityName: z.string().optional(),
+              longTermGoal: z.string().optional(),
+              targetSleepHours: z.number().optional(),
+              sabbathBufferMin: z.number().int().optional(),
+            }),
+            execute: execUpdateProfile,
+          }),
+          get_activity_blueprint: tool({
+            description: "Mengambil breakdown silabus, modul checklist, durasi target, referensi video, serta tips anti-bosan & motivasi.",
+            inputSchema: z.object({
+              blockIdOrTitle: z.string().optional(),
+            }),
+            execute: async ({ blockIdOrTitle }) => {
+              const target =
+                (blockIdOrTitle
+                  ? blocks.find(
+                      (b) =>
+                        b.id === blockIdOrTitle ||
+                        b.objectTitle.toLowerCase().includes(blockIdOrTitle.toLowerCase())
+                    )
+                  : null) ??
+                activeBlock ??
+                blocks[0];
+              if (!target) return { error: "Belum ada blok jadwal." };
+              const bp = buildActivityBlueprint(target, age, profile.longTermGoal, locale);
+              toolsExecuted.push({
+                name: "get_activity_blueprint",
+                summary: `Menyusun silabus & referensi untuk "${target.objectTitle}"`,
+              });
+              return bp;
+            },
+          }),
+          toggle_syllabus_module: tool({
+            description: "Mencentang atau membatalkan centang modul silabus agar progres belajar terukur.",
+            inputSchema: z.object({
+              blockId: z.string().optional(),
+              moduleIndex: z.number().int().min(1).optional(),
+              moduleId: z.string().optional(),
+              checked: z.boolean(),
+            }),
+            execute: execToggleModule,
+          }),
+          search_skill_catalog: tool({
+            description: "Mencari objek skill, metodologi, atau modul dari 888+ katalog Human Skill Tree.",
+            inputSchema: z.object({
+              query: z.string(),
+            }),
+            execute: async ({ query }) => {
+              const hits = retrieveRagCatalogHits(query, age, null, 6);
+              toolsExecuted.push({
+                name: "search_skill_catalog",
+                summary: `Menemukan ${hits.length} objek untuk "${query}"`,
+              });
+              return hits.map((h) => ({
+                id: h.id,
+                title: h.title,
+                kind: h.objectKind,
+                category: h.category,
+                durationMin: h.defaultDurationMin,
+                summary: h.summary,
+              }));
+            },
+          }),
+        },
+      });
 
-        const telemetry: AiAssistantTelemetry = {
-          engine: "vercel-ai-sdk-v6",
-          ...baseTelemetry,
-          toolsExecuted,
-        };
+      const telemetry: AiAssistantTelemetry = {
+        engine: "vercel-ai-sdk-v6",
+        providerUsed,
+        modelUsed,
+        fallbackAttempts: attempts,
+        ...baseTelemetry,
+        toolsExecuted,
+      };
 
-        return NextResponse.json({
-          reply: result.text,
-          mutations: clientMutations,
-          telemetry,
-        });
-      } catch (llmErr) {
-        console.warn("[Schedule Assistant] LLM fallback activated:", llmErr);
+      return NextResponse.json({
+        reply: result.text,
+        mutations: clientMutations,
+        telemetry,
+      });
+    } catch (llmErr) {
+      if (llmErr instanceof AllAiProvidersFailedError) {
+        fallbackAttempts = llmErr.attempts;
+        if (!aiConfig.deterministicFallbackEnabled) {
+          return NextResponse.json(
+            {
+              error: llmErr.message,
+              fallbackAttempts: llmErr.attempts,
+            },
+            { status: 503 }
+          );
+        }
       }
+      console.warn("[Schedule Assistant] Cloud providers exhausted — deterministic fallback active:", llmErr);
     }
 
     // ── Path 2: Deterministic Offline-Resilient KB+CAG+RAG+KAG Agent with Real CRUD Execution ──
@@ -737,6 +752,9 @@ export async function POST(request: NextRequest) {
 
     const telemetry: AiAssistantTelemetry = {
       engine: "deterministic-offline-agent",
+      providerUsed: "local-deterministic",
+      modelUsed: "kb-cag-rag-kag-offline",
+      fallbackAttempts,
       ...baseTelemetry,
       toolsExecuted,
     };

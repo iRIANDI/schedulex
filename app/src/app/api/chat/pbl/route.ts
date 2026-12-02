@@ -3,8 +3,7 @@
  * Uses Teaching model for the project mentor role.
  */
 
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
 import { resolveModel } from "@/lib/model-router";
 import { getSkillBySlug } from "@/lib/skills";
 
@@ -37,7 +36,7 @@ export async function POST(req: Request) {
     return new Response("Skill not found", { status: 404 });
   }
 
-  const model = resolveModel("teaching", userModel || "deepseek/deepseek-v3.2", plan);
+  const model = resolveModel("teaching", userModel || "gemini-2.5-flash", plan);
 
   const milestonesStr = milestones
     .map((m, i) => `${i === currentMilestone ? "→ " : "  "}${i + 1}. [${m.status.toUpperCase()}] ${m.title}: ${m.description}`)
@@ -69,8 +68,8 @@ Your approach:
 - Keep responses focused (under 300 words)`;
 
   try {
-    const result = await generateText({
-      model: openai.chat(model),
+    const { result } = await generateTextWithFallback({
+      requestedModel: model,
       system: systemPrompt,
       prompt: `${historyStr ? `Previous discussion:\n${historyStr}\n\n` : ""}Student: ${userMessage}`,
       maxOutputTokens: 800,

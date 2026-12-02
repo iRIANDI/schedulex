@@ -7,10 +7,10 @@
 export type TaskCategory = "teaching" | "generation" | "code";
 
 const PLAN_DEFAULTS: Record<string, { generation: string; code: string }> = {
-  free:  { generation: "deepseek/deepseek-v3.2", code: "deepseek/deepseek-v3.2" },
-  basic: { generation: "qwen/qwen3.5-plus-02-15", code: "openai/gpt-5.2-chat" },
-  pro:   { generation: "openai/gpt-5.2-chat", code: "openai/gpt-5.3-codex" },
-  admin: { generation: "openai/gpt-5.2-chat", code: "openai/gpt-5.3-codex" },
+  free:  { generation: "gemini-2.5-flash", code: "deepseek-chat" },
+  basic: { generation: "gemini-2.5-flash", code: "gpt-5.2-chat" },
+  pro:   { generation: "claude-sonnet-4-5", code: "gpt-5.4-pro" },
+  admin: { generation: "gemini-2.5-flash", code: "gpt-5.4-pro" },
 };
 
 /**
@@ -49,7 +49,7 @@ export function getDefaultModelForCategory(
   plan: string = "free"
 ): string {
   if (category === "teaching") {
-    return "deepseek/deepseek-v3.2";
+    return "gemini-2.5-flash";
   }
   const planDefaults = PLAN_DEFAULTS[plan] || PLAN_DEFAULTS.free;
   return planDefaults[category];

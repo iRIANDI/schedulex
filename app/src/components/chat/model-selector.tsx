@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { MODELS, getSavedModel, saveModel, getModelById, canAccessModel, DEFAULT_MODEL, type ModelOption } from "@/lib/models";
+import { MODELS, saveModel, getModelById, canAccessModel, DEFAULT_MODEL, type ModelOption } from "@/lib/models";
 import { useAuth } from "@/components/auth/auth-provider";
 import { PricingModal } from "@/components/pricing-modal";
 
@@ -26,7 +26,7 @@ export function ModelSelector({
   onChange: (modelId: string) => void;
 }) {
   const t = useTranslations("model");
-  const { planInfo, user, loading } = useAuth();
+  const { planInfo, loading } = useAuth();
   const [open, setOpen] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -73,6 +73,7 @@ export function ModelSelector({
     <>
     <div ref={ref} className="relative">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         title={t("switchModel")}
@@ -90,7 +91,7 @@ export function ModelSelector({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 w-72 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+        <div className="absolute right-0 top-full z-50 mt-1 max-h-96 w-72 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-xl">
           <div className="px-2 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
             {t("switchModel")}
           </div>
@@ -101,6 +102,7 @@ export function ModelSelector({
             return (
               <button
                 key={model.id}
+                type="button"
                 onClick={() => handleSelect(model)}
                 className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left transition-colors ${
                   locked

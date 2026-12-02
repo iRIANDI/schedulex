@@ -3,8 +3,7 @@
  * Uses the Code model for best code generation quality.
  */
 
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
 import { resolveModel } from "@/lib/model-router";
 import { getSkillBySlug } from "@/lib/skills";
 
@@ -29,7 +28,7 @@ export async function POST(req: Request) {
     return new Response("Skill not found", { status: 404 });
   }
 
-  const model = resolveModel("code", userModel || "deepseek/deepseek-v3.2", plan);
+  const model = resolveModel("code", userModel || "deepseek-chat", plan);
 
   const prompt = `Generate a self-contained interactive HTML5 simulation/experiment for learning.
 
@@ -53,8 +52,8 @@ Requirements:
 Output ONLY the raw HTML content (no markdown, no code blocks). Start with <!DOCTYPE html> and end with </html>.`;
 
   try {
-    const result = await generateText({
-      model: openai.chat(model),
+    const { result } = await generateTextWithFallback({
+      requestedModel: model,
       prompt,
       maxOutputTokens: 8000,
     });

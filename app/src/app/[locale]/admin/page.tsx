@@ -22,11 +22,13 @@ import {
   Zap,
   RotateCcw,
   AlertTriangle,
+  Cpu,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { ActionButton } from "@/components/ui/action-button";
+import { AiModelsControlPanel } from "@/components/admin/AiModelsControlPanel";
 import { animateCountUp, animateSurfaceEntrance, useStaggerEntrance } from "@/lib/motion";
 import { ultimateGlobalCatalogSeed } from "@/lib/ultimate-global-catalog-seed";
 import { autoTranslateTier1, registerBilingualTitle } from "@/lib/bilingual-translate";
@@ -93,6 +95,9 @@ interface AdminOverviewResponse {
     supabaseConnected: boolean;
     serviceRoleConfigured: boolean;
     llmConfigured: boolean;
+    readyAiProviders?: number;
+    activePrimaryProvider?: string;
+    activePrimaryModel?: string;
     appUrl: string;
     syncSecretConfigured: boolean;
   };
@@ -152,7 +157,7 @@ export default function AdminConsolePage() {
   const tabSurfaceRef = useRef<HTMLDivElement>(null);
   const seedResultRef = useRef<HTMLDivElement>(null);
 
-  const [tab, setTab] = useState<"users" | "learners" | "catalog" | "reset">("catalog");
+  const [tab, setTab] = useState<"ai" | "catalog" | "users" | "learners" | "reset">("catalog");
 
   // Schedule Reset & Wipe Studio state
   const [resetMode, setResetMode] = useState<"blocks_only" | "full_reset">("full_reset");
@@ -704,9 +709,16 @@ export default function AdminConsolePage() {
             <span className="rounded-[5px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2 py-0.5 font-mono text-[11px] text-[var(--phase-2-accent)]">
               PostgreSQL 17 · ULID + O(1) Cursor
             </span>
-            <span className="rounded-[5px] border border-border bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
-              AI: {data.health.llmConfigured ? "Vercel AI SDK v6 (Live LLM)" : "Deterministic Offline Agent"}
-            </span>
+            <button
+              type="button"
+              onClick={() => setTab("ai")}
+              className="cursor-pointer rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--phase-0-accent)] transition-opacity hover:opacity-85"
+            >
+              AI:{" "}
+              {data.health.llmConfigured
+                ? `${data.health.activePrimaryProvider || "multi"} · ${data.health.activePrimaryModel || "live"} (${data.health.readyAiProviders ?? 1} ready)`
+                : "Offline Mentor Fallback (Setup in AI Tab)"}
+            </button>
             <span className="rounded-[5px] border border-border bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
               Webhook Sync: {data.health.syncSecretConfigured ? "Ready" : "Unset"}
             </span>
@@ -716,12 +728,18 @@ export default function AdminConsolePage() {
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2">
-        {(["catalog", "users", "learners", "reset"] as const).map((k) => (
+        {(["ai", "catalog", "users", "learners", "reset"] as const).map((k) => (
           <ActionButton
             key={k}
             lockMs={140}
             onClick={() => setTab(k)}
-            icon={k === "reset" ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : undefined}
+            icon={
+              k === "ai" ? (
+                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : k === "reset" ? (
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : undefined
+            }
             className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-colors ${
               tab === k
                 ? k === "reset"
@@ -729,21 +747,30 @@ export default function AdminConsolePage() {
                   : "border-primary bg-primary text-primary-foreground"
                 : k === "reset"
                   ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
-                  : "border-border bg-[var(--node-surface)] text-foreground hover:bg-accent"
+                  : k === "ai"
+                    ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] hover:opacity-90"
+                    : "border-border bg-[var(--node-surface)] text-foreground hover:bg-accent"
             }`}
           >
-            {k === "users"
-              ? t("tabUsers")
-              : k === "learners"
-                ? t("tabLearners")
-                : k === "reset"
-                  ? t("tabReset")
-                  : t("tabCatalog")}
+            {k === "ai"
+              ? t("tabAiModels")
+              : k === "users"
+                ? t("tabUsers")
+                : k === "learners"
+                  ? t("tabLearners")
+                  : k === "reset"
+                    ? t("tabReset")
+                    : t("tabCatalog")}
           </ActionButton>
         ))}
       </div>
 
       <div ref={tabSurfaceRef}>
+        {/* TAB 0: AI Models & Automatic Fallback Control Center */}
+        {tab === "ai" && (
+          <AiModelsControlPanel onConfigUpdated={() => void loadOverview()} />
+        )}
+
         {/* TAB 1: Multi-User Accounts (O(1) Keyset Cursor) */}
         {tab === "users" && (
           <section className="overflow-hidden rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]">

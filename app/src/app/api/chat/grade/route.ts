@@ -3,8 +3,7 @@
  * Uses the Generation model (cheap/fast) for grading.
  */
 
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
 import { resolveModel } from "@/lib/model-router";
 
 export async function POST(req: Request) {
@@ -22,11 +21,11 @@ export async function POST(req: Request) {
     return Response.json({ error: "Missing required fields" }, { status: 400 });
   }
 
-  const model = resolveModel("generation", userModel || "deepseek/deepseek-v3.2", plan);
+  const model = resolveModel("generation", userModel || "gemini-2.5-flash", plan);
 
   try {
-    const result = await generateText({
-      model: openai.chat(model),
+    const { result } = await generateTextWithFallback({
+      requestedModel: model,
       prompt: `You are a quiz grader. Grade the student's answer.
 
 Question: ${question}

@@ -9,7 +9,10 @@ export function StartLearningButton({ slug }: { slug: string }) {
 
   return (
     <Link href={`/chat/${slug}`} data-onboarding="start-learning">
-      <Button size="lg" className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white">
+      <Button
+        size="lg"
+        className="w-full bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] transition-opacity hover:opacity-90 sm:w-auto"
+      >
         {t("startLearning")}
       </Button>
     </Link>

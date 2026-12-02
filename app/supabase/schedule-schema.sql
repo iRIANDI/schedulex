@@ -505,7 +505,25 @@ create policy "Users can manage own schedule ai sessions"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
--- 10. Explicit Least-Privilege Grants for Supabase Data API (PostgreSQL 17 + RLS)
+-- 10. System AI Provider & Automatic Fallback Configuration (ULID PK, Service-Role Server-Only)
+create table if not exists public.ai_system_settings (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  config_key text unique not null default 'default',
+  primary_provider text not null default 'google'
+    check (primary_provider in ('google', 'openai', 'anthropic', 'deepseek', 'openrouter')),
+  fallback_order text[] not null default array['google', 'openai', 'anthropic', 'deepseek', 'openrouter']::text[],
+  providers_config jsonb not null default '{}'::jsonb,
+  temperature numeric(3,2) not null default 0.70 check (temperature >= 0 and temperature <= 2),
+  max_tokens integer not null default 2048 check (max_tokens between 256 and 32768),
+  deterministic_fallback_enabled boolean not null default true,
+  updated_by_email text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.ai_system_settings enable row level security;
+-- Zero anon/authenticated policies: strictly server-side via SUPABASE_SERVICE_ROLE_KEY so API keys never leak to browsers.
+
+-- 11. Explicit Least-Privilege Grants for Supabase Data API (PostgreSQL 17 + RLS)
 grant usage on schema public to anon, authenticated, service_role;
 
 -- Global catalog search readable by anon & authenticated (RLS scopes private custom items)

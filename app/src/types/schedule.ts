@@ -232,8 +232,19 @@ export interface AiClientMutation {
   payload: Record<string, unknown>;
 }
 
+export interface AiFallbackAttemptTelemetry {
+  provider: string;
+  modelId: string;
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+}
+
 export interface AiAssistantTelemetry {
   engine: "vercel-ai-sdk-v6" | "deterministic-offline-agent";
+  providerUsed?: string;
+  modelUsed?: string;
+  fallbackAttempts?: AiFallbackAttemptTelemetry[];
   kbSkillsLoaded: number;
   cagHit: boolean;
   ragHits: Array<{ id: string; title: string; kind: string }>;

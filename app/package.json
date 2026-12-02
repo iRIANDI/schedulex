@@ -16,6 +16,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.146",
+    "@ai-sdk/deepseek": "^2.0.84",
+    "@ai-sdk/google": "^3.0.152",
     "@ai-sdk/openai": "^3.0.41",
     "@ai-sdk/react": "^3.0.118",
     "@base-ui/react": "^1.2.0",

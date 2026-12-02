@@ -33,7 +33,7 @@ import { autoReadMessage } from "./tts-button";
 import { AutoReadToggle } from "./tts-button";
 import { parseWhiteboardTags, type WhiteboardItem } from "@/lib/whiteboard-parser";
 import { parseSlideTags, type Slide, saveSlideSet } from "@/lib/slide-generator";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getTutorByKey, getTutorMode, getActiveTutorKey, setActiveTutorKey, setTutorMode, PRESET_TUTORS } from "@/lib/tutors";
 import { getActiveStoryPrompt } from "@/lib/story-backgrounds";
 import {
@@ -64,6 +64,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
   const [persona, setPersona] = useState<string>("");
   const [customPrompt, setCustomPrompt] = useState<string>("");
   const [model, setModel] = useState(DEFAULT_MODEL);
+  const locale = useLocale();
   const tShare = useTranslations("share");
   const tCompare = useTranslations("compare");
 
@@ -360,6 +361,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
       {
         body: {
           skillSlug: skill.slug,
+          locale,
           persona: personaRef.current,
           customPrompt: customPromptRef.current,
           model: modelRef.current,
@@ -370,7 +372,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
       }
     );
     setMemoryRefreshKey((k) => k + 1);
-  }, [skill.slug, sendMessage]);
+  }, [skill.slug, locale, sendMessage]);
 
   const handleCompareSubmit = useCallback(async (question: string, tutorKeys: string[]) => {
     setCompareLoading(true);
@@ -422,6 +424,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
       {
         body: {
           skillSlug: skill.slug,
+          locale,
           persona: personaRef.current,
           customPrompt: customPromptRef.current,
           model: modelRef.current,
