@@ -79,7 +79,8 @@ export function generateDynamicScheduleTemplate(
   profile: LearnerProfile,
   catalogLookup: Map<string, ScheduleCatalogObject>,
   modePreset: "normal" | "exam" | "holiday" = "normal",
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  selectedSkills?: ScheduleCatalogObject[]
 ): ScheduleBlock[] {
   const age = calculateAgeYears(profile.birthDate, referenceDate);
   const ageBand = getAgeBandForAge(age);
@@ -189,6 +190,145 @@ export function generateDynamicScheduleTemplate(
         makeBlock(d, 9 * 60, 9 * 60 + Math.max(45, studyDur), ht.cat, ht.title, ht.slug, "")
       );
     }
+  }
+
+  // If user dynamically chose specific Skill Tree nodes in the Onboarding Picker Modal,
+  // synthesize a personalized 7-day board populated directly with those EXACT Skill Tree items!
+  if (selectedSkills && selectedSkills.length > 0) {
+    let cursor = 0;
+    const nextSkillBlock = (
+      dayOfWeek: number,
+      startMin: number,
+      maxEndMin: number
+    ): ScheduleBlock => {
+      const skill = selectedSkills[cursor % selectedSkills.length];
+      cursor++;
+      const resolved = resolveCatalogObjectForAge(skill, age);
+      const dur = Math.min(
+        Math.max(25, resolved.recommendedDurationMin),
+        Math.max(25, maxEndMin - startMin)
+      );
+      return {
+        id: generateUlid(),
+        profileId: profile.id,
+        catalogObjectId: skill.id,
+        skillSlug: skill.parentSkillSlug && skill.parentSkillSlug !== "custom" ? skill.parentSkillSlug : skill.slug,
+        objectTitle: skill.title,
+        category: skill.category,
+        recurrenceType: "weekly",
+        dayOfWeek,
+        startMin,
+        endMin: startMin + dur,
+        modePreset,
+        isLocked: false,
+        sabbathPolicy: "protect",
+        notes: resolved.adaptedGuidance || skill.summary || "",
+        targetAgeBand: ageBand.key,
+        completedDates: [],
+        version: 1,
+        updatedAt: nowIso,
+      };
+    };
+
+    // Mon–Thu (0..3): Afternoon slot 1, Afternoon slot 2, Evening slot + Sleep anchor
+    for (let d = 0; d <= 3; d++) {
+      const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
+      const afternoonStart =
+        !isHoliday && schoolWin && schoolWin.enabled
+          ? Math.max(13 * 60 + 45, schoolWin.endMin + 75)
+          : 14 * 60;
+      const slot1 = nextSkillBlock(d, afternoonStart, afternoonStart + 60);
+      const slot2Start = slot1.endMin + 20;
+      const slot2 = nextSkillBlock(d, slot2Start, Math.min(18 * 60, slot2Start + 60));
+      const eve = nextSkillBlock(d, 19 * 60, 20 * 60);
+      blocks.push(
+        slot1,
+        slot2,
+        eve,
+        makeBlock(
+          d,
+          20 * 60 + 30,
+          21 * 60,
+          "rest",
+          `Tidur Malam (${profile.targetSleepHours}j Energi Optimal)`,
+          "06-health-wellness",
+          "Matikan layar 30m sebelum tidur untuk konsolidasi memori & pertumbuhan",
+          false,
+          "rest_allowed"
+        )
+      );
+    }
+
+    // Friday (4): Pre-sunset safe slots capped strictly before Sabbath prep
+    const friLimit = profile.sabbathEnabled
+      ? Math.max(14 * 60 + 30, sabbathWin.prepStartMin)
+      : 18 * 60;
+    const fri1 = nextSkillBlock(4, 13 * 60 + 15, Math.min(friLimit, 14 * 60 + 30));
+    blocks.push(fri1);
+    if (fri1.endMin + 45 <= friLimit) {
+      blocks.push(nextSkillBlock(4, fri1.endMin + 15, friLimit));
+    }
+
+    if (profile.sabbathEnabled) {
+      blocks.push(
+        makeBlock(
+          4,
+          sabbathWin.fridaySunsetMin,
+          sabbathWin.fridaySunsetMin + 60,
+          "sabbath",
+          "Sunset: Ibadah Pembukaan Sabat",
+          "05-emotional-intelligence",
+          "Ibadah keluarga menyambut hari Sabat",
+          true,
+          "worship_allowed"
+        ),
+        makeBlock(
+          5,
+          8 * 60 + 30,
+          12 * 60,
+          "sabbath",
+          "Sekolah Sabat & Kebaktian Advent",
+          null,
+          "Ibadah Sabat & persekutuan",
+          true,
+          "worship_allowed"
+        ),
+        makeBlock(
+          5,
+          14 * 60,
+          16 * 60 + 30,
+          "sabbath",
+          "Istirahat Sabat & Alam",
+          "06-health-wellness",
+          "Pemulihan jiwa, tubuh, dan refleksi syukur",
+          false,
+          "worship_allowed"
+        ),
+        makeBlock(
+          5,
+          Math.max(16 * 60, sabbathWin.saturdaySunsetMin - 30),
+          sabbathWin.saturdaySunsetMin + 15,
+          "sabbath",
+          "Sunset: Penutupan Sabat",
+          null,
+          "Ibadah tutup Sabat",
+          true,
+          "worship_allowed"
+        )
+      );
+    } else {
+      // Saturday study slots when Sabbath guard is OFF
+      const sat1 = nextSkillBlock(5, 9 * 60 + 30, 11 * 60);
+      const sat2 = nextSkillBlock(5, 14 * 60, 15 * 60 + 30);
+      blocks.push(sat1, sat2);
+    }
+
+    // Sunday (6): Morning + Afternoon exploration of chosen Skill Tree nodes
+    const sun1 = nextSkillBlock(6, 9 * 60 + 30, 11 * 60);
+    const sun2 = nextSkillBlock(6, 14 * 60, 15 * 60 + 15);
+    const sun3 = nextSkillBlock(6, 15 * 60 + 45, 17 * 60);
+    blocks.push(sun1, sun2, sun3);
+    return blocks;
   }
 
   // Core rotating priority tracks on Mon–Thu (0..3) covering all 6 priority skill clusters

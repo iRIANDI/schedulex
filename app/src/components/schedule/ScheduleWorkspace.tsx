@@ -443,7 +443,7 @@ export function ScheduleWorkspace() {
 
   const handleOnboardingComplete = async (
     newProfile: LearnerProfile,
-    focusCategories: ScheduleCategory[]
+    selectedSkills: ScheduleCatalogObject[]
   ) => {
     await saveProfileOfflineFirst(newProfile, user?.id);
     if (user?.id && isOnline) {
@@ -454,17 +454,12 @@ export function ScheduleWorkspace() {
       }).catch(() => undefined);
     }
 
-    const coreKeep = new Set<ScheduleCategory>([
-      "school",
-      "rest",
-      "sabbath",
-      "play",
-      "wellness",
-      "learning_meta",
-      ...focusCategories,
-    ]);
-    const generated = generateDynamicScheduleTemplate(newProfile, catalogMap, "normal").filter(
-      (b) => coreKeep.has(b.category)
+    const generated = generateDynamicScheduleTemplate(
+      newProfile,
+      catalogMap,
+      "normal",
+      new Date(),
+      selectedSkills
     );
     for (const blk of generated) {
       await saveBlockOfflineFirst(blk, user?.id);

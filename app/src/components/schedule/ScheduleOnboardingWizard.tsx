@@ -9,22 +9,29 @@ import {
   Clock,
   ShieldCheck,
   Target,
-  Check,
-  BookOpen,
-  Music,
-  Trophy,
-  Cpu,
-  TrendingUp,
-  MessageSquare,
+  Search,
+  Wand2,
+  X,
+  Network,
 } from "lucide-react";
-import type { LearnerProfile, ScheduleCategory, SchoolWindowRule } from "@/types/schedule";
-import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
+import type {
+  LearnerProfile,
+  ScheduleCatalogObject,
+  SchoolWindowRule,
+} from "@/types/schedule";
+import {
+  calculateAgeYears,
+  getAgeBandForAge,
+  resolveCatalogObjectForAge,
+} from "@/lib/age-progression";
 import { localizeAgeBand } from "@/lib/schedule-i18n";
 import { CITY_PRESETS, hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { createDefaultSchoolWindows, createInitialLearnerProfile } from "@/lib/schedule-defaults";
+import { searchCatalogHybrid } from "@/lib/schedule-sync";
 import { generateUlid } from "@/lib/ulid";
 import { ActionButton } from "@/components/ui/action-button";
 import { useStaggerEntrance } from "@/lib/motion";
+import { SkillTreePickerModal } from "./SkillTreePickerModal";
 
 const AVATAR_COLORS = [
   "#6d28d9",
@@ -37,22 +44,13 @@ const AVATAR_COLORS = [
   "#334155",
 ];
 
-const FOCUS_TRACKS: Array<{
-  cat: ScheduleCategory;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { cat: "math", icon: BookOpen },
-  { cat: "music", icon: Music },
-  { cat: "sports", icon: Trophy },
-  { cat: "ai_tech", icon: Cpu },
-  { cat: "finance_biz", icon: TrendingUp },
-  { cat: "communication", icon: MessageSquare },
-];
-
 interface ScheduleOnboardingWizardProps {
   authEmail: string;
   suggestedName?: string;
-  onComplete: (profile: LearnerProfile, focusCategories: ScheduleCategory[]) => Promise<void>;
+  onComplete: (
+    profile: LearnerProfile,
+    selectedSkills: ScheduleCatalogObject[]
+  ) => Promise<void>;
 }
 
 export function ScheduleOnboardingWizard({
@@ -94,14 +92,8 @@ export function ScheduleOnboardingWizard({
   const [sabbathEnabled, setSabbathEnabled] = useState(true);
   const [targetSleepHours, setTargetSleepHours] = useState(9);
   const [longTermGoal, setLongTermGoal] = useState("");
-  const [focusCategories, setFocusCategories] = useState<ScheduleCategory[]>([
-    "math",
-    "music",
-    "sports",
-    "ai_tech",
-    "finance_biz",
-    "communication",
-  ]);
+  const [selectedSkills, setSelectedSkills] = useState<ScheduleCatalogObject[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -115,10 +107,21 @@ export function ScheduleOnboardingWizard({
     setSchoolDays((prev) => prev.map((v, i) => (i === idx ? !v : v)));
   };
 
-  const toggleFocus = (cat: ScheduleCategory) => {
-    setFocusCategories((prev) =>
-      prev.includes(cat) ? (prev.length > 1 ? prev.filter((c) => c !== cat) : prev) : [...prev, cat]
-    );
+  // Dynamically load age-appropriate Skill Tree recommendations directly from the live catalog (ZERO hardcode)
+  const handleAutoRecommendFromTree = async () => {
+    const page = await searchCatalogHybrid({
+      query: "",
+      age,
+      includeAllAges: false,
+      phase: null,
+      objectKind: "skill",
+      category: "all",
+      cursor: null,
+      limit: 6,
+    });
+    if (page.items.length > 0) {
+      setSelectedSkills(page.items);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -163,7 +166,7 @@ export function ScheduleOnboardingWizard({
         updatedAt: new Date().toISOString(),
       });
 
-      await onComplete(newProfile, focusCategories);
+      await onComplete(newProfile, selectedSkills);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to initialize schedule");
     } finally {
@@ -211,7 +214,7 @@ export function ScheduleOnboardingWizard({
                     type="button"
                     aria-label={hex}
                     onClick={() => setAvatarColor(hex)}
-                    className={`h-5 w-5 rounded-full border-2 transition-transform ${
+                    className={`h-5 w-5 cursor-pointer rounded-full border-2 transition-transform ${
                       avatarColor === hex ? "scale-110 border-foreground" : "border-transparent"
                     }`}
                     style={{ backgroundColor: hex }}
@@ -340,7 +343,7 @@ export function ScheduleOnboardingWizard({
                     key={d}
                     type="button"
                     onClick={() => toggleDay(idx)}
-                    className={`rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`cursor-pointer rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       schoolDays[idx]
                         ? "border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]"
                         : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -358,7 +361,10 @@ export function ScheduleOnboardingWizard({
                     checked={sabbathEnabled}
                     onChange={(e) => setSabbathEnabled(e.target.checked)}
                   />
-                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 text-[var(--phase-0-accent)]"
+                    aria-hidden="true"
+                  />
                   {t("sabbathGuard")}
                 </label>
                 <label className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -378,35 +384,91 @@ export function ScheduleOnboardingWizard({
             </div>
           </section>
 
-          {/* Step 3: Priority Skill Tracks & Goal */}
+          {/* Step 3: Dynamic Skill Tree Multi-Select Picker (Live Catalog — ZERO Hardcode!) */}
           <section data-wizard-step className="space-y-3">
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-              <Target className="h-4 w-4 text-[var(--phase-2-accent)]" aria-hidden="true" />
-              {t("wizardStep3Title")}
-            </h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {FOCUS_TRACKS.map(({ cat, icon: Icon }) => {
-                const active = focusCategories.includes(cat);
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => toggleFocus(cat)}
-                    className={`flex items-center justify-between gap-2 rounded-[8px] border px-3 py-2 text-left text-xs font-medium transition-colors ${
-                      active
-                        ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
-                        : "border-border bg-background text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2 truncate">
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{t(`cat_${cat}`)}</span>
-                    </span>
-                    {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <Target className="h-4 w-4 text-[var(--phase-2-accent)]" aria-hidden="true" />
+                {t("wizardStep3Title")}
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <ActionButton
+                  onClick={() => handleAutoRecommendFromTree()}
+                  icon={<Wand2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-secondary px-2.5 py-1.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-accent"
+                >
+                  {t("wizardAutoRecommendBtn", { age })}
+                </ActionButton>
+                <ActionButton
+                  lockMs={120}
+                  onClick={() => setPickerOpen(true)}
+                  icon={<Search className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-3 py-1.5 text-[11px] font-semibold text-[var(--phase-0-accent)] transition-opacity hover:opacity-90"
+                >
+                  {t("wizardOpenSkillPickerBtn")}
+                </ActionButton>
+              </div>
             </div>
+
+            {selectedSkills.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-dashed border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/25 px-4 py-4 text-left transition-colors hover:bg-[var(--phase-0-tint)]/45"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--node-surface)] text-[var(--phase-0-accent)]">
+                    <Network className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">
+                      {t("wizardEmptySkillPromptTitle")}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {t("wizardEmptySkillPromptDesc")}
+                    </p>
+                  </div>
+                </div>
+                <Search className="h-4 w-4 shrink-0 text-[var(--phase-0-accent)]" aria-hidden="true" />
+              </button>
+            ) : (
+              <div className="space-y-2 rounded-[10px] border border-border bg-background/70 p-3">
+                <div className="flex flex-wrap gap-2">
+                  {selectedSkills.map((sk) => {
+                    const phaseIdx = Math.max(0, Math.min(6, sk.phase));
+                    const resolved = resolveCatalogObjectForAge(sk, age, locale);
+                    return (
+                      <span
+                        key={sk.id}
+                        className="inline-flex items-center gap-1.5 rounded-[7px] border px-2.5 py-1 text-xs font-medium"
+                        style={{
+                          backgroundColor: `var(--phase-${phaseIdx}-tint)`,
+                          borderColor: `var(--phase-${phaseIdx}-border)`,
+                          color: `var(--phase-${phaseIdx}-accent)`,
+                        }}
+                      >
+                        <span className="font-mono text-[10px] font-bold">P{phaseIdx}</span>
+                        <span className="max-w-[200px] truncate text-foreground">{sk.title}</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {resolved.recommendedDurationMin}m
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${sk.title}`}
+                          onClick={() =>
+                            setSelectedSkills((prev) => prev.filter((x) => x.id !== sk.id))
+                          }
+                          className="ml-0.5 cursor-pointer rounded p-0.5 text-muted-foreground hover:bg-background/80 hover:text-destructive"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground">
@@ -446,6 +508,14 @@ export function ScheduleOnboardingWizard({
           </div>
         </form>
       </div>
+
+      <SkillTreePickerModal
+        open={pickerOpen}
+        learnerAge={age}
+        selectedSkills={selectedSkills}
+        onChangeSelected={setSelectedSkills}
+        onClose={() => setPickerOpen(false)}
+      />
     </div>
   );
 }
