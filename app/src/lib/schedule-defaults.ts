@@ -16,6 +16,72 @@ import { deterministicUlid, generateUlid } from "./ulid";
 
 export const DEFAULT_PROFILE_ID = deterministicUlid("profile:default-learner", 1700000000000);
 
+export const AFTERNOON_NAP_CATALOG_KEY = "global-ultimate:tidur-siang-power-nap";
+
+export interface AfternoonNapConfig {
+  enabled: boolean;
+  startMin: number; // default 13 * 60 (13:00)
+  durationMin: number; // default 45 minutes
+  days: number[]; // 0=Mon..6=Sun, default [0, 1, 2, 3, 4, 6]
+}
+
+export const DEFAULT_AFTERNOON_NAP_CONFIG: AfternoonNapConfig = {
+  enabled: true,
+  startMin: 13 * 60,
+  durationMin: 45,
+  days: [0, 1, 2, 3, 4, 6],
+};
+
+export function isAfternoonNapBlock(block: ScheduleBlock): boolean {
+  if (block.category !== "rest") return false;
+  const t = block.objectTitle.toLowerCase();
+  return t.includes("tidur siang") || t.includes("afternoon nap") || t.includes("power nap");
+}
+
+export function buildAfternoonNapBlock(params: {
+  id?: string;
+  profileId: string;
+  dayOfWeek: number;
+  startMin: number;
+  durationMin: number;
+  modePreset: string;
+  ageBandKey: ScheduleBlock["targetAgeBand"];
+  catalogLookup?: Map<string, ScheduleCatalogObject>;
+  existingVersion?: number;
+  existingCompletedDates?: string[];
+}): ScheduleBlock {
+  const napCatalog = params.catalogLookup?.get(AFTERNOON_NAP_CATALOG_KEY);
+  const startMin = Math.max(11 * 60, Math.min(16 * 60, params.startMin));
+  const durationMin = Math.max(20, Math.min(120, params.durationMin));
+  const endMin = Math.min(17 * 60 + 30, startMin + durationMin);
+  return {
+    id: params.id ?? generateUlid(),
+    profileId: params.profileId,
+    catalogObjectId: napCatalog?.id ?? null,
+    skillSlug: "06-health-wellness",
+    objectTitle: "Tidur Siang & Pemulihan Energi",
+    i18nTitles: {
+      id: "Tidur Siang & Pemulihan Energi",
+      en: "Afternoon Nap & Power Rest",
+    },
+    category: "rest",
+    recurrenceType: "weekly",
+    dayOfWeek: params.dayOfWeek,
+    startMin,
+    endMin,
+    modePreset: params.modePreset,
+    isLocked: false,
+    sabbathPolicy: "rest_allowed",
+    notes:
+      napCatalog?.summary ||
+      "Tidur siang terukur 30–60 menit setelah sekolah untuk memulihkan fokus, daya ingat, dan energi sore.",
+    targetAgeBand: params.ageBandKey,
+    completedDates: params.existingCompletedDates ?? [],
+    version: (params.existingVersion ?? 0) + 1,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export function createDefaultSchoolWindows(): SchoolWindowRule[] {
   return [
     { dayOfWeek: 0, enabled: true, startMin: 7 * 60 + 30, endMin: 12 * 60 + 30, label: "Sekolah" },
@@ -81,12 +147,20 @@ export function generateDynamicScheduleTemplate(
   catalogLookup: Map<string, ScheduleCatalogObject>,
   modePreset: "normal" | "exam" | "holiday" = "normal",
   referenceDate: Date = new Date(),
-  selectedSkills?: Array<ScheduleCatalogObject | SelectedWizardSkill>
+  selectedSkills?: Array<ScheduleCatalogObject | SelectedWizardSkill>,
+  napOptions?: Partial<AfternoonNapConfig>
 ): ScheduleBlock[] {
   const age = calculateAgeYears(profile.birthDate, referenceDate);
   const ageBand = getAgeBandForAge(age);
   const sabbathWin = computeWeeklySabbathWindow(referenceDate, profile);
   const nowIso = new Date().toISOString();
+
+  const napCfg: AfternoonNapConfig = {
+    enabled: napOptions?.enabled ?? DEFAULT_AFTERNOON_NAP_CONFIG.enabled,
+    startMin: napOptions?.startMin ?? DEFAULT_AFTERNOON_NAP_CONFIG.startMin,
+    durationMin: napOptions?.durationMin ?? DEFAULT_AFTERNOON_NAP_CONFIG.durationMin,
+    days: napOptions?.days ?? DEFAULT_AFTERNOON_NAP_CONFIG.days,
+  };
 
   // Build quick lookup by catalogKey as well as ULID
   const byKey = new Map<string, ScheduleCatalogObject>();
@@ -281,11 +355,36 @@ export function generateDynamicScheduleTemplate(
       return endMin;
     };
 
+    // Helper to place Afternoon Nap ("Tidur Siang") cleanly without overlapping school, pinned courses, or Sabbath
+    const placeNapIfAllowed = (dayOfWeek: number, preferredStartMin: number): number => {
+      if (!napCfg.enabled || !napCfg.days.includes(dayOfWeek)) return preferredStartMin;
+      const napEnd = Math.min(17 * 60, preferredStartMin + napCfg.durationMin);
+      if (overlapsExisting(dayOfWeek, preferredStartMin, napEnd)) return preferredStartMin;
+      blocks.push(
+        buildAfternoonNapBlock({
+          profileId: profile.id,
+          dayOfWeek,
+          startMin: preferredStartMin,
+          durationMin: napCfg.durationMin,
+          modePreset,
+          ageBandKey: ageBand.key,
+          catalogLookup: byKey,
+        })
+      );
+      return napEnd;
+    };
+
     // Mon–Thu (0..3)
     for (let d = 0; d <= 3; d++) {
       const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
-      const afternoonStart =
+      const minNapStart =
         !isHoliday && schoolWin && schoolWin.enabled
+          ? Math.max(napCfg.startMin, schoolWin.endMin + 30)
+          : napCfg.startMin;
+      const napEnd = placeNapIfAllowed(d, minNapStart);
+      const afternoonStart = napCfg.enabled && napCfg.days.includes(d)
+        ? Math.max(13 * 60 + 45, napEnd + 15)
+        : !isHoliday && schoolWin && schoolWin.enabled
           ? Math.max(13 * 60 + 45, schoolWin.endMin + 75)
           : 14 * 60;
       const end1 = placeFlexIfOpen(d, afternoonStart, afternoonStart + 60);
@@ -307,11 +406,21 @@ export function generateDynamicScheduleTemplate(
       );
     }
 
-    // Friday (4): Pre-sunset safe slots capped strictly before Sabbath prep
+    // Friday (4): Afternoon Nap right after Friday school + pre-sunset safe slots capped strictly before Sabbath prep
     const friLimit = profile.sabbathEnabled
       ? Math.max(14 * 60 + 30, sabbathWin.prepStartMin)
       : 18 * 60;
-    const fri1End = placeFlexIfOpen(4, 13 * 60 + 15, Math.min(friLimit, 14 * 60 + 30));
+    const friWin = profile.schoolWindows.find((w) => w.dayOfWeek === 4);
+    const friNapStart =
+      !isHoliday && friWin && friWin.enabled
+        ? Math.max(12 * 60 + 15, friWin.endMin + 30)
+        : Math.min(napCfg.startMin, 12 * 60 + 30);
+    const friNapEnd =
+      friNapStart + napCfg.durationMin <= friLimit - 30
+        ? placeNapIfAllowed(4, friNapStart)
+        : 13 * 60;
+    const friStudyStart = Math.max(13 * 60 + 15, friNapEnd + 15);
+    const fri1End = placeFlexIfOpen(4, friStudyStart, Math.min(friLimit, friStudyStart + 75));
     if (fri1End + 45 <= friLimit) {
       placeFlexIfOpen(4, fri1End + 15, friLimit);
     }
@@ -370,8 +479,10 @@ export function generateDynamicScheduleTemplate(
 
     // Sunday (6)
     placeFlexIfOpen(6, 9 * 60 + 30, 11 * 60);
-    placeFlexIfOpen(6, 14 * 60, 15 * 60 + 15);
-    placeFlexIfOpen(6, 15 * 60 + 45, 17 * 60);
+    const sunNapEnd = placeNapIfAllowed(6, napCfg.startMin);
+    const sunAfternoonStart = Math.max(14 * 60, sunNapEnd + 15);
+    placeFlexIfOpen(6, sunAfternoonStart, sunAfternoonStart + 75);
+    placeFlexIfOpen(6, Math.max(15 * 60 + 45, sunAfternoonStart + 90), 17 * 60 + 15);
     return blocks;
   }
 
@@ -391,7 +502,25 @@ export function generateDynamicScheduleTemplate(
   ];
 
   for (let d = 0; d <= 3; d++) {
-    const afterLunch = d === 2 ? 13 * 60 + 45 : 14 * 60;
+    let afterLunch = d === 2 ? 13 * 60 + 45 : 14 * 60;
+    if (napCfg.enabled && napCfg.days.includes(d)) {
+      const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
+      const napStart =
+        !isHoliday && schoolWin && schoolWin.enabled
+          ? Math.max(napCfg.startMin, schoolWin.endMin + 30)
+          : napCfg.startMin;
+      const napBlock = buildAfternoonNapBlock({
+        profileId: profile.id,
+        dayOfWeek: d,
+        startMin: napStart,
+        durationMin: napCfg.durationMin,
+        modePreset,
+        ageBandKey: ageBand.key,
+        catalogLookup: byKey,
+      });
+      blocks.push(napBlock);
+      afterLunch = Math.max(afterLunch, napBlock.endMin + (d === 2 ? 0 : 15));
+    }
     blocks.push(
       makeBlock(
         d,
@@ -485,7 +614,20 @@ export function generateDynamicScheduleTemplate(
     );
   }
 
-  // Friday (4): Early study + Badminton (triggers Sabbath guard if near sunset) + Sabbath Opening
+  // Friday (4): Afternoon Nap + Early study + Badminton (triggers Sabbath guard if near sunset) + Sabbath Opening
+  if (napCfg.enabled && napCfg.days.includes(4)) {
+    blocks.push(
+      buildAfternoonNapBlock({
+        profileId: profile.id,
+        dayOfWeek: 4,
+        startMin: 12 * 60 + 15,
+        durationMin: Math.min(napCfg.durationMin, 45),
+        modePreset,
+        ageBandKey: ageBand.key,
+        catalogLookup: byKey,
+      })
+    );
+  }
   blocks.push(
     makeBlock(
       4,
@@ -570,7 +712,20 @@ export function generateDynamicScheduleTemplate(
     );
   }
 
-  // Sunday (6): Swimming + Math + Piano + English + Weekly Leverage & Innovation Review
+  // Sunday (6): Swimming + Afternoon Nap + Math + Piano + English + Weekly Leverage & Innovation Review
+  if (napCfg.enabled && napCfg.days.includes(6)) {
+    blocks.push(
+      buildAfternoonNapBlock({
+        profileId: profile.id,
+        dayOfWeek: 6,
+        startMin: napCfg.startMin,
+        durationMin: napCfg.durationMin,
+        modePreset,
+        ageBandKey: ageBand.key,
+        catalogLookup: byKey,
+      })
+    );
+  }
   blocks.push(
     makeBlock(
       6,

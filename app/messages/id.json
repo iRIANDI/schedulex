@@ -664,7 +664,16 @@
     "customTitleIdPlaceholder": "mis. Les Berenang, Les Piano...",
     "customTitleEnPlaceholder": "mis. Swimming Lesson, Piano Lesson...",
     "autoTranslatePairBtn": "Auto-Translate ID ↔ EN",
-    "autoTranslatingLabel": "Menerjemahkan..."
+    "autoTranslatingLabel": "Menerjemahkan...",
+    "afternoonNapToggle": "Tidur Siang Otomatis",
+    "afternoonNapPanelTitle": "Jadwal Tidur Siang (Seragam)",
+    "afternoonNapPanelDesc": "Tambahkan atau seragamkan blok Tidur Siang di hari yang dipilih tanpa mengubah jadwal sekolah atau les lain.",
+    "afternoonNapStartLabel": "Mulai Tidur Siang",
+    "afternoonNapDurationLabel": "Durasi (mnt)",
+    "applyAfternoonNapBtn": "Terapkan Tidur Siang",
+    "removeAfternoonNapBtn": "Hapus Tidur Siang",
+    "afternoonNapAppliedMsg": "Jadwal Tidur Siang ({start}, {duration}m) berhasil diterapkan ke {count} hari.",
+    "afternoonNapClearedMsg": "Blok Tidur Siang ({count} hari) berhasil dihapus."
   },
   "admin": {
     "title": "Konsol Backend Admin",

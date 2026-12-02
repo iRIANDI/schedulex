@@ -41,6 +41,7 @@ import {
   Printer,
   ExternalLink,
   Database,
+  Trash2,
   X,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -103,9 +104,13 @@ import {
 } from "@/lib/schedule-sync";
 import {
   adaptBlocksToLearnerAge,
+  buildAfternoonNapBlock,
   createInitialLearnerProfile,
+  DEFAULT_AFTERNOON_NAP_CONFIG,
   DEFAULT_PROFILE_ID,
   generateDynamicScheduleTemplate,
+  isAfternoonNapBlock,
+  type AfternoonNapConfig,
 } from "@/lib/schedule-defaults";
 import {
   exportCatalogObjectsToCSV,
@@ -122,6 +127,7 @@ import {
 import { buildActivityBlueprint } from "@/lib/activity-syllabus";
 import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { scheduleCatalogSeed } from "@/lib/schedule-catalog-seed";
+import { ultimateGlobalCatalogSeed } from "@/lib/ultimate-global-catalog-seed";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { ProfileManagerModal } from "./ProfileManagerModal";
 import { ActivityMentorDrawer } from "./ActivityMentorDrawer";
@@ -205,6 +211,9 @@ export function ScheduleWorkspace() {
   const [uniformStart, setUniformStart] = useState("07:30");
   const [uniformEnd, setUniformEnd] = useState("12:30");
   const [uniformFriEnd, setUniformFriEnd] = useState("11:30");
+  const [napStart, setNapStart] = useState("13:00");
+  const [napDuration, setNapDuration] = useState(DEFAULT_AFTERNOON_NAP_CONFIG.durationMin);
+  const [napDays, setNapDays] = useState<number[]>(DEFAULT_AFTERNOON_NAP_CONFIG.days);
 
   const catalogMap = useMemo(() => {
     const map = new Map<string, ScheduleCatalogObject>();
@@ -212,6 +221,10 @@ export function ScheduleWorkspace() {
       map.set(item.id, item);
       if (item.catalogKey) map.set(item.catalogKey, item);
       if (item.objectKind === "skill") map.set(`skill:${item.slug}`, item);
+    }
+    for (const globalItem of ultimateGlobalCatalogSeed) {
+      map.set(globalItem.id, globalItem);
+      if (globalItem.catalogKey) map.set(globalItem.catalogKey, globalItem);
     }
     for (const custom of customCatalogItems) {
       map.set(custom.id, custom);
@@ -452,7 +465,8 @@ export function ScheduleWorkspace() {
 
   const handleOnboardingComplete = async (
     newProfile: LearnerProfile,
-    selectedItems: SelectedWizardSkill[]
+    selectedItems: SelectedWizardSkill[],
+    napConfig?: AfternoonNapConfig
   ) => {
     await saveProfileOfflineFirst(newProfile, user?.id);
     if (user?.id && isOnline) {
@@ -478,7 +492,8 @@ export function ScheduleWorkspace() {
       catalogMap,
       "normal",
       new Date(),
-      selectedItems
+      selectedItems,
+      napConfig
     );
     for (const blk of generated) {
       await saveBlockOfflineFirst(blk, user?.id);
@@ -712,6 +727,107 @@ export function ScheduleWorkspace() {
         end: minutesToHHMM(stdEndMin),
       })
     );
+  };
+
+  const handleApplyUniformAfternoonNap = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
+    const baseStartMin = hhmmToMinutes(napStart);
+    const dur = Math.max(20, Math.min(120, napDuration));
+    const selectedSet = new Set(napDays);
+    const nowIso = new Date().toISOString();
+    const toSave: ScheduleBlock[] = [];
+
+    for (let d = 0; d < 7; d++) {
+      const existing = blocks.find(
+        (b) =>
+          !b.deletedAt &&
+          b.modePreset === modePreset &&
+          b.dayOfWeek === d &&
+          isAfternoonNapBlock(b)
+      );
+
+      if (selectedSet.has(d)) {
+        const friWin = d === 4 ? profile.schoolWindows.find((w) => w.dayOfWeek === 4) : null;
+        const startForDay =
+          d === 4 && friWin?.enabled && friWin.endMin <= 11 * 60 + 45
+            ? Math.min(baseStartMin, 12 * 60 + 15)
+            : baseStartMin;
+        toSave.push(
+          buildAfternoonNapBlock({
+            id: existing?.id,
+            profileId: profile.id,
+            dayOfWeek: d,
+            startMin: startForDay,
+            durationMin: dur,
+            modePreset,
+            ageBandKey: activeAgeBand.key,
+            catalogLookup: catalogMap,
+            existingVersion: existing?.version,
+            existingCompletedDates: existing?.completedDates,
+          })
+        );
+      } else if (existing) {
+        toSave.push({
+          ...existing,
+          deletedAt: nowIso,
+          version: existing.version + 1,
+          updatedAt: nowIso,
+        });
+      }
+    }
+
+    for (const blk of toSave) {
+      await saveBlockOfflineFirst(blk, user?.id);
+    }
+    if (toSave.length > 0) {
+      setBlocks((prev) => {
+        const map = new Map(prev.map((x) => [x.id, x]));
+        for (const blk of toSave) map.set(blk.id, blk);
+        return Array.from(map.values());
+      });
+    }
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(
+      t("afternoonNapAppliedMsg", {
+        start: minutesToHHMM(baseStartMin),
+        duration: dur,
+        count: selectedSet.size,
+      })
+    );
+  };
+
+  const handleClearAfternoonNap = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const existingNaps = blocks.filter(
+      (b) => !b.deletedAt && b.modePreset === modePreset && isAfternoonNapBlock(b)
+    );
+    if (existingNaps.length === 0) return;
+
+    const deleted = existingNaps.map((b) => ({
+      ...b,
+      deletedAt: nowIso,
+      version: b.version + 1,
+      updatedAt: nowIso,
+    }));
+    for (const blk of deleted) {
+      await saveBlockOfflineFirst(blk, user?.id);
+    }
+    setBlocks((prev) => {
+      const map = new Map(prev.map((x) => [x.id, x]));
+      for (const blk of deleted) map.set(blk.id, blk);
+      return Array.from(map.values());
+    });
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(t("afternoonNapClearedMsg", { count: deleted.length }));
   };
 
   const handleSaveBlock = async (block: ScheduleBlock) => {
@@ -1993,6 +2109,95 @@ export function ScheduleWorkspace() {
                 </div>
               </div>
             )}
+
+            {/* 1-Click Uniform Afternoon Nap ("Tidur Siang") Quick Config */}
+            <div className="space-y-3 rounded-[9px] border border-[var(--phase-5-border)] bg-[var(--node-surface)] p-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <Moon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--phase-5-accent)]" aria-hidden="true" />
+                  <div>
+                    <h3 className="text-xs font-semibold text-foreground">
+                      {t("afternoonNapPanelTitle")}
+                    </h3>
+                    <p className="text-[11px] text-muted-foreground">
+                      {t("afternoonNapPanelDesc")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                    {t("afternoonNapStartLabel")}
+                  </label>
+                  <input
+                    type="time"
+                    value={napStart}
+                    onChange={(e) => setNapStart(e.target.value)}
+                    className="w-full rounded-[7px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                    {t("afternoonNapDurationLabel")}
+                  </label>
+                  <select
+                    value={napDuration}
+                    onChange={(e) => setNapDuration(Number(e.target.value))}
+                    className="w-full rounded-[7px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+                  >
+                    <option value={30}>30m</option>
+                    <option value={45}>45m</option>
+                    <option value={60}>60m</option>
+                    <option value={90}>90m</option>
+                  </select>
+                </div>
+                <ActionButton
+                  onClick={() => handleApplyUniformAfternoonNap()}
+                  icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[7px] bg-[var(--phase-5-accent)] px-3 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+                >
+                  {t("applyAfternoonNapBtn")}
+                </ActionButton>
+                <ActionButton
+                  onClick={() => handleClearAfternoonNap()}
+                  icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[7px] border border-border bg-secondary px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {t("removeAfternoonNapBtn")}
+                </ActionButton>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5 text-xs">
+                <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                  {t("uniformDaysLabel")}
+                </span>
+                {days.map((dLabel, idx) => {
+                  const active = napDays.includes(idx);
+                  return (
+                    <button
+                      key={dLabel}
+                      type="button"
+                      onClick={() =>
+                        setNapDays((prev) =>
+                          prev.includes(idx)
+                            ? prev.filter((x) => x !== idx)
+                            : [...prev, idx].sort((a, b) => a - b)
+                        )
+                      }
+                      className={`cursor-pointer rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        active
+                          ? "border-[var(--phase-5-border)] bg-[var(--phase-5-tint)] text-[var(--phase-5-accent)]"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {dLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
         </div>

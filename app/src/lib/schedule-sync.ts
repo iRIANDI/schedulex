@@ -31,7 +31,7 @@ import {
 import { tokenizeSearchText } from "./catalog-builder";
 import { deterministicUlid, isValidUlid } from "./ulid";
 
-const CATALOG_SEED_VERSION = "v3-ultimate-882-ulid-bilingual";
+const CATALOG_SEED_VERSION = "v4-ultimate-888-ulid-bilingual";
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(

@@ -664,7 +664,16 @@
     "customTitleIdPlaceholder": "e.g. Les Berenang, Les Piano...",
     "customTitleEnPlaceholder": "e.g. Swimming Lesson, Piano Lesson...",
     "autoTranslatePairBtn": "Auto-Translate ID ↔ EN",
-    "autoTranslatingLabel": "Translating..."
+    "autoTranslatingLabel": "Translating...",
+    "afternoonNapToggle": "Auto Afternoon Nap",
+    "afternoonNapPanelTitle": "Afternoon Nap Routine (Uniform)",
+    "afternoonNapPanelDesc": "Add or unify Afternoon Nap blocks on selected days without affecting school or other lessons.",
+    "afternoonNapStartLabel": "Nap Start",
+    "afternoonNapDurationLabel": "Duration (min)",
+    "applyAfternoonNapBtn": "Apply Afternoon Nap",
+    "removeAfternoonNapBtn": "Clear Nap Blocks",
+    "afternoonNapAppliedMsg": "Afternoon Nap ({start}, {duration}m) applied to {count} days.",
+    "afternoonNapClearedMsg": "Cleared {count} Afternoon Nap blocks."
   },
   "admin": {
     "title": "Backend Admin Console",

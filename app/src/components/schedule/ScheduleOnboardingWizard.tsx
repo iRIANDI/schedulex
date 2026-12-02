@@ -15,6 +15,7 @@ import {
   Network,
   Plus,
   Languages,
+  Moon,
 } from "lucide-react";
 import type {
   LearnerProfile,
@@ -31,7 +32,12 @@ import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n
 import { autoTranslateTier1 } from "@/lib/bilingual-translate";
 import { CITY_PRESETS, hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { createCustomCatalogObject } from "@/lib/catalog-builder";
-import { createDefaultSchoolWindows, createInitialLearnerProfile } from "@/lib/schedule-defaults";
+import {
+  createDefaultSchoolWindows,
+  createInitialLearnerProfile,
+  DEFAULT_AFTERNOON_NAP_CONFIG,
+  type AfternoonNapConfig,
+} from "@/lib/schedule-defaults";
 import { saveCustomCatalogOfflineFirst, searchCatalogHybrid } from "@/lib/schedule-sync";
 import { generateUlid } from "@/lib/ulid";
 import { ActionButton } from "@/components/ui/action-button";
@@ -58,6 +64,7 @@ const CUSTOM_CATEGORIES: ScheduleCategory[] = [
   "finance_biz",
   "learning_meta",
   "wellness",
+  "rest",
   "play",
   "sabbath",
 ];
@@ -68,7 +75,8 @@ interface ScheduleOnboardingWizardProps {
   suggestedName?: string;
   onComplete: (
     profile: LearnerProfile,
-    selectedItems: SelectedWizardSkill[]
+    selectedItems: SelectedWizardSkill[],
+    napConfig?: AfternoonNapConfig
   ) => Promise<void>;
 }
 
@@ -111,6 +119,9 @@ export function ScheduleOnboardingWizard({
   ]);
   const [sabbathEnabled, setSabbathEnabled] = useState(true);
   const [targetSleepHours, setTargetSleepHours] = useState(9);
+  const [napEnabled, setNapEnabled] = useState(DEFAULT_AFTERNOON_NAP_CONFIG.enabled);
+  const [napStart, setNapStart] = useState("13:00");
+  const [napDuration, setNapDuration] = useState(DEFAULT_AFTERNOON_NAP_CONFIG.durationMin);
   const [longTermGoal, setLongTermGoal] = useState("");
   const [selectedItems, setSelectedItems] = useState<SelectedWizardSkill[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -262,7 +273,14 @@ export function ScheduleOnboardingWizard({
         updatedAt: new Date().toISOString(),
       });
 
-      await onComplete(newProfile, selectedItems);
+      const napConfig: AfternoonNapConfig = {
+        enabled: napEnabled,
+        startMin: hhmmToMinutes(napStart),
+        durationMin: Math.max(20, Math.min(120, napDuration)),
+        days: [0, 1, 2, 3, 4, 6],
+      };
+
+      await onComplete(newProfile, selectedItems, napConfig);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to initialize schedule");
     } finally {
@@ -477,6 +495,46 @@ export function ScheduleOnboardingWizard({
                   {t("hoursShort")}
                 </label>
               </div>
+            </div>
+
+            {/* Automatic Afternoon Nap ("Tidur Siang") Quick Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  checked={napEnabled}
+                  onChange={(e) => setNapEnabled(e.target.checked)}
+                />
+                <Moon className="h-3.5 w-3.5 text-[var(--phase-5-accent)]" aria-hidden="true" />
+                <span>{t("afternoonNapToggle")}</span>
+              </label>
+
+              {napEnabled && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  <label className="inline-flex items-center gap-1">
+                    <span>{t("afternoonNapStartLabel")}</span>
+                    <input
+                      type="time"
+                      value={napStart}
+                      onChange={(e) => setNapStart(e.target.value)}
+                      className="rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1">
+                    <span>{t("afternoonNapDurationLabel")}</span>
+                    <select
+                      value={napDuration}
+                      onChange={(e) => setNapDuration(Number(e.target.value))}
+                      className="rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
+                    >
+                      <option value={30}>30m</option>
+                      <option value={45}>45m</option>
+                      <option value={60}>60m</option>
+                      <option value={90}>90m</option>
+                    </select>
+                  </label>
+                </div>
+              )}
             </div>
           </section>
 

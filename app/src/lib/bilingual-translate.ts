@@ -63,6 +63,13 @@ const EXACT_PAIRS: Array<[string, string]> = [
   ["Olahraga Pagi", "Morning Exercise"],
   ["Lari Pagi", "Morning Jogging"],
   ["Bersepeda", "Cycling"],
+  ["Tidur Siang", "Afternoon Nap"],
+  ["Tidur Siang & Pemulihan Energi", "Afternoon Nap & Power Rest"],
+  ["Makan Siang", "Lunch"],
+  ["Makan Siang & Istirahat", "Lunch & Rest"],
+  ["Makan Malam", "Family Dinner"],
+  ["Mandi Sore", "Afternoon Shower"],
+  ["Doa Pagi & Sarapan", "Morning Prayer & Breakfast"],
 ];
 
 import { ULTIMATE_GLOBAL_BILINGUAL_PAIRS } from "./ultimate-global-catalog-seed";

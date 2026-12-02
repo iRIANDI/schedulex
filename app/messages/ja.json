@@ -664,7 +664,16 @@
     "customTitleIdPlaceholder": "例：Les Berenang",
     "customTitleEnPlaceholder": "例：Swimming Lesson",
     "autoTranslatePairBtn": "自動翻訳 ID ↔ EN",
-    "autoTranslatingLabel": "翻訳中..."
+    "autoTranslatingLabel": "翻訳中...",
+    "afternoonNapToggle": "自動お昼寝スケジュール",
+    "afternoonNapPanelTitle": "お昼寝ルーティン（一括設定）",
+    "afternoonNapPanelDesc": "学校や習い事を変えずに、選択した曜日のお昼寝ブロックを一括で追加・更新します。",
+    "afternoonNapStartLabel": "開始時刻",
+    "afternoonNapDurationLabel": "時間（分）",
+    "applyAfternoonNapBtn": "お昼寝を適用",
+    "removeAfternoonNapBtn": "お昼寝を削除",
+    "afternoonNapAppliedMsg": "お昼寝（{start}・{duration}分）を {count} 日間に適用しました。",
+    "afternoonNapClearedMsg": "{count} 日分のお昼寝ブロックを削除しました。"
   },
   "admin": {
     "title": "バックエンド管理コンソール",

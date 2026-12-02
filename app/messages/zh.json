@@ -664,7 +664,16 @@
     "customTitleIdPlaceholder": "例如：Les Berenang",
     "customTitleEnPlaceholder": "例如：Swimming Lesson",
     "autoTranslatePairBtn": "自动互译 ID ↔ EN",
-    "autoTranslatingLabel": "翻译中..."
+    "autoTranslatingLabel": "翻译中...",
+    "afternoonNapToggle": "自动午休",
+    "afternoonNapPanelTitle": "午休时间安排（统一设置）",
+    "afternoonNapPanelDesc": "在选定日期一键添加或统一午休时段，不影响学校或课外班安排。",
+    "afternoonNapStartLabel": "午休开始",
+    "afternoonNapDurationLabel": "时长（分钟）",
+    "applyAfternoonNapBtn": "应用午休安排",
+    "removeAfternoonNapBtn": "清除午休",
+    "afternoonNapAppliedMsg": "已将午休（{start}，{duration}分钟）应用到 {count} 天。",
+    "afternoonNapClearedMsg": "已清除 {count} 天的午休安排。"
   },
   "admin": {
     "title": "后台管理控制台",
