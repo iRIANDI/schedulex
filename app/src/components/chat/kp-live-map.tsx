@@ -66,7 +66,7 @@ export function KpLiveMap({
         {visibleKps.map((kp) => (
           <span
             key={kp.id}
-            className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] transition-all ${stageColor(kp)}`}
+            className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] transition-[width,opacity,background-color] ${stageColor(kp)}`}
             title={`Stage ${kp.stage}/5 · ${kp.taughtBy || "self"}`}
           >
             <span className="text-[8px]">{stageLabel(kp)}</span>

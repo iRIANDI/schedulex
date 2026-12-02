@@ -5,10 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { tokenizeSearchText } from "@/lib/catalog-builder";
 
-const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+function getAdminEmails(): string[] {
+  return `${process.env.ADMIN_EMAILS ?? ""},${process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? ""}`
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,7 +33,7 @@ async function verifySuperAdmin() {
     return { ok: false as const, status: 401, error: "Authentication required" };
   }
   const email = (user.email || "").toLowerCase();
-  const isListedAdmin = ADMIN_EMAILS.includes(email);
+  const isListedAdmin = getAdminEmails().includes(email);
 
   let isDbAdmin = false;
   if (!isListedAdmin) {

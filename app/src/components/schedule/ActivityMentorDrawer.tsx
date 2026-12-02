@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -25,6 +25,7 @@ import {
   ArrowRight,
   Trash2,
   Clock,
+  Lock,
 } from "lucide-react";
 import type {
   ActivitySyllabusProgress,
@@ -41,6 +42,9 @@ import { buildActivityBlueprint } from "@/lib/activity-syllabus";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { generateUlid } from "@/lib/ulid";
+import { ActionButton } from "@/components/ui/action-button";
+import { triggerLoginModal } from "@/components/auth/login-button";
+import { animateSurfaceEntrance } from "@/lib/motion";
 import { ScheduleObjectSearch } from "./ScheduleObjectSearch";
 
 const QUICK_DURATIONS = [15, 30, 45, 60, 90, 120];
@@ -67,6 +71,7 @@ interface ChatMsg {
 
 interface ActivityMentorDrawerProps {
   open: boolean;
+  readOnly?: boolean;
   initialTab: "syllabus" | "references" | "mindset" | "ai" | "edit";
   initialDay?: number;
   block: ScheduleBlock | null;
@@ -110,6 +115,7 @@ function findSimilarWeeklyBlocks(
 
 export function ActivityMentorDrawer({
   open,
+  readOnly = false,
   initialTab,
   initialDay = 0,
   block,
@@ -164,11 +170,27 @@ export function ActivityMentorDrawer({
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
+  const [savingForm, setSavingForm] = useState(false);
+  const drawerPanelRef = useRef<HTMLDivElement>(null);
 
   const hasBlock = Boolean(block);
   useEffect(() => {
-    setTab(hasBlock ? initialTab : initialTab === "edit" ? "edit" : "ai");
-  }, [initialTab, hasBlock, open]);
+    if (open) {
+      animateSurfaceEntrance(drawerPanelRef.current);
+    }
+    const nextTab = readOnly
+      ? hasBlock
+        ? initialTab === "edit" || initialTab === "ai"
+          ? "syllabus"
+          : initialTab
+        : "syllabus"
+      : hasBlock
+        ? initialTab
+        : initialTab === "edit"
+          ? "edit"
+          : "ai";
+    queueMicrotask(() => setTab(nextTab));
+  }, [initialTab, hasBlock, open, readOnly]);
 
   useEffect(() => {
     if (block) {
@@ -248,6 +270,10 @@ export function ActivityMentorDrawer({
 
   // 1-Click Live Time Shift right from Drawer Header (supports Single or Uniform Bulk Shift!)
   const handleQuickShiftBlock = async (deltaMin: number) => {
+    if (readOnly) {
+      triggerLoginModal();
+      return;
+    }
     if (!block) return;
     const nowIso = new Date().toISOString();
     const targets =
@@ -271,6 +297,10 @@ export function ActivityMentorDrawer({
   };
 
   const toggleModule = async (moduleId: string) => {
+    if (readOnly) {
+      triggerLoginModal();
+      return;
+    }
     if (!currentProgress) return;
     const nextIds = checkedSet.has(moduleId)
       ? currentProgress.checkedModuleIds.filter((id) => id !== moduleId)
@@ -284,6 +314,10 @@ export function ActivityMentorDrawer({
   };
 
   const handleAddCustomModule = async () => {
+    if (readOnly) {
+      triggerLoginModal();
+      return;
+    }
     if (!currentProgress || !newModTitle.trim()) return;
     const nextMod: SyllabusModuleItem = {
       id: `custom-${generateUlid().slice(-8)}`,
@@ -302,6 +336,10 @@ export function ActivityMentorDrawer({
   };
 
   const handleUpdateReminder = async (patch: Partial<ActivitySyllabusProgress>) => {
+    if (readOnly) {
+      triggerLoginModal();
+      return;
+    }
     if (!currentProgress) return;
     await onSaveSyllabus({
       ...currentProgress,
@@ -428,38 +466,48 @@ export function ActivityMentorDrawer({
           version: 1,
           updatedAt: nowIso,
         };
-    if (block && applyScope === "all_similar" && similarBlocks.length > 1 && onSaveBlocksBatch) {
-      const batch: ScheduleBlock[] = similarBlocks.map((b) => {
-        // When uniformly updating school start/end across Mon-Fri, preserve Friday's shorter end if editing Mon-Thu
-        const preserveShorterFriEnd =
-          b.category === "school" &&
-          b.dayOfWeek === 4 &&
-          block.dayOfWeek !== 4 &&
-          b.endMin < endMin &&
-          b.endMin > startMin;
-        return {
-          ...b,
-          objectTitle: b.id === block.id ? formTitle.trim() : b.objectTitle,
-          catalogObjectId: b.id === block.id ? formCatalogId : b.catalogObjectId,
-          skillSlug: b.id === block.id ? formSkillSlug : b.skillSlug,
-          category: formCategory,
-          dayOfWeek: b.id === block.id ? formDay : b.dayOfWeek,
-          startMin,
-          endMin: preserveShorterFriEnd ? b.endMin : endMin,
-          isLocked: formLocked,
-          sabbathPolicy: formSabbathPolicy,
-          notes: formNotes.trim(),
-          version: b.version + 1,
-          updatedAt: nowIso,
-        };
-      });
-      await onSaveBlocksBatch(batch);
-      onClose();
+    if (readOnly) {
+      triggerLoginModal();
       return;
     }
+    if (savingForm) return;
+    setSavingForm(true);
+    try {
+      if (block && applyScope === "all_similar" && similarBlocks.length > 1 && onSaveBlocksBatch) {
+        const batch: ScheduleBlock[] = similarBlocks.map((b) => {
+          // When uniformly updating school start/end across Mon-Fri, preserve Friday's shorter end if editing Mon-Thu
+          const preserveShorterFriEnd =
+            b.category === "school" &&
+            b.dayOfWeek === 4 &&
+            block.dayOfWeek !== 4 &&
+            b.endMin < endMin &&
+            b.endMin > startMin;
+          return {
+            ...b,
+            objectTitle: b.id === block.id ? formTitle.trim() : b.objectTitle,
+            catalogObjectId: b.id === block.id ? formCatalogId : b.catalogObjectId,
+            skillSlug: b.id === block.id ? formSkillSlug : b.skillSlug,
+            category: formCategory,
+            dayOfWeek: b.id === block.id ? formDay : b.dayOfWeek,
+            startMin,
+            endMin: preserveShorterFriEnd ? b.endMin : endMin,
+            isLocked: formLocked,
+            sabbathPolicy: formSabbathPolicy,
+            notes: formNotes.trim(),
+            version: b.version + 1,
+            updatedAt: nowIso,
+          };
+        });
+        await onSaveBlocksBatch(batch);
+        onClose();
+        return;
+      }
 
-    await onSaveBlock(next);
-    onClose();
+      await onSaveBlock(next);
+      onClose();
+    } finally {
+      setSavingForm(false);
+    }
   };
 
   const fmtTimer = `${String(Math.floor(timerSec / 60)).padStart(2, "0")}:${String(
@@ -475,8 +523,8 @@ export function ActivityMentorDrawer({
     { key: "syllabus", label: t("tabSyllabus"), icon: ListChecks, disabled: !block },
     { key: "references", label: t("tabReferences"), icon: PlayCircle, disabled: !block },
     { key: "mindset", label: t("tabMindset"), icon: Flame, disabled: !block },
-    { key: "ai", label: t("tabAi"), icon: Bot },
-    { key: "edit", label: block ? t("tabEdit") : t("tabAdd"), icon: Pencil },
+    { key: "ai", label: t("tabAi"), icon: Bot, disabled: readOnly },
+    { key: "edit", label: block ? t("tabEdit") : t("tabAdd"), icon: Pencil, disabled: readOnly },
   ];
 
   return (
@@ -488,6 +536,7 @@ export function ActivityMentorDrawer({
       aria-label={t("aiHeaderTitle")}
     >
       <div
+        ref={drawerPanelRef}
         className="flex h-full w-full max-w-2xl flex-col border-l border-[var(--node-border)] bg-[var(--node-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -522,18 +571,37 @@ export function ActivityMentorDrawer({
             </button>
           </div>
 
-          {block && (
+          {block && readOnly && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--phase-3-accent)]">
+                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t("guestDrawerLockedHint")}
+              </span>
+              <ActionButton
+                onClick={() => {
+                  onClose();
+                  triggerLoginModal();
+                }}
+                lockMs={140}
+                className="rounded-[6px] bg-[var(--phase-0-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+              >
+                {t("guestLoginCta")}
+              </ActionButton>
+            </div>
+          )}
+
+          {block && !readOnly && (
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
               <span className="text-muted-foreground">{t("shiftLabel")}</span>
               {[-30, -15, 15, 30].map((d) => (
-                <button
+                <ActionButton
                   key={d}
-                  type="button"
-                  onClick={() => void handleQuickShiftBlock(d)}
-                  className="rounded-[5px] border border-border bg-secondary px-2 py-0.5 font-mono font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                  onClick={() => handleQuickShiftBlock(d)}
+                  spinnerClassName="h-3 w-3"
+                  className="inline-flex items-center gap-1 rounded-[5px] border border-border bg-secondary px-2 py-0.5 font-mono font-medium text-secondary-foreground transition-colors hover:bg-accent"
                 >
                   {d > 0 ? `+${d}m` : `${d}m`}
-                </button>
+                </ActionButton>
               ))}
               {similarBlocks.length > 1 && (
                 <button
@@ -747,13 +815,14 @@ export function ActivityMentorDrawer({
                   className="w-16 rounded-[8px] border border-border bg-background px-2 py-2 font-mono text-xs text-foreground"
                   aria-label="Minutes"
                 />
-                <button
-                  type="button"
-                  onClick={() => void handleAddCustomModule()}
-                  className="inline-flex items-center gap-1 rounded-[8px] bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
+                <ActionButton
+                  onClick={() => handleAddCustomModule()}
+                  disabled={readOnly || !newModTitle.trim()}
+                  icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1 rounded-[8px] bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
-                  <Plus className="h-3.5 w-3.5" /> {t("addBtn")}
-                </button>
+                  {t("addBtn")}
+                </ActionButton>
               </div>
 
               {(blueprint.prerequisites.length > 0 || blueprint.unlocks.length > 0) && (
@@ -998,14 +1067,15 @@ export function ActivityMentorDrawer({
                   placeholder={t("aiInputPlaceholder")}
                   className="flex-1 rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
-                <button
+                <ActionButton
                   type="submit"
-                  disabled={chatBusy || !chatInput.trim()}
+                  loading={chatBusy}
+                  disabled={!chatInput.trim()}
+                  icon={<Send className="h-3.5 w-3.5" aria-hidden="true" />}
                   className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
-                  <Send className="h-3.5 w-3.5" />
                   {t("sendBtn")}
-                </button>
+                </ActionButton>
               </form>
             </div>
           )}
@@ -1219,25 +1289,27 @@ export function ActivityMentorDrawer({
 
                 <div className="flex items-center justify-between border-t border-border pt-3">
                   {block ? (
-                    <button
-                      type="button"
+                    <ActionButton
                       onClick={async () => {
                         await onDeleteBlock(block);
                         onClose();
                       }}
+                      icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
                       className="inline-flex items-center gap-1.5 rounded-[8px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/20"
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> {t("deleteBlock")}
-                    </button>
+                      {t("deleteBlock")}
+                    </ActionButton>
                   ) : (
                     <span />
                   )}
-                  <button
+                  <ActionButton
                     type="submit"
-                    className="rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                    loading={savingForm}
+                    loadingLabel={t("saving")}
+                    className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
                   >
                     {t("saveSchedule")}
-                  </button>
+                  </ActionButton>
                 </div>
               </form>
             </div>

@@ -186,7 +186,7 @@ export function PBLPanel({
             <span className="text-foreground font-medium">{progress}%</span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-muted">
-            <div className="h-1.5 rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
+            <div className="h-1.5 rounded-full bg-emerald-500 transition-[width,opacity,background-color]" style={{ width: `${progress}%` }} />
           </div>
         </div>
       </div>

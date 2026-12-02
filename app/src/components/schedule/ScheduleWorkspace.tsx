@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Plus,
@@ -35,10 +35,19 @@ import {
   RefreshCw,
   Copy,
   Layers,
+  Lock,
+  Loader2,
   X,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
+import { triggerLoginModal } from "@/components/auth/login-button";
+import { ActionButton } from "@/components/ui/action-button";
+import {
+  animateSurfaceEntrance,
+  animateTactilePop,
+  useStaggerEntrance,
+} from "@/lib/motion";
 import type {
   ActivitySyllabusProgress,
   AiClientMutation,
@@ -107,6 +116,7 @@ import { scheduleCatalogSeed } from "@/lib/schedule-catalog-seed";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { ProfileManagerModal } from "./ProfileManagerModal";
 import { ActivityMentorDrawer } from "./ActivityMentorDrawer";
+import { ScheduleOnboardingWizard } from "./ScheduleOnboardingWizard";
 
 const CATEGORY_STYLE: Record<
   ScheduleCategory,
@@ -142,7 +152,8 @@ function downloadTextFile(content: string, filename: string, mime: string) {
 }
 
 export function ScheduleWorkspace() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const canEdit = Boolean(user);
   const t = useTranslations("schedule");
   const locale = useLocale();
   const days = useMemo(
@@ -150,11 +161,13 @@ export function ScheduleWorkspace() {
     [t]
   );
 
-  const [profiles, setProfiles] = useState<LearnerProfile[]>(() => [
-    createInitialLearnerProfile(),
-  ]);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [profiles, setProfiles] = useState<LearnerProfile[]>([]);
   const [profile, setProfile] = useState<LearnerProfile>(() =>
-    createInitialLearnerProfile()
+    createInitialLearnerProfile({ displayName: "" })
   );
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
   const [syllabusMap, setSyllabusMap] = useState<Record<string, ActivitySyllabusProgress>>({});
@@ -307,30 +320,71 @@ export function ScheduleWorkspace() {
     };
   }, [user?.id, profile.id]);
 
+  useStaggerEntrance(boardRef, "[data-day-col]", [modePreset, profile.id, workspaceReady, canEdit], {
+    staggerMs: 28,
+    duration: 400,
+  });
+
   useEffect(() => {
+    if (openPanel !== "none") {
+      animateSurfaceEntrance(panelRef.current);
+    }
+  }, [openPanel]);
+
+  useEffect(() => {
+    if (authLoading) return;
     let active = true;
     (async () => {
       const count = await ensureLocalCatalogSeeded();
       if (!active) return;
       setCatalogCount(count || (await getCatalogCount()));
 
-      if (user?.id && typeof navigator !== "undefined" && navigator.onLine) {
+      // GUEST MODE: Pure in-memory Read-Only Preview (NEVER persists a hardcoded "Learner" profile)
+      if (!user?.id) {
+        const previewProfile = createInitialLearnerProfile({
+          id: DEFAULT_PROFILE_ID,
+          displayName: t("guestPreviewTitle"),
+          gradeLabel: "",
+          longTermGoal: t("guestPreviewSubtitle"),
+        });
+        const previewBlocks = generateDynamicScheduleTemplate(
+          previewProfile,
+          catalogMap,
+          "normal"
+        );
+        if (!active) return;
+        setProfiles([]);
+        setProfile(previewProfile);
+        setBlocks(previewBlocks);
+        setSyllabusMap({});
+        setRecentLogs([]);
+        setPendingSyncCount(0);
+        setWorkspaceReady(true);
+        return;
+      }
+
+      // AUTHENTICATED MODE: Load real profiles from Supabase + IndexedDB (strip legacy "Learner" placeholder)
+      if (typeof navigator !== "undefined" && navigator.onLine) {
         await pullProfilesFromSupabase();
       }
 
-      let allProfiles = await getAllProfilesLocal();
-      if (allProfiles.length === 0) {
-        const initial = createInitialLearnerProfile({
-          id: DEFAULT_PROFILE_ID,
-          displayName: user?.user_metadata?.full_name || "Learner",
-        });
-        await saveProfileOfflineFirst(initial, user?.id);
-        allProfiles = [initial];
-      }
-      if (!active) return;
-      setProfiles(allProfiles);
+      const localProfiles = await getAllProfilesLocal();
+      const realProfiles = localProfiles.filter(
+        (p) => !(p.id === DEFAULT_PROFILE_ID && p.displayName.trim().toLowerCase() === "learner")
+      );
 
-      const currentProfile = allProfiles[0];
+      if (!active) return;
+      if (realProfiles.length === 0) {
+        setProfiles([]);
+        setBlocks([]);
+        setSyllabusMap({});
+        setRecentLogs([]);
+        setWorkspaceReady(true);
+        return;
+      }
+
+      setProfiles(realProfiles);
+      const currentProfile = realProfiles[0];
       setProfile(currentProfile);
       const firstSchoolWin =
         currentProfile.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
@@ -344,7 +398,7 @@ export function ScheduleWorkspace() {
         setUniformFriEnd(minutesToHHMM(friSchoolWin.endMin));
       }
 
-      if (user?.id && typeof navigator !== "undefined" && navigator.onLine) {
+      if (typeof navigator !== "undefined" && navigator.onLine) {
         await pullDeltaFromSupabase(currentProfile.id);
         await pullSyllabusFromSupabase(currentProfile.id);
       }
@@ -379,12 +433,66 @@ export function ScheduleWorkspace() {
       setSyllabusMap(sylRecord);
       setRecentLogs(logPage.items);
       setPendingSyncCount(pending.length);
+      setWorkspaceReady(true);
     })();
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, authLoading]);
+
+  const handleOnboardingComplete = async (
+    newProfile: LearnerProfile,
+    focusCategories: ScheduleCategory[]
+  ) => {
+    await saveProfileOfflineFirst(newProfile, user?.id);
+    if (user?.id && isOnline) {
+      await fetch("/api/schedule/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newProfile),
+      }).catch(() => undefined);
+    }
+
+    const coreKeep = new Set<ScheduleCategory>([
+      "school",
+      "rest",
+      "sabbath",
+      "play",
+      "wellness",
+      "learning_meta",
+      ...focusCategories,
+    ]);
+    const generated = generateDynamicScheduleTemplate(newProfile, catalogMap, "normal").filter(
+      (b) => coreKeep.has(b.category)
+    );
+    for (const blk of generated) {
+      await saveBlockOfflineFirst(blk, user?.id);
+    }
+
+    const firstWin =
+      newProfile.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
+      newProfile.schoolWindows.find((w) => w.enabled);
+    const friWin = newProfile.schoolWindows.find((w) => w.dayOfWeek === 4);
+    if (firstWin) {
+      setUniformStart(minutesToHHMM(firstWin.startMin));
+      setUniformEnd(minutesToHHMM(firstWin.endMin));
+    }
+    if (friWin) {
+      setUniformFriEnd(minutesToHHMM(friWin.endMin));
+    }
+
+    setProfiles([newProfile]);
+    setProfile(newProfile);
+    setBlocks(generated);
+    setSyllabusMap({});
+    setRecentLogs([]);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(
+      t("wizardCompletedMsg", { name: newProfile.displayName, count: generated.length })
+    );
+  };
 
   const switchProfile = async (targetProfileId: string) => {
     const found = profiles.find((p) => p.id === targetProfileId);
@@ -459,6 +567,10 @@ export function ScheduleWorkspace() {
   };
 
   const updateProfileQuick = async (patch: Partial<LearnerProfile>) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const next: LearnerProfile = {
       ...profile,
       ...patch,
@@ -553,6 +665,10 @@ export function ScheduleWorkspace() {
   };
 
   const updateSchoolWindow = async (dayIdx: number, patch: Partial<SchoolWindowRule>) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const nextWindows = profile.schoolWindows.map((w) =>
       w.dayOfWeek === dayIdx ? { ...w, ...patch } : w
     );
@@ -561,6 +677,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleApplyUniformSchoolHours = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const startMin = hhmmToMinutes(uniformStart);
     const stdEndMin = Math.max(startMin + 30, hhmmToMinutes(uniformEnd));
     const friEndMin = Math.max(startMin + 30, hhmmToMinutes(uniformFriEnd));
@@ -581,6 +701,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleSaveBlock = async (block: ScheduleBlock) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     await saveBlockOfflineFirst(block, user?.id);
     setBlocks((prev) => {
       const idx = prev.findIndex((b) => b.id === block.id);
@@ -604,6 +728,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleSaveBlocksBatch = async (updatedBlocks: ScheduleBlock[]) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     if (updatedBlocks.length === 0) return;
     for (const blk of updatedBlocks) {
       await saveBlockOfflineFirst(blk, user?.id);
@@ -640,6 +768,10 @@ export function ScheduleWorkspace() {
 
   // 1-Click Direct Card Time Shift (-15m / +15m)
   const handleNudgeBlockTime = async (block: ScheduleBlock, deltaMin: number) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const dur = Math.max(15, block.endMin - block.startMin);
     const nextStart = Math.max(0, Math.min(1439 - dur, block.startMin + deltaMin));
     await handleSaveBlock({
@@ -652,6 +784,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleDeleteBlock = async (block: ScheduleBlock) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const deleted: ScheduleBlock = {
       ...block,
       deletedAt: new Date().toISOString(),
@@ -666,6 +802,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleSaveSyllabus = async (progress: ActivitySyllabusProgress) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     setSyllabusMap((prev) => ({ ...prev, [progress.blockId]: progress }));
     await saveSyllabusProgressOfflineFirst(progress, user?.id);
     const pending = await getPendingOutbox();
@@ -673,6 +813,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleApplyAiMutations = async (mutations: AiClientMutation[]) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     for (const mut of mutations) {
       if (mut.type === "upsert_block") {
         const blk = mut.payload as unknown as ScheduleBlock;
@@ -720,12 +864,18 @@ export function ScheduleWorkspace() {
     const existingForMode = blocks.filter((b) => b.modePreset === nextMode && !b.deletedAt);
     if (existingForMode.length === 0) {
       const generated = generateDynamicScheduleTemplate(profile, catalogMap, nextMode);
-      await upsertBlocksLocal(generated);
+      if (canEdit) {
+        await upsertBlocksLocal(generated);
+      }
       setBlocks((prev) => [...prev, ...generated]);
     }
   };
 
   const handleAdaptBlocksToActiveAge = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const modeBlocks = blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt);
     const adapted = adaptBlocksToLearnerAge(modeBlocks, catalogMap, activeAge);
     const adaptedMap = new Map(adapted.map((b) => [b.id, b]));
@@ -737,6 +887,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleRegenerateTemplate = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const nowIso = new Date().toISOString();
     const toDelete = blocks
       .filter((b) => b.modePreset === modePreset && !b.deletedAt)
@@ -751,7 +905,15 @@ export function ScheduleWorkspace() {
     setStatusMessage(`Template "${modePreset}" regenerated.`);
   };
 
-  const handleToggleDoneToday = async (block: ScheduleBlock) => {
+  const handleToggleDoneToday = async (
+    block: ScheduleBlock,
+    cardEl?: HTMLElement | null
+  ) => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
+    if (cardEl) animateTactilePop(cardEl);
     const doneToday = block.completedDates?.includes(todayIso);
     const updatedDates = doneToday
       ? block.completedDates.filter((d) => d !== todayIso)
@@ -789,6 +951,10 @@ export function ScheduleWorkspace() {
   };
 
   const handleAutoFixSabbath = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
     const updated: ScheduleBlock[] = [];
     const nextBlocks = blocks.map((b) => {
       if (b.modePreset !== modePreset || b.deletedAt) return b;
@@ -821,7 +987,7 @@ export function ScheduleWorkspace() {
 
   const handleManualSync = async () => {
     if (!user?.id) {
-      setStatusMessage(t("offlineLocalMode"));
+      triggerLoginModal();
       return;
     }
     setSyncBusy(true);
@@ -875,6 +1041,10 @@ export function ScheduleWorkspace() {
     tab: "syllabus" | "references" | "mindset" | "ai" | "edit",
     dayIdx?: number
   ) => {
+    if (!canEdit && (tab === "edit" || tab === "ai" || !blk)) {
+      triggerLoginModal();
+      return;
+    }
     setActiveBlockId(blk?.id ?? null);
     setDrawerInitialDay(blk ? blk.dayOfWeek : dayIdx ?? 0);
     setDrawerTab(tab);
@@ -972,17 +1142,71 @@ export function ScheduleWorkspace() {
         ? t("presetExam")
         : t("presetHoliday");
 
+  if (authLoading || !workspaceReady) {
+    return (
+      <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-2.5 px-4 py-20 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--phase-0-accent)]" aria-hidden="true" />
+        <span>{t("loadingWorkspace")}</span>
+      </div>
+    );
+  }
+
+  // Logged-in user with 0 real profiles -> Zero-Hardcode Efficient Onboarding Wizard that auto-fills schedule!
+  if (user && profiles.length === 0) {
+    return (
+      <ScheduleOnboardingWizard
+        authEmail={user.email || ""}
+        suggestedName={
+          user.user_metadata?.full_name ||
+          user.user_metadata?.user_name ||
+          ""
+        }
+        onComplete={handleOnboardingComplete}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 md:px-6">
+      {/* Guest Read-Only Preview Banner */}
+      {!canEdit && (
+        <section className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/75 px-4 py-3.5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--node-surface)] text-[var(--phase-0-accent)]">
+              <Lock className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-bold text-foreground">{t("guestBannerTitle")}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t("guestBannerDesc")}</p>
+            </div>
+          </div>
+          <ActionButton
+            onClick={() => triggerLoginModal()}
+            lockMs={140}
+            icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-[var(--phase-0-accent)] px-4 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+          >
+            {t("guestLoginCta")}
+          </ActionButton>
+        </section>
+      )}
+
       {/* Command Header Surface */}
       <section className="space-y-4 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-2-accent)]">
-                {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-                {isOnline ? t("onlinePwa") : t("offlineIndexedDb")}
-              </span>
+              {!canEdit ? (
+                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-semibold text-[var(--phase-3-accent)]">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  {t("guestReadOnlyBadge")}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-2-accent)]">
+                  {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                  {isOnline ? t("onlinePwa") : t("offlineIndexedDb")}
+                </span>
+              )}
               <span className="rounded-[6px] border border-border bg-secondary px-2.5 py-0.5 font-mono text-[11px] text-foreground">
                 {t("ulidCursorBadge", { count: catalogCount })}
               </span>
@@ -1004,16 +1228,20 @@ export function ScheduleWorkspace() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setProfileModalOpen(true)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105"
+                onClick={() => (canEdit ? setProfileModalOpen(true) : triggerLoginModal())}
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105"
                 style={{ backgroundColor: profile.avatarColor || "#6d28d9" }}
-                title={t("profileModalTitle")}
+                title={canEdit ? t("profileModalTitle") : t("guestLoginCta")}
               >
-                {(profile.displayName || "L")[0].toUpperCase()}
+                {canEdit ? (
+                  (profile.displayName || "S")[0].toUpperCase()
+                ) : (
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                )}
               </button>
               <div>
                 <h1 className="text-xl font-bold tracking-[-0.02em] text-foreground">
-                  {profile.displayName}
+                  {profile.displayName || t("guestPreviewTitle")}
                 </h1>
                 <p className="text-xs text-muted-foreground">
                   {profile.longTermGoal || t("defaultGoalSubtitle")}
@@ -1023,77 +1251,103 @@ export function ScheduleWorkspace() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openBlockDrawer(null, "ai")}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--phase-0-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
-            >
-              <Bot className="h-4 w-4" aria-hidden="true" />
-              {t("aiMentorBtn")}
-            </button>
-            <button
-              type="button"
-              onClick={() => openBlockDrawer(null, "edit")}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t("addActivityBtn")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"
-            >
-              <UserCog className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("profilesBtn", { count: profiles.length })}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpenPanel((p) => (p === "sheets" ? "none" : "sheets"))}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
-                openPanel === "sheets"
-                  ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
-                  : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
-              }`}
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("sheetsExportBtn")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
-                openPanel === "roadmap"
-                  ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
-                  : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
-              }`}
-            >
-              <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("ageMapBtn")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpenPanel((p) => (p === "settings" ? "none" : "settings"))}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
-                openPanel === "settings"
-                  ? "border-primary bg-accent text-foreground"
-                  : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("schoolSabbathBtn")}
-            </button>
-            <button
-              type="button"
-              disabled={syncBusy}
-              onClick={() => void handleManualSync()}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
-            >
-              <Cloud className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              {syncBusy
-                ? t("syncing")
-                : `${t("syncBtn")} (${isSupabaseConfigured() ? pendingSyncCount : t("localLabel")})`}
-            </button>
+            {canEdit ? (
+              <>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => openBlockDrawer(null, "ai")}
+                  icon={<Bot className="h-4 w-4" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--phase-0-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+                >
+                  {t("aiMentorBtn")}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => openBlockDrawer(null, "edit")}
+                  icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  {t("addActivityBtn")}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => setProfileModalOpen(true)}
+                  icon={<UserCog className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                >
+                  {t("profilesBtn", { count: profiles.length })}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => setOpenPanel((p) => (p === "sheets" ? "none" : "sheets"))}
+                  icon={<FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                    openPanel === "sheets"
+                      ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                  }`}
+                >
+                  {t("sheetsExportBtn")}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
+                  icon={<MapIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                    openPanel === "roadmap"
+                      ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                  }`}
+                >
+                  {t("ageMapBtn")}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => setOpenPanel((p) => (p === "settings" ? "none" : "settings"))}
+                  icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                    openPanel === "settings"
+                      ? "border-primary bg-accent text-foreground"
+                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                  }`}
+                >
+                  {t("schoolSabbathBtn")}
+                </ActionButton>
+                <ActionButton
+                  loading={syncBusy}
+                  onClick={() => handleManualSync()}
+                  icon={<Cloud className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                >
+                  {syncBusy
+                    ? t("syncing")
+                    : `${t("syncBtn")} (${isSupabaseConfigured() ? pendingSyncCount : t("localLabel")})`}
+                </ActionButton>
+              </>
+            ) : (
+              <>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
+                  icon={<MapIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                    openPanel === "roadmap"
+                      ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                  }`}
+                >
+                  {t("ageMapBtn")}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => triggerLoginModal()}
+                  icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  {t("guestCreateOwnBtn")}
+                </ActionButton>
+              </>
+            )}
           </div>
         </div>
 
@@ -1101,11 +1355,11 @@ export function ScheduleWorkspace() {
         <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 lg:grid-cols-12 lg:items-center">
           <div className="flex flex-wrap items-center gap-2 lg:col-span-5">
             {(["normal", "exam", "holiday"] as const).map((m) => (
-              <button
+              <ActionButton
                 key={m}
-                type="button"
-                onClick={() => void handlePresetSwitch(m)}
-                className={`rounded-[7px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                lockMs={160}
+                onClick={() => handlePresetSwitch(m)}
+                className={`inline-flex items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                   modePreset === m
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-foreground hover:bg-accent"
@@ -1116,7 +1370,7 @@ export function ScheduleWorkspace() {
                   : m === "exam"
                     ? t("presetExam")
                     : t("presetHoliday")}
-              </button>
+              </ActionButton>
             ))}
           </div>
 
@@ -1126,13 +1380,15 @@ export function ScheduleWorkspace() {
                 <span className="font-medium text-foreground">
                   {t("ageSimulation", { age: activeAge })}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void handleAdaptBlocksToActiveAge()}
-                  className="text-[11px] font-semibold text-[var(--phase-0-accent)] hover:underline"
-                >
-                  {t("applyToSchedule")}
-                </button>
+                {canEdit && (
+                  <ActionButton
+                    onClick={() => handleAdaptBlocksToActiveAge()}
+                    spinnerClassName="h-3 w-3"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--phase-0-accent)] hover:underline"
+                  >
+                    {t("applyToSchedule")}
+                  </ActionButton>
+                )}
               </div>
               <input
                 type="range"
@@ -1145,25 +1401,27 @@ export function ScheduleWorkspace() {
               />
             </div>
             {simulatedAgeOffset > 0 && (
-              <button
-                type="button"
+              <ActionButton
+                lockMs={120}
                 onClick={() => setSimulatedAgeOffset(0)}
-                className="rounded-[6px] border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
               >
                 {t("reset")}
-              </button>
+              </ActionButton>
             )}
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-4 text-xs lg:col-span-3">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-foreground">
-              <input
-                type="checkbox"
-                checked={profile.sabbathEnabled}
-                onChange={(e) => void updateProfileQuick({ sabbathEnabled: e.target.checked })}
-              />
-              {t("sabbathGuard")}
-            </label>
+            {canEdit && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-foreground">
+                <input
+                  type="checkbox"
+                  checked={profile.sabbathEnabled}
+                  onChange={(e) => void updateProfileQuick({ sabbathEnabled: e.target.checked })}
+                />
+                {t("sabbathGuard")}
+              </label>
+            )}
             <label className="inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground">
               <input
                 type="checkbox"
@@ -1176,20 +1434,21 @@ export function ScheduleWorkspace() {
         </div>
 
         {/* Collapsible Panels */}
-        {openPanel === "sheets" && (
+        <div ref={panelRef}>
+        {openPanel === "sheets" && canEdit && (
           <div className="space-y-3 rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/40 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">{t("sheetsTitle")}</h2>
                 <p className="text-xs text-muted-foreground">{t("sheetsSubtitle")}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleCopyAppsScript()}
+              <ActionButton
+                onClick={() => handleCopyAppsScript()}
+                icon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}
                 className="inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--phase-2-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
               >
-                <Copy className="h-3.5 w-3.5" /> {t("copyAppsScript")}
-              </button>
+                {t("copyAppsScript")}
+              </ActionButton>
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -1202,27 +1461,24 @@ export function ScheduleWorkspace() {
                 placeholder={t("webhookPlaceholder")}
                 className="flex-1 rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs text-foreground"
               />
-              <button
-                type="button"
-                disabled={syncBusy}
-                onClick={() => void handleDirectGoogleSheetsSync("push")}
-                className="rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              <ActionButton
+                loading={syncBusy}
+                onClick={() => handleDirectGoogleSheetsSync("push")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
               >
                 {t("pushSheets")}
-              </button>
-              <button
-                type="button"
-                disabled={syncBusy}
-                onClick={() => void handleDirectGoogleSheetsSync("pull")}
-                className="rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              </ActionButton>
+              <ActionButton
+                loading={syncBusy}
+                onClick={() => handleDirectGoogleSheetsSync("pull")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
               >
                 {t("pullSheets")}
-              </button>
+              </ActionButton>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
+              <ActionButton
                 onClick={() =>
                   downloadTextFile(
                     exportScheduleBlocksToGoogleSheetsCSV(
@@ -1232,10 +1488,11 @@ export function ScheduleWorkspace() {
                     "text/csv;charset=utf-8;"
                   )
                 }
+                icon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
                 className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
               >
-                <Download className="h-3.5 w-3.5" /> {t("exportCsv")}
-              </button>
+                {t("exportCsv")}
+              </ActionButton>
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent">
                 <Upload className="h-3.5 w-3.5" /> {t("importCsv")}
                 <input
@@ -1245,8 +1502,7 @@ export function ScheduleWorkspace() {
                   className="hidden"
                 />
               </label>
-              <button
-                type="button"
+              <ActionButton
                 onClick={() => {
                   const resolved = [...scheduleCatalogSeed, ...customCatalogItems].map((item) => {
                     const r = resolveCatalogObjectForAge(item, activeAge);
@@ -1258,12 +1514,12 @@ export function ScheduleWorkspace() {
                     "text/csv;charset=utf-8;"
                   );
                 }}
+                icon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
                 className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
               >
-                <Download className="h-3.5 w-3.5" /> {t("exportCatalogAge", { age: activeAge })}
-              </button>
-              <button
-                type="button"
+                {t("exportCatalogAge", { age: activeAge })}
+              </ActionButton>
+              <ActionButton
                 onClick={() => {
                   downloadTextFile(
                     exportScheduleBlocksToICS(
@@ -1275,12 +1531,12 @@ export function ScheduleWorkspace() {
                   );
                   setStatusMessage("Exported .ics calendar file.");
                 }}
+                icon={<CalendarArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
                 className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
               >
-                <CalendarArrowDown className="h-3.5 w-3.5" /> {t("exportIcs")}
-              </button>
-              <button
-                type="button"
+                {t("exportIcs")}
+              </ActionButton>
+              <ActionButton
                 onClick={() =>
                   downloadTextFile(
                     exportScheduleWorkspaceJSON({
@@ -1294,10 +1550,10 @@ export function ScheduleWorkspace() {
                     "application/json;charset=utf-8;"
                   )
                 }
-                className="rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
               >
                 {t("backupJson")}
-              </button>
+              </ActionButton>
               <label className="cursor-pointer rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent">
                 {t("restoreJson")}
                 <input
@@ -1320,13 +1576,14 @@ export function ScheduleWorkspace() {
                 </h2>
                 <p className="text-xs text-muted-foreground">{t("roadmapSubtitle")}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleAdaptBlocksToActiveAge()}
-                className="rounded-[7px] bg-[var(--phase-0-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
-              >
-                {t("adaptToAge", { age: activeAge })}
-              </button>
+              {canEdit && (
+                <ActionButton
+                  onClick={() => handleAdaptBlocksToActiveAge()}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--phase-0-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+                >
+                  {t("adaptToAge", { age: activeAge })}
+                </ActionButton>
+              )}
             </div>
 
             <div className="overflow-x-auto">
@@ -1385,46 +1642,47 @@ export function ScheduleWorkspace() {
           </div>
         )}
 
-        {openPanel === "settings" && (
+        {openPanel === "settings" && canEdit && (
           <div className="space-y-4 rounded-[10px] border border-border bg-secondary/40 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold text-foreground">{t("settingsTitle")}</h2>
                 <div className="inline-flex rounded-[7px] border border-border bg-background p-0.5 text-[11px]">
-                  <button
-                    type="button"
+                  <ActionButton
+                    lockMs={120}
                     onClick={() => setSchoolEditMode("uniform")}
+                    icon={<Layers className="h-3 w-3" aria-hidden="true" />}
+                    spinnerClassName="h-3 w-3"
                     className={`inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
                       schoolEditMode === "uniform"
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <Layers className="h-3 w-3" aria-hidden="true" />
                     {t("schoolModeUniform")}
-                  </button>
-                  <button
-                    type="button"
+                  </ActionButton>
+                  <ActionButton
+                    lockMs={120}
                     onClick={() => setSchoolEditMode("individual")}
+                    icon={<SlidersHorizontal className="h-3 w-3" aria-hidden="true" />}
+                    spinnerClassName="h-3 w-3"
                     className={`inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
                       schoolEditMode === "individual"
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
                     {t("schoolModeIndividual")}
-                  </button>
+                  </ActionButton>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleRegenerateTemplate()}
+              <ActionButton
+                onClick={() => handleRegenerateTemplate()}
+                icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
                 className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-3-accent)] hover:opacity-90"
               >
-                <RefreshCw className="h-3.5 w-3.5" />{" "}
                 {t("regenerateTemplate", { mode: presetLabel })}
-              </button>
+              </ActionButton>
             </div>
 
             {schoolEditMode === "uniform" ? (
@@ -1463,14 +1721,13 @@ export function ScheduleWorkspace() {
                       className="w-full rounded-[7px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleApplyUniformSchoolHours()}
+                  <ActionButton
+                    onClick={() => handleApplyUniformSchoolHours()}
+                    icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
                     className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[7px] bg-[var(--phase-1-accent)] px-3.5 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
                   >
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     {t("applyUniformSchoolBtn")}
-                  </button>
+                  </ActionButton>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5 text-xs">
@@ -1478,20 +1735,21 @@ export function ScheduleWorkspace() {
                     {t("uniformDaysLabel")}
                   </span>
                   {profile.schoolWindows.map((win) => (
-                    <button
+                    <ActionButton
                       key={win.dayOfWeek}
-                      type="button"
+                      lockMs={160}
+                      spinnerClassName="h-3 w-3"
                       onClick={() =>
-                        void updateSchoolWindow(win.dayOfWeek, { enabled: !win.enabled })
+                        updateSchoolWindow(win.dayOfWeek, { enabled: !win.enabled })
                       }
-                      className={`rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         win.enabled
                           ? "border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]"
                           : "border-border bg-background text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {days[win.dayOfWeek]}
-                    </button>
+                    </ActionButton>
                   ))}
                 </div>
               </div>
@@ -1546,6 +1804,7 @@ export function ScheduleWorkspace() {
             )}
           </div>
         )}
+        </div>
 
         {/* Weekly Metrics Strip */}
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs">
@@ -1604,13 +1863,14 @@ export function ScheduleWorkspace() {
                 prep: minutesToHHMM(sabbathWindow.prepStartMin),
               })}
             </p>
-            <button
-              type="button"
-              onClick={() => void handleAutoFixSabbath()}
-              className="shrink-0 rounded-[7px] bg-[var(--phase-3-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
-            >
-              {t("autoFixSabbath")}
-            </button>
+            {canEdit && (
+              <ActionButton
+                onClick={() => handleAutoFixSabbath()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[7px] bg-[var(--phase-3-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+              >
+                {t("autoFixSabbath")}
+              </ActionButton>
+            )}
           </div>
         )}
       </section>
@@ -1618,23 +1878,24 @@ export function ScheduleWorkspace() {
       {/* Mobile Day Selector */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
         {days.map((d, idx) => (
-          <button
+          <ActionButton
             key={d}
-            type="button"
+            lockMs={100}
+            spinnerClassName="h-3 w-3"
             onClick={() => setMobileDay(idx)}
-            className={`shrink-0 rounded-[8px] border px-3 py-2 text-xs font-semibold ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-3 py-2 text-xs font-semibold ${
               mobileDay === idx
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-[var(--node-surface)] text-foreground"
             }`}
           >
             {d}
-          </button>
+          </ActionButton>
         ))}
       </div>
 
       {/* 7-Day Architectural Schedule Board */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-7">
+      <section ref={boardRef} className="grid grid-cols-1 gap-3 lg:grid-cols-7">
         {days.map((dayName, dayIdx) => {
           const dayItems = visibleBlocks
             .filter((b) => b.dayOfWeek === dayIdx)
@@ -1644,9 +1905,12 @@ export function ScheduleWorkspace() {
           return (
             <div
               key={dayName}
-              onDragOver={(e) => e.preventDefault()}
+              data-day-col
+              onDragOver={(e) => {
+                if (canEdit) e.preventDefault();
+              }}
               onDrop={() => {
-                if (!dragBlockId) return;
+                if (!canEdit || !dragBlockId) return;
                 const found = blocks.find((x) => x.id === dragBlockId);
                 if (found) {
                   void handleSaveBlock({
@@ -1701,8 +1965,10 @@ export function ScheduleWorkspace() {
                   return (
                     <div
                       key={b.id}
-                      draggable
-                      onDragStart={() => setDragBlockId(b.id)}
+                      draggable={canEdit}
+                      onDragStart={() => {
+                        if (canEdit) setDragBlockId(b.id);
+                      }}
                       onClick={() => openBlockDrawer(b, "syllabus")}
                       className={`group relative flex cursor-pointer overflow-hidden rounded-[9px] border bg-[var(--node-surface)] transition-[transform,border-color] duration-150 hover:-translate-y-0.5 ${
                         conflict
@@ -1721,32 +1987,42 @@ export function ScheduleWorkspace() {
                         <div className="flex items-center justify-between gap-1.5">
                           <button
                             type="button"
-                            title={t("editTimeTitle")}
+                            title={canEdit ? t("editTimeTitle") : t("guestReadOnlyBadge")}
                             onClick={(e) => {
                               e.stopPropagation();
-                              openBlockDrawer(b, "edit");
+                              openBlockDrawer(b, canEdit ? "edit" : "syllabus");
                             }}
-                            className="whitespace-nowrap rounded-[4px] px-1 py-0.5 font-mono text-[10.5px] font-semibold tracking-tight text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-foreground"
+                            className="cursor-pointer whitespace-nowrap rounded-[4px] px-1 py-0.5 font-mono text-[10.5px] font-semibold tracking-tight text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-foreground"
                           >
                             {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
                           </button>
 
-                          <button
-                            type="button"
-                            title={t("markDone")}
-                            aria-label={`${t("markDone")}: ${displayTitle}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleToggleDoneToday(b);
-                            }}
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
-                              doneToday
-                                ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
-                                : "border-border bg-background text-muted-foreground hover:border-foreground"
-                            }`}
-                          >
-                            <Check className="h-3 w-3" strokeWidth={2.5} />
-                          </button>
+                          {canEdit ? (
+                            <ActionButton
+                              title={t("markDone")}
+                              aria-label={`${t("markDone")}: ${displayTitle}`}
+                              spinnerClassName="h-3 w-3"
+                              lockMs={200}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const card = (e.currentTarget as HTMLElement).closest("[draggable]") as HTMLElement | null;
+                                return handleToggleDoneToday(b, card);
+                              }}
+                              icon={<Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />}
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                                doneToday
+                                  ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                                  : "border-border bg-background text-muted-foreground hover:border-foreground"
+                              }`}
+                            />
+                          ) : (
+                            <span
+                              title={t("guestReadOnlyBadge")}
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-secondary/60 text-muted-foreground"
+                            >
+                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-start gap-1.5">
@@ -1796,76 +2072,95 @@ export function ScheduleWorkspace() {
                           </p>
                         )}
 
-                        {/* Clean Zero-Wrap 1-Click Time Shift & Edit Action Row */}
-                        <div className="flex items-center justify-between gap-1 border-t border-border/60 pt-1.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              title={t("shiftEarlier")}
+                        {/* Clean Zero-Wrap 1-Click Time Shift & Edit Action Row (Authenticated only) */}
+                        {canEdit && (
+                          <div className="flex items-center justify-between gap-1 border-t border-border/60 pt-1.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+                            <div className="flex items-center gap-1">
+                              <ActionButton
+                                title={t("shiftEarlier")}
+                                spinnerClassName="h-2.5 w-2.5"
+                                lockMs={200}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  return handleNudgeBlockTime(b, -15);
+                                }}
+                                className="inline-flex items-center gap-0.5 rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                              >
+                                -15m
+                              </ActionButton>
+                              <ActionButton
+                                title={t("shiftLater")}
+                                spinnerClassName="h-2.5 w-2.5"
+                                lockMs={200}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  return handleNudgeBlockTime(b, 15);
+                                }}
+                                className="inline-flex items-center gap-0.5 rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                              >
+                                +15m
+                              </ActionButton>
+                            </div>
+                            <ActionButton
+                              title={t("editActivity")}
+                              aria-label={`${t("editActivity")}: ${displayTitle}`}
+                              lockMs={140}
+                              spinnerClassName="h-2.5 w-2.5"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleNudgeBlockTime(b, -15);
+                                openBlockDrawer(b, "edit");
                               }}
-                              className="rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-secondary-foreground transition-colors hover:bg-accent"
-                            >
-                              -15m
-                            </button>
-                            <button
-                              type="button"
-                              title={t("shiftLater")}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleNudgeBlockTime(b, 15);
-                              }}
-                              className="rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-secondary-foreground transition-colors hover:bg-accent"
-                            >
-                              +15m
-                            </button>
+                              icon={<Pencil className="h-2.5 w-2.5" aria-hidden="true" />}
+                              className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            />
                           </div>
-                          <button
-                            type="button"
-                            title={t("editActivity")}
-                            aria-label={`${t("editActivity")}: ${displayTitle}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openBlockDrawer(b, "edit");
-                            }}
-                            className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                          >
-                            <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        )}
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => openBlockDrawer(null, "edit", dayIdx)}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-border py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-              >
-                <Plus className="h-3.5 w-3.5" /> {dayName}
-              </button>
+              {canEdit ? (
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => openBlockDrawer(null, "edit", dayIdx)}
+                  icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-border py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                >
+                  {dayName}
+                </ActionButton>
+              ) : (
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => triggerLoginModal()}
+                  icon={<Lock className="h-3 w-3" aria-hidden="true" />}
+                  className="inline-flex w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-border/70 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--phase-0-accent)] hover:text-[var(--phase-0-accent)]"
+                >
+                  {t("guestLoginShort")}
+                </ActionButton>
+              )}
             </div>
           );
         })}
       </section>
 
-      <ProfileManagerModal
-        open={profileModalOpen}
-        onClose={() => setProfileModalOpen(false)}
-        profiles={profiles}
-        activeProfile={profile}
-        authEmail={user?.email ?? null}
-        onSwitchProfile={(id) => void switchProfile(id)}
-        onSaveProfile={handleSaveProfileModal}
-        onDeleteProfile={handleDeleteProfile}
-      />
+      {canEdit && (
+        <ProfileManagerModal
+          open={profileModalOpen}
+          onClose={() => setProfileModalOpen(false)}
+          profiles={profiles}
+          activeProfile={profile}
+          authEmail={user?.email ?? null}
+          onSwitchProfile={(id) => void switchProfile(id)}
+          onSaveProfile={handleSaveProfileModal}
+          onDeleteProfile={handleDeleteProfile}
+        />
+      )}
 
       <ActivityMentorDrawer
         open={drawerOpen}
+        readOnly={!canEdit}
         initialTab={drawerTab}
         initialDay={drawerInitialDay}
         block={activeBlock}

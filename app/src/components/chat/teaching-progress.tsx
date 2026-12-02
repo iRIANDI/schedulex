@@ -56,7 +56,7 @@ export function TeachingProgress({
                 />
               )}
               <div
-                className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] sm:text-xs transition-all whitespace-nowrap ${
+                className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] sm:text-xs transition-[width,opacity,background-color] whitespace-nowrap ${
                   isActive
                     ? "bg-purple-500/20 text-purple-400 font-medium ring-1 ring-purple-500/30"
                     : isPast

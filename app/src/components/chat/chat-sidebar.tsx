@@ -167,7 +167,7 @@ export function ChatSidebar({
                   <span className="font-medium text-foreground">{mastery}%</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-muted">
-                  <div className={`h-1.5 rounded-full transition-all duration-500 ${mastery >= 80 ? "bg-green-500" : mastery >= 50 ? "bg-blue-500" : mastery > 0 ? "bg-purple-500" : "bg-muted-foreground/30"}`} style={{ width: `${Math.max(mastery, 2)}%` }} />
+                  <div className={`h-1.5 rounded-full transition-[width,opacity,background-color] duration-500 ${mastery >= 80 ? "bg-green-500" : mastery >= 50 ? "bg-blue-500" : mastery > 0 ? "bg-purple-500" : "bg-muted-foreground/30"}`} style={{ width: `${Math.max(mastery, 2)}%` }} />
                 </div>
               </div>
               {/* Tabs */}
@@ -322,7 +322,7 @@ export function ChatSidebar({
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-muted">
             <div
-              className={`h-1.5 rounded-full transition-all duration-500 ${
+              className={`h-1.5 rounded-full transition-[width,opacity,background-color] duration-500 ${
                 mastery >= 80 ? "bg-green-500" : mastery >= 50 ? "bg-blue-500" : mastery > 0 ? "bg-purple-500" : "bg-muted-foreground/30"
               }`}
               style={{ width: `${Math.max(mastery, 2)}%` }}

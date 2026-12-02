@@ -38,7 +38,7 @@ export function TutorSetupDialog({
           {[1, 2, 3].map((s) => (
             <div
               key={s}
-              className={`h-1.5 rounded-full transition-all ${
+              className={`h-1.5 rounded-full transition-[width,opacity,background-color] ${
                 s === step ? "w-8 bg-amber-500" : s < step ? "w-4 bg-amber-500/50" : "w-4 bg-muted"
               }`}
             />
@@ -55,7 +55,7 @@ export function TutorSetupDialog({
                 <button
                   key={tutor.key}
                   onClick={() => setSelectedTutor(tutor.key)}
-                  className={`flex items-start gap-2 rounded-xl border p-3 text-left transition-all ${
+                  className={`flex items-start gap-2 rounded-xl border p-3 text-left transition-colors ${
                     selectedTutor === tutor.key
                       ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/30"
                       : "border-border hover:bg-accent"
@@ -95,7 +95,7 @@ export function TutorSetupDialog({
               {/* No story option */}
               <button
                 onClick={() => setSelectedStory("")}
-                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${
+                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                   selectedStory === ""
                     ? "border-amber-500 bg-amber-500/10"
                     : "border-border hover:bg-accent"
@@ -111,7 +111,7 @@ export function TutorSetupDialog({
                 <button
                   key={story.key}
                   onClick={() => setSelectedStory(story.key)}
-                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                     selectedStory === story.key
                       ? "border-amber-500 bg-amber-500/10"
                       : "border-border hover:bg-accent"

@@ -117,7 +117,7 @@ export function SlidePanel({
             <button
               key={s.id}
               onClick={() => setCurrentIndex(i)}
-              className={`rounded-lg border p-1.5 text-left text-[8px] transition-all ${
+              className={`rounded-lg border p-1.5 text-left text-[8px] transition-colors ${
                 i === currentIndex
                   ? "border-purple-500 bg-purple-500/10"
                   : "border-border/50 hover:border-purple-500/30"

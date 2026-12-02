@@ -96,7 +96,7 @@ export function ExerciseCard({
               key={i}
               onClick={() => !submitted && setSelected(i)}
               disabled={submitted}
-              className={`w-full text-left rounded-xl px-3 py-2 text-sm border transition-all ${
+              className={`w-full text-left rounded-xl px-3 py-2 text-sm border transition-colors ${
                 submitted
                   ? i === exercise.answer
                     ? "border-green-500 bg-green-500/15 text-green-400"
@@ -122,7 +122,7 @@ export function ExerciseCard({
               key={val}
               onClick={() => !submitted && setSelected(val)}
               disabled={submitted}
-              className={`flex-1 rounded-xl py-3 text-sm font-medium border transition-all ${
+              className={`flex-1 rounded-xl py-3 text-sm font-medium border transition-colors ${
                 submitted
                   ? val === exercise.answer
                     ? "border-green-500 bg-green-500/15 text-green-400"

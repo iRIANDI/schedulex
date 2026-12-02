@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   User,
@@ -19,6 +19,8 @@ import { localizeAgeBand } from "@/lib/schedule-i18n";
 import { CITY_PRESETS } from "@/lib/sunset-sabbath";
 import { createInitialLearnerProfile } from "@/lib/schedule-defaults";
 import { generateUlid } from "@/lib/ulid";
+import { ActionButton } from "@/components/ui/action-button";
+import { animateSurfaceEntrance } from "@/lib/motion";
 
 const AVATAR_COLORS = [
   "#6d28d9",
@@ -57,10 +59,14 @@ export function ProfileManagerModal({
   const [editing, setEditing] = useState<LearnerProfile>(activeProfile);
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open && !isCreating) {
-      setEditing(activeProfile);
+    if (open) {
+      animateSurfaceEntrance(panelRef.current);
+      if (!isCreating) {
+        queueMicrotask(() => setEditing(activeProfile));
+      }
     }
   }, [open, activeProfile, isCreating]);
 
@@ -118,6 +124,7 @@ export function ProfileManagerModal({
       aria-label={t("profileModalTitle")}
     >
       <div
+        ref={panelRef}
         className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -245,7 +252,7 @@ export function ProfileManagerModal({
                   required
                   value={editing.displayName}
                   onChange={(e) => setEditing({ ...editing, displayName: e.target.value })}
-                  placeholder="Maverick Othniel Veith Tambunan"
+                  placeholder={t("wizardNamePlaceholder")}
                   className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
               </div>
@@ -397,34 +404,31 @@ export function ProfileManagerModal({
 
             <div className="flex items-center justify-between border-t border-border pt-3">
               {!isCreating && profiles.length > 1 ? (
-                <button
-                  type="button"
+                <ActionButton
                   onClick={async () => {
                     await onDeleteProfile(editing.id);
                     onClose();
                   }}
+                  icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
                   className="inline-flex items-center gap-1.5 rounded-[8px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/20"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {t("deleteProfile")}
-                </button>
+                </ActionButton>
               ) : (
                 <span className="font-mono text-[11px] text-muted-foreground">
                   ULID: {editing.id.slice(0, 12)}…
                 </span>
               )}
 
-              <button
+              <ActionButton
                 type="submit"
-                disabled={saving || !editing.displayName.trim()}
-                className="rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                loading={saving}
+                loadingLabel={t("saving")}
+                disabled={!editing.displayName.trim()}
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                {saving
-                  ? t("saving")
-                  : isCreating
-                    ? t("createProfileSubmit")
-                    : t("saveChangesSubmit")}
-              </button>
+                {isCreating ? t("createProfileSubmit") : t("saveChangesSubmit")}
+              </ActionButton>
             </div>
           </form>
         </div>

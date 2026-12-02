@@ -251,6 +251,16 @@
     outline-offset: 2px;
     transition: none;
   }
+  dialog:modal {
+    overscroll-behavior: contain;
+    color: var(--foreground);
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(12, 12, 17, 0.56);
+    backdrop-filter: blur(4px);
+  }
 }
 
 /* ReactFlow Theme-Safe Overrides (Light & Dark Parity) */

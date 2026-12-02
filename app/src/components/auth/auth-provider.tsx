@@ -57,6 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       )
   );
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
+  const [serverIsAdmin, setServerIsAdmin] = useState(false);
 
   const PLAN_LIMITS: Record<string, number> = {
     free: 10,
@@ -68,9 +69,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchPlanInfo = async (userId: string, userEmail: string) => {
     try {
       const supabase = createClient();
-      const isAdminUser = ADMIN_EMAILS.includes(userEmail.toLowerCase());
+      const isEnvAdmin = ADMIN_EMAILS.includes(userEmail.toLowerCase());
 
-      if (isAdminUser) {
+      // Dynamic server-side role verification (checks runtime ADMIN_EMAILS + Supabase profiles.plan === 'admin')
+      let roleIsAdmin = isEnvAdmin;
+      let serverPlan: string | null = null;
+      try {
+        const roleRes = await fetch("/api/auth/role", { cache: "no-store" });
+        if (roleRes.ok) {
+          const roleJson = (await roleRes.json()) as { isAdmin?: boolean; plan?: string };
+          if (roleJson.isAdmin) roleIsAdmin = true;
+          if (roleJson.plan) serverPlan = roleJson.plan;
+        }
+      } catch {
+        // Fallback to direct Supabase query below
+      }
+
+      if (roleIsAdmin) {
+        setServerIsAdmin(true);
         setPlanInfo({ plan: "admin", dailyLimit: Infinity, todayUsed: 0 });
         return;
       }
@@ -79,9 +95,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .from("profiles")
         .select("plan, plan_expires_at")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
-      let plan = profile?.plan || "free";
+      let plan = serverPlan || profile?.plan || "free";
       if (
         plan !== "free" &&
         plan !== "admin" &&
@@ -90,6 +106,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ) {
         plan = "free";
       }
+
+      setServerIsAdmin(plan === "admin");
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -165,6 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         fetchPlanInfo(session.user.id, session.user.email || "");
       } else if (event === "SIGNED_OUT") {
         setPlanInfo(null);
+        setServerIsAdmin(false);
         stopSync();
       }
 
@@ -199,6 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id, user?.email]);
 
   const isAdmin =
+    serverIsAdmin ||
     (!!user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase())) ||
     planInfo?.plan === "admin";
 

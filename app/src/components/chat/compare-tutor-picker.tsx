@@ -38,7 +38,7 @@ export function CompareTutorPicker({
             <button
               key={tutor.key}
               onClick={() => toggle(tutor.key)}
-              className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 selected.has(tutor.key)
                   ? "border-purple-500 bg-purple-500/10"
                   : "border-border/50 hover:border-purple-500/30"

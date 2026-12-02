@@ -123,7 +123,7 @@ export function UploadPanel({
             {loading && (
               <div className="mt-4">
                 <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div className="h-2 rounded-full bg-purple-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+                  <div className="h-2 rounded-full bg-purple-500 transition-[width,opacity,background-color] duration-500" style={{ width: `${progress}%` }} />
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 text-center">{t("parsing")}</p>
               </div>

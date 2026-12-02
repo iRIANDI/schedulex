@@ -778,7 +778,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
               <button
                 key={tutor.key}
                 onClick={() => setProfileTutor(tutor.key)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                   activeTutor === tutor.key
                     ? "border-purple-500/50 bg-purple-500/10"
                     : "border-border/50 hover:border-purple-500/30"

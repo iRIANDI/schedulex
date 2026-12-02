@@ -71,7 +71,7 @@ export function WorkspacePanel({
 
   // Desktop: right-side panel
   return (
-    <div className="flex h-full w-80 shrink-0 flex-col border-l border-border bg-card/30 overflow-hidden transition-all duration-300">
+    <div className="flex h-full w-80 shrink-0 flex-col border-l border-border bg-card/30 overflow-hidden transition-colors duration-300">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
         <div className="flex items-center gap-1">
