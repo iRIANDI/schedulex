@@ -307,3 +307,15 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Tier-2 Google Translate clean chrome suppression (keeps sticky navbar aligned) */
+iframe.skiptranslate,
+.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip {
+  display: none !important;
+}
+body {
+  top: 0px !important;
+}

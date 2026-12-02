@@ -5,6 +5,7 @@ import type {
   ScheduleCategory,
 } from "@/types/schedule";
 import { getBandBounds } from "./age-progression";
+import { registerBilingualTitle } from "./bilingual-translate";
 import { deterministicUlid, generateUlid } from "./ulid";
 
 const STOP_WORDS = new Set([
@@ -430,6 +431,7 @@ export function buildCatalogObjectsFromSkill(
  */
 export function createCustomCatalogObject(input: {
   title: string;
+  i18nTitles?: { id: string; en: string };
   summary: string;
   parentSkillSlug?: string;
   phase?: number;
@@ -453,7 +455,23 @@ export function createCustomCatalogObject(input: {
   const maxAge = input.maxAge ?? 99;
   const extraTags = input.tags ?? [];
   const id = generateUlid();
-  const searchKeywords = ["custom", input.category, ...extraTags].join(" ");
+
+  const bilingualTitles = input.i18nTitles
+    ? {
+        id: input.i18nTitles.id.trim() || input.title.trim(),
+        en: input.i18nTitles.en.trim() || input.title.trim(),
+      }
+    : undefined;
+  if (bilingualTitles) {
+    registerBilingualTitle(bilingualTitles.id, bilingualTitles.en);
+  }
+
+  const bilingualSearchChunk = bilingualTitles
+    ? `${bilingualTitles.id} ${bilingualTitles.en}`
+    : "";
+  const searchKeywords = ["custom", input.category, bilingualSearchChunk, ...extraTags]
+    .filter(Boolean)
+    .join(" ");
 
   return {
     id,
@@ -463,6 +481,7 @@ export function createCustomCatalogObject(input: {
     phase: input.phase ?? 6,
     objectKind: "custom",
     title: input.title.trim(),
+    i18nTitles: bilingualTitles,
     summary: input.summary.trim() || input.title.trim(),
     category: input.category,
     minAge,
@@ -472,7 +491,7 @@ export function createCustomCatalogObject(input: {
     sabbathAllowed: input.sabbathAllowed ?? false,
     tags: ["custom", input.category, ...extraTags],
     searchKeywords,
-    tokens: tokenizeSearchText(`${input.title} ${input.summary} ${searchKeywords}`),
+    tokens: tokenizeSearchText(`${input.title} ${bilingualSearchChunk} ${input.summary} ${searchKeywords}`),
     ageGuidance: input.ageGuidance,
     isCustom: true,
     version: 1,

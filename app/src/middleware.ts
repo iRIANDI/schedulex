@@ -6,10 +6,8 @@ import { updateSession } from "./lib/supabase/middleware";
 const intlMiddleware = createIntlMiddleware(routing);
 
 function getCountry(request: NextRequest): string {
-  // Cloudflare header (when proxied)
   const cf = request.headers.get("cf-ipcountry");
   if (cf) return cf.toUpperCase();
-  // Vercel header
   const vercel = request.headers.get("x-vercel-ip-country");
   if (vercel) return vercel.toUpperCase();
   return "";
@@ -20,29 +18,28 @@ export async function middleware(request: NextRequest) {
   const country = getCountry(request);
   const isCN = country === "CN";
 
-  // If no locale prefix and detected as China, default to /zh
-  const hasLocalePrefix = /^\/(en|zh|ja|id)(\/|$)/.test(pathname);
-  if (!hasLocalePrefix && isCN) {
+  // Legacy /zh or /ja bookmarks -> gracefully redirect to Tier-1 /en + activate Tier-2 Google Translate cookie
+  const tier2Match = /^\/(zh|ja)(\/.*|$)/.exec(pathname);
+  if (tier2Match) {
+    const gtCode = tier2Match[1] === "zh" ? "zh-CN" : "ja";
+    const rest = tier2Match[2] || "";
     const url = request.nextUrl.clone();
-    url.pathname = `/zh${pathname}`;
+    url.pathname = `/en${rest}`;
     const response = NextResponse.redirect(url);
-    response.cookies.set("geo-cn", "1", { path: "/", maxAge: 86400 });
+    response.cookies.set("googtrans", `/en/${gtCode}`, { path: "/", maxAge: 60 * 60 * 24 * 30 });
     return response;
   }
 
-  // Run next-intl middleware first (locale routing)
+  // Run next-intl middleware (Tier-1 native: id & en)
   const response = intlMiddleware(request);
   const res = response as NextResponse;
 
-  // Set geo cookie for client-side tip banner
   if (isCN) {
     res.cookies.set("geo-cn", "1", { path: "/", maxAge: 86400 });
   }
 
-  // Then refresh Supabase auth session cookies
-  const finalResponse = await updateSession(request, res);
-
-  return finalResponse;
+  // Refresh Supabase auth session cookies
+  return updateSession(request, res);
 }
 
 export const config = {

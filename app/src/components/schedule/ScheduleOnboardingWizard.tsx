@@ -14,6 +14,7 @@ import {
   X,
   Network,
   Plus,
+  Languages,
 } from "lucide-react";
 import type {
   LearnerProfile,
@@ -26,7 +27,8 @@ import {
   getAgeBandForAge,
   resolveCatalogObjectForAge,
 } from "@/lib/age-progression";
-import { localizeAgeBand } from "@/lib/schedule-i18n";
+import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import { autoTranslateTier1 } from "@/lib/bilingual-translate";
 import { CITY_PRESETS, hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { createCustomCatalogObject } from "@/lib/catalog-builder";
 import { createDefaultSchoolWindows, createInitialLearnerProfile } from "@/lib/schedule-defaults";
@@ -113,9 +115,11 @@ export function ScheduleOnboardingWizard({
   const [selectedItems, setSelectedItems] = useState<SelectedWizardSkill[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // Inline Quick-Add Custom Activity / Course (e.g. "Les Berenang", "Les Piano", "Les Mandarin")
+  // Inline Quick-Add Custom Activity / Course (Tier-1 Bilingual ID <-> EN with Auto-Translate)
   const [showCustomForm, setShowCustomForm] = useState(false);
-  const [customTitle, setCustomTitle] = useState("");
+  const [customTitleId, setCustomTitleId] = useState("");
+  const [customTitleEn, setCustomTitleEn] = useState("");
+  const [translatingCustom, setTranslatingCustom] = useState(false);
   const [customCategory, setCustomCategory] = useState<ScheduleCategory>("sports");
   const [customDuration, setCustomDuration] = useState(60);
   const [customDays, setCustomDays] = useState<number[]>([]);
@@ -156,17 +160,50 @@ export function ScheduleOnboardingWizard({
     }
   };
 
+  const handleAutoTranslateInline = async (direction?: "id2en" | "en2id") => {
+    const idVal = customTitleId.trim();
+    const enVal = customTitleEn.trim();
+    const dir = direction ?? (idVal && !enVal ? "id2en" : enVal && !idVal ? "en2id" : locale === "id" ? "id2en" : "en2id");
+    const source = dir === "id2en" ? idVal : enVal;
+    if (!source || translatingCustom) return;
+    setTranslatingCustom(true);
+    try {
+      const res = await autoTranslateTier1(
+        source,
+        dir === "id2en" ? "id" : "en",
+        dir === "id2en" ? "en" : "id"
+      );
+      if (dir === "id2en") setCustomTitleEn(res.translated);
+      else setCustomTitleId(res.translated);
+    } finally {
+      setTranslatingCustom(false);
+    }
+  };
+
   const handleAddInlineCustomCourse = async () => {
-    const titleClean = customTitle.trim();
-    if (titleClean.length < 2) return;
+    let finalId = customTitleId.trim();
+    let finalEn = customTitleEn.trim();
+    if (!finalId && !finalEn) return;
+
+    // Guarantee BOTH Tier-1 languages (ID & EN) are populated automatically before saving!
+    if (finalId && !finalEn) {
+      const res = await autoTranslateTier1(finalId, "id", "en");
+      finalEn = res.translated;
+    } else if (finalEn && !finalId) {
+      const res = await autoTranslateTier1(finalEn, "en", "id");
+      finalId = res.translated;
+    }
+
+    const displayTitle = locale === "id" ? finalId : finalEn;
     const customObj = createCustomCatalogObject({
-      title: titleClean,
-      summary: titleClean,
+      title: displayTitle,
+      i18nTitles: { id: finalId, en: finalEn },
+      summary: `${finalId} · ${finalEn}`,
       category: customCategory,
       defaultDurationMin: customDuration,
       minAge: 4,
       maxAge: 99,
-      tags: [titleClean, customCategory, "custom"],
+      tags: [finalId, finalEn, customCategory, "custom"],
     });
     await saveCustomCatalogOfflineFirst(customObj, userId);
 
@@ -177,7 +214,8 @@ export function ScheduleOnboardingWizard({
       durationMin: customDuration,
     };
     setSelectedItems((prev) => [...prev, entry]);
-    setCustomTitle("");
+    setCustomTitleId("");
+    setCustomTitleEn("");
     setCustomDays([]);
     setCustomStartTime("");
   };
@@ -481,28 +519,67 @@ export function ScheduleOnboardingWizard({
               </div>
             </div>
 
-            {/* Inline Quick-Add Custom Les / Course Panel ("Les Berenang", "Les Piano", etc.) */}
+            {/* Inline Quick-Add Custom Les / Course Panel (Tier-1 Bilingual ID <-> EN + Auto-Translate) */}
             {showCustomForm && (
               <div className="space-y-3 rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/35 p-3.5">
-                <p className="text-xs font-semibold text-foreground">{t("customCourseFormTitle")}</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                  <input
-                    type="text"
-                    value={customTitle}
-                    onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder={t("customCourseNamePlaceholder")}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void handleAddInlineCustomCourse();
-                      }
-                    }}
-                    className="rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground sm:col-span-2"
-                  />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-foreground">
+                    {t("customCourseFormTitle")}
+                  </p>
+                  <ActionButton
+                    loading={translatingCustom}
+                    loadingLabel={t("autoTranslatingLabel")}
+                    disabled={!customTitleId.trim() && !customTitleEn.trim()}
+                    onClick={() => handleAutoTranslateInline()}
+                    icon={<Languages className="h-3.5 w-3.5" aria-hidden="true" />}
+                    className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--phase-1-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                  >
+                    {t("autoTranslatePairBtn")}
+                  </ActionButton>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
+                      {t("customTitleIdLabel")}
+                    </label>
+                    <input
+                      type="text"
+                      value={customTitleId}
+                      onChange={(e) => setCustomTitleId(e.target.value)}
+                      onBlur={() => {
+                        if (customTitleId.trim() && !customTitleEn.trim()) {
+                          void handleAutoTranslateInline("id2en");
+                        }
+                      }}
+                      placeholder={t("customTitleIdPlaceholder")}
+                      className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
+                      {t("customTitleEnLabel")}
+                    </label>
+                    <input
+                      type="text"
+                      value={customTitleEn}
+                      onChange={(e) => setCustomTitleEn(e.target.value)}
+                      onBlur={() => {
+                        if (customTitleEn.trim() && !customTitleId.trim()) {
+                          void handleAutoTranslateInline("en2id");
+                        }
+                      }}
+                      placeholder={t("customTitleEnPlaceholder")}
+                      className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <select
                     value={customCategory}
                     onChange={(e) => setCustomCategory(e.target.value as ScheduleCategory)}
-                    className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                    className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground sm:col-span-2"
                   >
                     {CUSTOM_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -521,6 +598,13 @@ export function ScheduleOnboardingWizard({
                       </option>
                     ))}
                   </select>
+                  <input
+                    type="time"
+                    value={customStartTime}
+                    onChange={(e) => setCustomStartTime(e.target.value)}
+                    aria-label={t("editStartLabel")}
+                    className="rounded-[8px] border border-border bg-background px-2 py-1.5 font-mono text-xs text-foreground"
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -549,18 +633,11 @@ export function ScheduleOnboardingWizard({
                         </button>
                       );
                     })}
-                    <input
-                      type="time"
-                      value={customStartTime}
-                      onChange={(e) => setCustomStartTime(e.target.value)}
-                      aria-label={t("editStartLabel")}
-                      className="ml-1 rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
-                    />
                   </div>
 
                   <ActionButton
                     onClick={() => handleAddInlineCustomCourse()}
-                    disabled={customTitle.trim().length < 2}
+                    disabled={!customTitleId.trim() && !customTitleEn.trim()}
                     icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                     className="inline-flex items-center gap-1 rounded-[7px] bg-[var(--phase-2-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
                   >
@@ -621,7 +698,12 @@ export function ScheduleOnboardingWizard({
                         <span className="font-mono text-[10px] font-bold">
                           {sk.objectKind === "custom" ? "CUSTOM" : `P${phaseIdx}`}
                         </span>
-                        <span className="max-w-[200px] truncate text-foreground">{sk.title}</span>
+                        <span
+                          className="max-w-[200px] truncate text-foreground"
+                          title={sk.i18nTitles ? `${sk.i18nTitles.id} · ${sk.i18nTitles.en}` : sk.title}
+                        >
+                          {localizeScheduleBlockTitle(sk.title, locale, sk.i18nTitles)}
+                        </span>
                         <span className="font-mono text-[10px] text-muted-foreground">{dur}m</span>
                         {pinLabel && (
                           <span className="rounded bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-foreground">

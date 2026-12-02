@@ -658,7 +658,13 @@
     "calendarCardTitle": "カレンダー .ICS & スキルカタログ",
     "calendarCardDesc": "Google/Appleカレンダー用 .ics 出力、または年齢別スキルツリーカタログを出力します。",
     "backupCardTitle": "完全 ULID スナップショットバックアップ",
-    "backupCardDesc": "プロフィール・カスタム習い事・予定ブロックをJSON形式で保存または復元します。"
+    "backupCardDesc": "プロフィール・カスタム習い事・予定ブロックをJSON形式で保存または復元します。",
+    "customTitleIdLabel": "インドネシア語名 (Tier 1 · ID)",
+    "customTitleEnLabel": "英語名 (Tier 1 · EN)",
+    "customTitleIdPlaceholder": "例：Les Berenang",
+    "customTitleEnPlaceholder": "例：Swimming Lesson",
+    "autoTranslatePairBtn": "自動翻訳 ID ↔ EN",
+    "autoTranslatingLabel": "翻訳中..."
   },
   "admin": {
     "title": "バックエンド管理コンソール",

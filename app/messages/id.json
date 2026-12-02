@@ -658,7 +658,13 @@
     "calendarCardTitle": "Kalender .ICS & Katalog Skill",
     "calendarCardDesc": "Impor jadwal berulang ke Google Calendar / Apple Calendar, atau unduh katalog Skill Tree sesuai usia.",
     "backupCardTitle": "Backup & Restore Penuh (JSON ULID)",
-    "backupCardDesc": "Simpan atau pulihkan seluruh profil, les kustom, dan blok jadwal sebagai file JSON portabel."
+    "backupCardDesc": "Simpan atau pulihkan seluruh profil, les kustom, dan blok jadwal sebagai file JSON portabel.",
+    "customTitleIdLabel": "Nama Bahasa Indonesia (Tier 1 · ID)",
+    "customTitleEnLabel": "Nama Bahasa Inggris (Tier 1 · EN)",
+    "customTitleIdPlaceholder": "mis. Les Berenang, Les Piano...",
+    "customTitleEnPlaceholder": "mis. Swimming Lesson, Piano Lesson...",
+    "autoTranslatePairBtn": "Auto-Translate ID ↔ EN",
+    "autoTranslatingLabel": "Menerjemahkan..."
   },
   "admin": {
     "title": "Konsol Backend Admin",

@@ -182,7 +182,7 @@ export function exportScheduleToDesignerPDF(params: {
       const cardsHtml = dayItems
         .map((b) => {
           const vis = CATEGORY_VISUALS[b.category] ?? CATEGORY_VISUALS.learning_meta;
-          const title = localizeScheduleBlockTitle(b.objectTitle, locale);
+          const title = localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles);
           const bp = buildActivityBlueprint(b, activeAge, profile.longTermGoal, locale);
           const syl = syllabusMap[b.id];
           const totalMods = bp.modules.length + (syl?.customModules?.length ?? 0);
@@ -478,7 +478,7 @@ export async function copyScheduleForGoogleSheets(params: {
   const htmlRows = sorted
     .map((b) => {
       const vis = CATEGORY_VISUALS[b.category] ?? CATEGORY_VISUALS.learning_meta;
-      const title = localizeScheduleBlockTitle(b.objectTitle, locale);
+      const title = localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles);
       const bp = buildActivityBlueprint(b, activeAge, profile.longTermGoal, locale);
       const syl = syllabusMap[b.id];
       const totalMods = bp.modules.length + (syl?.customModules?.length ?? 0);

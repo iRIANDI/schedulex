@@ -226,6 +226,7 @@ export function generateDynamicScheduleTemplate(
             ? skill.parentSkillSlug
             : skill.slug,
         objectTitle: skill.title,
+        i18nTitles: skill.i18nTitles,
         category: skill.category,
         recurrenceType: "weekly",
         dayOfWeek,

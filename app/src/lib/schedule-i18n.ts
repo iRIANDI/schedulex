@@ -1,4 +1,5 @@
 import type { AgeBandKey } from "@/types/schedule";
+import { lookupBilingualTitle } from "./bilingual-translate";
 
 export type SupportedLocale = "en" | "id" | "zh" | "ja";
 
@@ -365,13 +366,20 @@ function mapGradeSnippet(raw: string, loc: SupportedLocale): string {
 }
 
 /**
- * Localizes any built-in schedule block title (including existing records stored in IndexedDB)
- * into EN / ID / ZH / JA while preserving custom user-created titles untouched.
+ * Localizes built-in & custom Tier-1 bilingual schedule block titles cleanly across /id and /en.
  */
-export function localizeScheduleBlockTitle(rawTitle: string, locale?: string): string {
+export function localizeScheduleBlockTitle(
+  rawTitle: string,
+  locale?: string,
+  i18nTitles?: { id?: string; en?: string }
+): string {
   const loc = normLocale(locale);
   const title = rawTitle.trim();
   if (!title) return title;
+
+  // 0. Explicit Tier-1 bilingual title pair or registered custom course (e.g. "Les Berenang" <-> "Swimming Lesson")
+  const bilingualHit = lookupBilingualTitle(title, loc, i18nTitles);
+  if (bilingualHit) return bilingualHit;
 
   // 1. Exact built-in match
   const exact = EXACT_EVENT_TITLES[title];

@@ -42,6 +42,8 @@ export interface ScheduleCatalogObject {
   phase: number;
   objectKind: CatalogObjectKind;
   title: string;
+  /** Tier-1 native bilingual titles (Indonesian & English) for custom lessons & catalog entries */
+  i18nTitles?: { id: string; en: string };
   summary: string;
   category: ScheduleCategory;
   minAge: number;
@@ -118,6 +120,8 @@ export interface ScheduleBlock {
   catalogObjectId?: string | null;
   skillSlug?: string | null;
   objectTitle: string;
+  /** Tier-1 native bilingual titles (Indonesian & English) for seamless /id <-> /en switching */
+  i18nTitles?: { id: string; en: string };
   category: ScheduleCategory;
   recurrenceType: RecurrenceType;
   dayOfWeek: number; // 0 = Monday .. 6 = Sunday

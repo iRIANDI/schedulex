@@ -194,7 +194,7 @@ export function ActivityMentorDrawer({
 
   useEffect(() => {
     if (block) {
-      setFormTitle(localizeScheduleBlockTitle(block.objectTitle, locale));
+      setFormTitle(localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles));
       setFormSkillSlug(block.skillSlug ?? null);
       setFormCatalogId(block.catalogObjectId ?? null);
       setFormCategory(block.category);
@@ -558,7 +558,7 @@ export function ActivityMentorDrawer({
                 )}
               </div>
               <h2 className="mt-1 truncate text-base font-semibold text-foreground">
-                {block ? localizeScheduleBlockTitle(block.objectTitle, locale) : t("aiHeaderTitle")}
+                {block ? localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles) : t("aiHeaderTitle")}
               </h2>
             </div>
             <button

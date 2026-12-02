@@ -2146,7 +2146,7 @@ export function ScheduleWorkspace() {
                   const CatIcon = meta.icon;
                   const conflict = conflictsMap.get(b.id);
                   const doneToday = b.completedDates?.includes(todayIso);
-                  const displayTitle = localizeScheduleBlockTitle(b.objectTitle, locale);
+                  const displayTitle = localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles);
                   const bp = buildActivityBlueprint(b, activeAge, profile.longTermGoal, locale);
                   const syl = syllabusMap[b.id];
                   const totalMods = bp.modules.length + (syl?.customModules?.length ?? 0);

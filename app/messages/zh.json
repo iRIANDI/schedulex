@@ -658,7 +658,13 @@
     "calendarCardTitle": "日历 .ICS 与技能目录",
     "calendarCardDesc": "导出重复日程 (.ics) 至 Google/Apple 日历，或导出适配年龄的技能树目录。",
     "backupCardTitle": "完整 ULID JSON 备份",
-    "backupCardDesc": "下载或恢复完整档案、自定义课程与全部日程块。"
+    "backupCardDesc": "下载或恢复完整档案、自定义课程与全部日程块。",
+    "customTitleIdLabel": "印尼语名称 (Tier 1 · ID)",
+    "customTitleEnLabel": "英语名称 (Tier 1 · EN)",
+    "customTitleIdPlaceholder": "例如：Les Berenang",
+    "customTitleEnPlaceholder": "例如：Swimming Lesson",
+    "autoTranslatePairBtn": "自动互译 ID ↔ EN",
+    "autoTranslatingLabel": "翻译中..."
   },
   "admin": {
     "title": "后台管理控制台",

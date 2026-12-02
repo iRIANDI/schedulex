@@ -11,6 +11,7 @@ import {
   Sparkles,
   Trash2,
   Plus,
+  Languages,
 } from "lucide-react";
 import type {
   CatalogObjectKind,
@@ -19,7 +20,9 @@ import type {
   SelectedWizardSkill,
 } from "@/types/schedule";
 import { resolveCatalogObjectForAge } from "@/lib/age-progression";
+import { autoTranslateTier1 } from "@/lib/bilingual-translate";
 import { createCustomCatalogObject } from "@/lib/catalog-builder";
+import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { saveCustomCatalogOfflineFirst, searchCatalogHybrid } from "@/lib/schedule-sync";
 import { hhmmToMinutes } from "@/lib/sunset-sabbath";
 import { PHASES } from "@/lib/constants";
@@ -76,9 +79,11 @@ export function SkillTreePickerModal({
   const [totalEstimate, setTotalEstimate] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  // Quick-add custom course / activity (e.g. "Les Berenang", "Les Piano Privat")
+  // Quick-add custom course / activity (Tier-1 Bilingual ID <-> EN with Auto-Translate)
   const [showCustomCreator, setShowCustomCreator] = useState(false);
-  const [customTitle, setCustomTitle] = useState("");
+  const [customTitleId, setCustomTitleId] = useState("");
+  const [customTitleEn, setCustomTitleEn] = useState("");
+  const [translatingModal, setTranslatingModal] = useState(false);
   const [customCategory, setCustomCategory] = useState<ScheduleCategory>("sports");
   const [customDuration, setCustomDuration] = useState(60);
   const [customDays, setCustomDays] = useState<number[]>([]);
@@ -157,20 +162,57 @@ export function SkillTreePickerModal({
     }
   };
 
+  const handleAutoTranslateModal = async (direction?: "id2en" | "en2id") => {
+    const idVal = customTitleId.trim();
+    const enVal = customTitleEn.trim();
+    const dir =
+      direction ??
+      (idVal && !enVal ? "id2en" : enVal && !idVal ? "en2id" : locale === "id" ? "id2en" : "en2id");
+    const source = dir === "id2en" ? idVal : enVal;
+    if (!source || translatingModal) return;
+    setTranslatingModal(true);
+    try {
+      const res = await autoTranslateTier1(
+        source,
+        dir === "id2en" ? "id" : "en",
+        dir === "id2en" ? "en" : "id"
+      );
+      if (dir === "id2en") setCustomTitleEn(res.translated);
+      else setCustomTitleId(res.translated);
+    } finally {
+      setTranslatingModal(false);
+    }
+  };
+
   const handleCreateCustomCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    const titleClean = (customTitle || query).trim();
-    if (titleClean.length < 2 || creatingCustom) return;
+    let finalId = customTitleId.trim();
+    let finalEn = customTitleEn.trim();
+    if (!finalId && !finalEn && query.trim()) {
+      if (locale === "id") finalId = query.trim();
+      else finalEn = query.trim();
+    }
+    if ((!finalId && !finalEn) || creatingCustom) return;
     setCreatingCustom(true);
     try {
+      if (finalId && !finalEn) {
+        const res = await autoTranslateTier1(finalId, "id", "en");
+        finalEn = res.translated;
+      } else if (finalEn && !finalId) {
+        const res = await autoTranslateTier1(finalEn, "en", "id");
+        finalId = res.translated;
+      }
+
+      const displayTitle = locale === "id" ? finalId : finalEn;
       const customObj = createCustomCatalogObject({
-        title: titleClean,
-        summary: titleClean,
+        title: displayTitle,
+        i18nTitles: { id: finalId, en: finalEn },
+        summary: `${finalId} · ${finalEn}`,
         category: customCategory,
         defaultDurationMin: customDuration,
         minAge: 4,
         maxAge: 99,
-        tags: [titleClean, customCategory, "custom"],
+        tags: [finalId, finalEn, customCategory, "custom"],
       });
       await saveCustomCatalogOfflineFirst(customObj, userId);
 
@@ -181,7 +223,8 @@ export function SkillTreePickerModal({
         durationMin: customDuration,
       };
       onChangeSelected([...selectedItems, newEntry]);
-      setCustomTitle("");
+      setCustomTitleId("");
+      setCustomTitleEn("");
       setCustomDays([]);
       setCustomStartTime("");
       setShowCustomCreator(false);
@@ -246,8 +289,9 @@ export function SkillTreePickerModal({
             <ActionButton
               lockMs={100}
               onClick={() => {
-                if (!showCustomCreator && query.trim() && !customTitle) {
-                  setCustomTitle(query.trim());
+                if (!showCustomCreator && query.trim() && !customTitleId && !customTitleEn) {
+                  if (locale === "id") setCustomTitleId(query.trim());
+                  else setCustomTitleEn(query.trim());
                 }
                 setShowCustomCreator((v) => !v);
               }}
@@ -267,36 +311,77 @@ export function SkillTreePickerModal({
           </div>
         </div>
 
-        {/* Inline Custom Course Creator (e.g. "Les Berenang", "Les Piano Privat") */}
+        {/* Inline Custom Course Creator (Tier-1 Bilingual ID <-> EN + Auto-Translate) */}
         {showCustomCreator && (
           <form
             onSubmit={handleCreateCustomCourse}
             className="space-y-3 border-b border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/35 px-5 py-3.5"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-foreground">{t("customCourseFormTitle")}</p>
-              <button
-                type="button"
-                onClick={() => setShowCustomCreator(false)}
-                className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground"
-              >
-                {t("closeBtn")}
-              </button>
+              <div className="flex items-center gap-2">
+                <ActionButton
+                  loading={translatingModal}
+                  loadingLabel={t("autoTranslatingLabel")}
+                  disabled={!customTitleId.trim() && !customTitleEn.trim()}
+                  onClick={() => handleAutoTranslateModal()}
+                  icon={<Languages className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--phase-1-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {t("autoTranslatePairBtn")}
+                </ActionButton>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomCreator(false)}
+                  className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  {t("closeBtn")}
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-              <input
-                type="text"
-                required
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder={t("customCourseNamePlaceholder")}
-                className="rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground sm:col-span-2"
-              />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
+                  {t("customTitleIdLabel")}
+                </label>
+                <input
+                  type="text"
+                  value={customTitleId}
+                  onChange={(e) => setCustomTitleId(e.target.value)}
+                  onBlur={() => {
+                    if (customTitleId.trim() && !customTitleEn.trim()) {
+                      void handleAutoTranslateModal("id2en");
+                    }
+                  }}
+                  placeholder={t("customTitleIdPlaceholder")}
+                  className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
+                  {t("customTitleEnLabel")}
+                </label>
+                <input
+                  type="text"
+                  value={customTitleEn}
+                  onChange={(e) => setCustomTitleEn(e.target.value)}
+                  onBlur={() => {
+                    if (customTitleEn.trim() && !customTitleId.trim()) {
+                      void handleAutoTranslateModal("en2id");
+                    }
+                  }}
+                  placeholder={t("customTitleEnPlaceholder")}
+                  className="w-full rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <select
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value as ScheduleCategory)}
-                className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground sm:col-span-2"
               >
                 {CUSTOM_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -315,6 +400,13 @@ export function SkillTreePickerModal({
                   </option>
                 ))}
               </select>
+              <input
+                type="time"
+                value={customStartTime}
+                onChange={(e) => setCustomStartTime(e.target.value)}
+                aria-label={t("editStartLabel")}
+                className="rounded-[8px] border border-border bg-background px-2 py-1.5 font-mono text-xs text-foreground"
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -343,19 +435,12 @@ export function SkillTreePickerModal({
                     </button>
                   );
                 })}
-                <input
-                  type="time"
-                  value={customStartTime}
-                  onChange={(e) => setCustomStartTime(e.target.value)}
-                  aria-label={t("editStartLabel")}
-                  className="ml-1 rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
-                />
               </div>
 
               <ActionButton
                 type="submit"
                 loading={creatingCustom}
-                disabled={!(customTitle || query).trim()}
+                disabled={!customTitleId.trim() && !customTitleEn.trim() && !query.trim()}
                 icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                 className="inline-flex items-center gap-1 rounded-[7px] bg-[var(--phase-2-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
               >
@@ -475,9 +560,19 @@ export function SkillTreePickerModal({
               {query.trim().length >= 2 && (
                 <ActionButton
                   lockMs={120}
-                  onClick={() => {
-                    setCustomTitle(query.trim());
-                    setShowCustomCreator(true);
+                  onClick={async () => {
+                    const q = query.trim();
+                    if (locale === "id") {
+                      setCustomTitleId(q);
+                      setShowCustomCreator(true);
+                      const tr = await autoTranslateTier1(q, "id", "en");
+                      setCustomTitleEn(tr.translated);
+                    } else {
+                      setCustomTitleEn(q);
+                      setShowCustomCreator(true);
+                      const tr = await autoTranslateTier1(q, "en", "id");
+                      setCustomTitleId(tr.translated);
+                    }
                   }}
                   icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                   className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--phase-2-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
@@ -535,7 +630,7 @@ export function SkillTreePickerModal({
                         </span>
                       </div>
                       <p className="mt-1 line-clamp-1 text-xs font-semibold text-foreground">
-                        {item.title}
+                        {localizeScheduleBlockTitle(item.title, locale, item.i18nTitles)}
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                         {resolved.adaptedGuidance || item.summary}
