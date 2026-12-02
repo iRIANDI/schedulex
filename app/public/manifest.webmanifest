@@ -1,0 +1,28 @@
+{
+  "name": "Human Skill Tree — Dynamic Learning & Schedule OS",
+  "short_name": "Skill Tree",
+  "description": "Offline-first AI learning companion & dynamic age-adaptive weekly skill scheduler with Google Sheets & Cloud sync.",
+  "start_url": "/id/schedule",
+  "display": "standalone",
+  "background_color": "#0b0b10",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/globe.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Jadwal Mingguan Dinamis",
+      "short_name": "Jadwal",
+      "url": "/id/schedule"
+    },
+    {
+      "name": "Pohon Skill (37 Skills)",
+      "short_name": "Skill Tree",
+      "url": "/id/tree"
+    }
+  ]
+}

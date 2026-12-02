@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+app/node_modules/
+
+# Next.js build outputs
+app/.next/
+app/out/
+build/
+coverage/
+
+# Environment & secrets (NEVER commit!)
+.env
+.env.*
+app/.env
+app/.env.*
+!.env.example
+!.env.local.example
+!app/.env.example
+!app/.env.local.example
+*.pem
+
+# Local agent / IDE tooling & raw video frames
+.agents/
+app/docs/demos/_frames/
+.vercel/
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

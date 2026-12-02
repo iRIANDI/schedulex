@@ -1,0 +1,15 @@
+{
+  "name": "human-skill-tree-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root workspace proxy scripts delegating to ./app (Next.js 16 + Supabase + Offline PWA)",
+  "scripts": {
+    "dev": "npm --prefix app run dev",
+    "build": "npm --prefix app run build",
+    "start": "npm --prefix app run start",
+    "lint": "npm --prefix app run lint",
+    "parse-skills": "npm --prefix app run parse-skills",
+    "db:migrate-seed": "npm --prefix app run db:migrate-seed",
+    "install:app": "npm --prefix app install"
+  }
+}

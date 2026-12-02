@@ -1,0 +1,1122 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import {
+  X,
+  ListChecks,
+  PlayCircle,
+  Flame,
+  Bot,
+  Pencil,
+  CheckSquare,
+  Square,
+  Plus,
+  ExternalLink,
+  Timer,
+  Pause,
+  RotateCcw,
+  Send,
+  Database,
+  Sparkles,
+  Bell,
+  ArrowRight,
+  Trash2,
+  Clock,
+} from "lucide-react";
+import type {
+  ActivitySyllabusProgress,
+  AiAssistantTelemetry,
+  AiClientMutation,
+  LearnerProfile,
+  ResolvedCatalogObject,
+  ScheduleBlock,
+  ScheduleCatalogObject,
+  ScheduleCategory,
+  SyllabusModuleItem,
+} from "@/types/schedule";
+import { buildActivityBlueprint } from "@/lib/activity-syllabus";
+import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import { hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
+import { generateUlid } from "@/lib/ulid";
+import { ScheduleObjectSearch } from "./ScheduleObjectSearch";
+
+const QUICK_DURATIONS = [15, 30, 45, 60, 90, 120];
+const CATEGORIES: ScheduleCategory[] = [
+  "math",
+  "music",
+  "sports",
+  "ai_tech",
+  "finance_biz",
+  "communication",
+  "learning_meta",
+  "wellness",
+  "school",
+  "sabbath",
+  "play",
+  "rest",
+];
+
+interface ChatMsg {
+  role: "user" | "assistant";
+  content: string;
+  telemetry?: AiAssistantTelemetry;
+}
+
+interface ActivityMentorDrawerProps {
+  open: boolean;
+  initialTab: "syllabus" | "references" | "mindset" | "ai" | "edit";
+  initialDay?: number;
+  block: ScheduleBlock | null;
+  profile: LearnerProfile;
+  activeAge: number;
+  modePreset: string;
+  blocks: ScheduleBlock[];
+  syllabusMap: Record<string, ActivitySyllabusProgress>;
+  userId?: string | null;
+  onClose: () => void;
+  onSaveBlock: (block: ScheduleBlock) => Promise<void>;
+  onDeleteBlock: (block: ScheduleBlock) => Promise<void>;
+  onSaveSyllabus: (progress: ActivitySyllabusProgress) => Promise<void>;
+  onApplyAiMutations: (mutations: AiClientMutation[]) => Promise<void>;
+  onCustomCatalogCreated: (item: ScheduleCatalogObject) => void;
+}
+
+export function ActivityMentorDrawer({
+  open,
+  initialTab,
+  initialDay = 0,
+  block,
+  profile,
+  activeAge,
+  modePreset,
+  blocks,
+  syllabusMap,
+  userId,
+  onClose,
+  onSaveBlock,
+  onDeleteBlock,
+  onSaveSyllabus,
+  onApplyAiMutations,
+  onCustomCatalogCreated,
+}: ActivityMentorDrawerProps) {
+  const t = useTranslations("schedule");
+  const locale = useLocale();
+  const days = useMemo(
+    () => [t("day0"), t("day1"), t("day2"), t("day3"), t("day4"), t("day5"), t("day6")],
+    [t]
+  );
+
+  const [tab, setTab] = useState<"syllabus" | "references" | "mindset" | "ai" | "edit">(
+    initialTab
+  );
+
+  const [newModTitle, setNewModTitle] = useState("");
+  const [newModMin, setNewModMin] = useState(20);
+  const [timerSec, setTimerSec] = useState(25 * 60);
+  const [timerRunning, setTimerRunning] = useState(false);
+
+  const [formTitle, setFormTitle] = useState("");
+  const [formSkillSlug, setFormSkillSlug] = useState<string | null>(null);
+  const [formCatalogId, setFormCatalogId] = useState<string | null>(null);
+  const [formCategory, setFormCategory] = useState<ScheduleCategory>("learning_meta");
+  const [formDay, setFormDay] = useState(0);
+  const [formStart, setFormStart] = useState("15:30");
+  const [formEnd, setFormEnd] = useState("16:00");
+  const [formNotes, setFormNotes] = useState("");
+  const [formLocked, setFormLocked] = useState(false);
+  const [formSabbathPolicy, setFormSabbathPolicy] =
+    useState<ScheduleBlock["sabbathPolicy"]>("protect");
+
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+
+  const hasBlock = Boolean(block);
+  useEffect(() => {
+    setTab(hasBlock ? initialTab : initialTab === "edit" ? "edit" : "ai");
+  }, [initialTab, hasBlock, open]);
+
+  useEffect(() => {
+    if (block) {
+      setFormTitle(localizeScheduleBlockTitle(block.objectTitle, locale));
+      setFormSkillSlug(block.skillSlug ?? null);
+      setFormCatalogId(block.catalogObjectId ?? null);
+      setFormCategory(block.category);
+      setFormDay(block.dayOfWeek);
+      setFormStart(minutesToHHMM(block.startMin));
+      setFormEnd(minutesToHHMM(block.endMin));
+      setFormNotes(block.notes);
+      setFormLocked(block.isLocked);
+      setFormSabbathPolicy(block.sabbathPolicy);
+      setTimerSec(Math.max(5, block.endMin - block.startMin) * 60);
+      setTimerRunning(false);
+    } else {
+      setFormTitle("");
+      setFormSkillSlug(null);
+      setFormCatalogId(null);
+      setFormCategory("learning_meta");
+      setFormDay(Math.max(0, Math.min(6, initialDay)));
+      setFormStart("15:30");
+      setFormEnd("16:00");
+      setFormNotes("");
+      setFormLocked(false);
+      setFormSabbathPolicy("protect");
+    }
+  }, [block, initialDay, open, locale]);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = setInterval(() => {
+      setTimerSec((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [timerRunning]);
+
+  const blueprint = useMemo(
+    () => (block ? buildActivityBlueprint(block, activeAge, profile.longTermGoal, locale) : null),
+    [block, activeAge, profile.longTermGoal, locale]
+  );
+
+  const currentProgress: ActivitySyllabusProgress | null = useMemo(() => {
+    if (!block) return null;
+    return (
+      syllabusMap[block.id] ?? {
+        id: generateUlid(),
+        profileId: profile.id,
+        blockId: block.id,
+        skillSlug: block.skillSlug ?? null,
+        checkedModuleIds: [],
+        customModules: [],
+        targetMasteryWeeks: blueprint?.targetMasteryWeeks ?? 8,
+        reminderEnabled: true,
+        reminderMinutesBefore: 15,
+        notes: "",
+        version: 1,
+        updatedAt: new Date().toISOString(),
+      }
+    );
+  }, [block, syllabusMap, profile.id, blueprint?.targetMasteryWeeks]);
+
+  const allModules: SyllabusModuleItem[] = useMemo(() => {
+    if (!blueprint) return [];
+    return [...blueprint.modules, ...(currentProgress?.customModules ?? [])];
+  }, [blueprint, currentProgress]);
+
+  const checkedSet = useMemo(
+    () => new Set(currentProgress?.checkedModuleIds ?? []),
+    [currentProgress]
+  );
+  const doneCount = allModules.filter((m) => checkedSet.has(m.id)).length;
+  const pctDone = allModules.length > 0 ? Math.round((doneCount / allModules.length) * 100) : 0;
+
+  if (!open) return null;
+
+  // 1-Click Live Time Shift right from Drawer Header
+  const handleQuickShiftBlock = async (deltaMin: number) => {
+    if (!block) return;
+    const dur = Math.max(15, block.endMin - block.startMin);
+    const nextStart = Math.max(0, Math.min(1439 - dur, block.startMin + deltaMin));
+    const nextEnd = nextStart + dur;
+    await onSaveBlock({
+      ...block,
+      startMin: nextStart,
+      endMin: nextEnd,
+      version: block.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const toggleModule = async (moduleId: string) => {
+    if (!currentProgress) return;
+    const nextIds = checkedSet.has(moduleId)
+      ? currentProgress.checkedModuleIds.filter((id) => id !== moduleId)
+      : [...currentProgress.checkedModuleIds, moduleId];
+    await onSaveSyllabus({
+      ...currentProgress,
+      checkedModuleIds: nextIds,
+      version: currentProgress.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleAddCustomModule = async () => {
+    if (!currentProgress || !newModTitle.trim()) return;
+    const nextMod: SyllabusModuleItem = {
+      id: `custom-${generateUlid().slice(-8)}`,
+      title: newModTitle.trim(),
+      objective: newModTitle.trim(),
+      estimatedMin: newModMin,
+      kind: "custom",
+    };
+    await onSaveSyllabus({
+      ...currentProgress,
+      customModules: [...currentProgress.customModules, nextMod],
+      version: currentProgress.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+    setNewModTitle("");
+  };
+
+  const handleUpdateReminder = async (patch: Partial<ActivitySyllabusProgress>) => {
+    if (!currentProgress) return;
+    await onSaveSyllabus({
+      ...currentProgress,
+      ...patch,
+      version: currentProgress.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const sendAiPrompt = async (promptText: string) => {
+    const clean = promptText.trim();
+    if (!clean || chatBusy) return;
+    const nextHistory: ChatMsg[] = [...chatMessages, { role: "user", content: clean }];
+    setChatMessages(nextHistory);
+    setChatInput("");
+    setChatBusy(true);
+
+    try {
+      const res = await fetch("/api/schedule/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+          profile,
+          blocks,
+          activeBlockId: block?.id ?? null,
+          modePreset,
+          syllabusMap,
+          locale,
+        }),
+      });
+      const data = (await res.json()) as {
+        reply?: string;
+        mutations?: AiClientMutation[];
+        telemetry?: AiAssistantTelemetry;
+        error?: string;
+      };
+
+      if (Array.isArray(data.mutations) && data.mutations.length > 0) {
+        await onApplyAiMutations(data.mutations);
+      }
+
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: data.reply || data.error || "No response.",
+          telemetry: data.telemetry,
+        },
+      ]);
+    } catch {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: t("offlineIndexedDb"),
+        },
+      ]);
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
+  const handleSelectCatalogObject = (resolved: ResolvedCatalogObject) => {
+    setFormTitle(resolved.title);
+    setFormSkillSlug(resolved.parentSkillSlug === "custom" ? null : resolved.parentSkillSlug);
+    setFormCatalogId(resolved.id);
+    setFormCategory(resolved.category);
+    setFormNotes(resolved.adaptedGuidance);
+    const s = hhmmToMinutes(formStart);
+    setFormEnd(minutesToHHMM(Math.min(1439, s + resolved.recommendedDurationMin)));
+    setFormSabbathPolicy(resolved.sabbathAllowed ? "worship_allowed" : "protect");
+  };
+
+  const shiftFormTime = (delta: number) => {
+    const s = hhmmToMinutes(formStart);
+    const e = hhmmToMinutes(formEnd);
+    const dur = Math.max(15, e - s);
+    const ns = Math.max(0, Math.min(1439 - dur, s + delta));
+    setFormStart(minutesToHHMM(ns));
+    setFormEnd(minutesToHHMM(ns + dur));
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formTitle.trim()) return;
+    const startMin = hhmmToMinutes(formStart);
+    let endMin = hhmmToMinutes(formEnd);
+    if (endMin <= startMin) endMin = Math.min(1439, startMin + 30);
+
+    const nowIso = new Date().toISOString();
+    const next: ScheduleBlock = block
+      ? {
+          ...block,
+          objectTitle: formTitle.trim(),
+          catalogObjectId: formCatalogId,
+          skillSlug: formSkillSlug,
+          category: formCategory,
+          dayOfWeek: formDay,
+          startMin,
+          endMin,
+          isLocked: formLocked,
+          sabbathPolicy: formSabbathPolicy,
+          notes: formNotes.trim(),
+          version: block.version + 1,
+          updatedAt: nowIso,
+        }
+      : {
+          id: generateUlid(),
+          profileId: profile.id,
+          catalogObjectId: formCatalogId,
+          skillSlug: formSkillSlug,
+          objectTitle: formTitle.trim(),
+          category: formCategory,
+          recurrenceType: "weekly",
+          dayOfWeek: formDay,
+          startMin,
+          endMin,
+          modePreset,
+          isLocked: formLocked,
+          sabbathPolicy: formSabbathPolicy,
+          notes: formNotes.trim(),
+          completedDates: [],
+          version: 1,
+          updatedAt: nowIso,
+        };
+    await onSaveBlock(next);
+    onClose();
+  };
+
+  const fmtTimer = `${String(Math.floor(timerSec / 60)).padStart(2, "0")}:${String(
+    timerSec % 60
+  ).padStart(2, "0")}`;
+
+  const tabs: Array<{
+    key: "syllabus" | "references" | "mindset" | "ai" | "edit";
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    disabled?: boolean;
+  }> = [
+    { key: "syllabus", label: t("tabSyllabus"), icon: ListChecks, disabled: !block },
+    { key: "references", label: t("tabReferences"), icon: PlayCircle, disabled: !block },
+    { key: "mindset", label: t("tabMindset"), icon: Flame, disabled: !block },
+    { key: "ai", label: t("tabAi"), icon: Bot },
+    { key: "edit", label: block ? t("tabEdit") : t("tabAdd"), icon: Pencil },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("aiHeaderTitle")}
+    >
+      <div
+        className="flex h-full w-full max-w-2xl flex-col border-l border-[var(--node-border)] bg-[var(--node-surface)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header with Direct 1-Click Time Controls */}
+        <div className="space-y-2 border-b border-border px-5 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-2 py-0.5 font-mono font-medium text-[var(--phase-0-accent)]">
+                  <Clock className="h-3 w-3" aria-hidden="true" />
+                  {block
+                    ? `${days[block.dayOfWeek]} · ${minutesToHHMM(block.startMin)}–${minutesToHHMM(block.endMin)}`
+                    : t("aiCommandCenter")}
+                </span>
+                {block && (
+                  <span className="font-mono text-[11px]">
+                    {doneCount}/{allModules.length} {t("modulesUnit")} ({pctDone}%)
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-1 truncate text-base font-semibold text-foreground">
+                {block ? localizeScheduleBlockTitle(block.objectTitle, locale) : t("aiHeaderTitle")}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("closeBtn")}
+              className="rounded-[8px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {block && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+              <span className="text-muted-foreground">{t("shiftLabel")}</span>
+              {[-30, -15, 15, 30].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => void handleQuickShiftBlock(d)}
+                  className="rounded-[5px] border border-border bg-secondary px-2 py-0.5 font-mono font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                >
+                  {d > 0 ? `+${d}m` : `${d}m`}
+                </button>
+              ))}
+              {tab !== "edit" && (
+                <button
+                  type="button"
+                  onClick={() => setTab("edit")}
+                  className="ml-auto inline-flex items-center gap-1 rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2 py-0.5 font-medium text-[var(--phase-1-accent)] transition-opacity hover:opacity-90"
+                >
+                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                  {t("tabEdit")}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex overflow-x-auto border-b border-border bg-secondary/40 px-3 pt-2">
+          {tabs
+            .filter((tb) => !tb.disabled)
+            .map((tb) => {
+              const Icon = tb.icon;
+              const active = tab === tb.key;
+              return (
+                <button
+                  key={tb.key}
+                  type="button"
+                  onClick={() => setTab(tb.key)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[var(--phase-0-accent)] text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tb.label}
+                </button>
+              );
+            })}
+        </div>
+
+        {/* Tab Body */}
+        <div className="flex-1 overflow-y-auto p-5">
+          {tab === "syllabus" && blueprint && currentProgress && (
+            <div className="space-y-5">
+              <div className="space-y-3 rounded-[10px] border border-border bg-secondary/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">
+                      {t("masteryTarget", { band: blueprint.ageBandLabel })}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {blueprint.measurableTarget}
+                    </p>
+                  </div>
+                  <span className="rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--phase-2-accent)]">
+                    {t("completedPct", { pct: pctDone })}
+                  </span>
+                </div>
+
+                <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{
+                      width: `${pctDone}%`,
+                      backgroundColor: "var(--phase-2-accent)",
+                    }}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                  <div className="flex items-center gap-2">
+                    <Timer className="h-4 w-4 text-[var(--phase-0-accent)]" aria-hidden="true" />
+                    <span className="font-mono text-sm font-semibold text-foreground">
+                      {fmtTimer}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTimerRunning((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-border bg-[var(--node-surface)] px-2 py-1 text-[11px] font-medium text-foreground hover:bg-accent"
+                    >
+                      {timerRunning ? (
+                        <>
+                          <Pause className="h-3 w-3" /> {t("focusPause")}
+                        </>
+                      ) : (
+                        <>
+                          <PlayCircle className="h-3 w-3" /> {t("focusStart")}
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerRunning(false);
+                        setTimerSec(blueprint.targetSessionMin * 60);
+                      }}
+                      aria-label={t("reset")}
+                      className="rounded-[6px] border border-border bg-[var(--node-surface)] p-1 text-muted-foreground hover:text-foreground"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </button>
+                  </div>
+
+                  <label className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    {t("targetFinish")}
+                    <input
+                      type="number"
+                      min={1}
+                      max={52}
+                      value={currentProgress.targetMasteryWeeks}
+                      onChange={(e) =>
+                        void handleUpdateReminder({
+                          targetMasteryWeeks: Math.max(1, Number(e.target.value) || 6),
+                        })
+                      }
+                      className="w-14 rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-xs text-foreground"
+                    />
+                    {t("weeksUnit")}
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold text-foreground">
+                    {t("measurableModules", { done: doneCount, total: allModules.length })}
+                  </h3>
+                  <span className="text-[11px] text-muted-foreground">
+                    {t("clickToCheck")}
+                  </span>
+                </div>
+
+                {allModules.map((mod) => {
+                  const isDone = checkedSet.has(mod.id);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => void toggleModule(mod.id)}
+                      className={`flex w-full items-start gap-3 rounded-[9px] border p-3 text-left transition-colors ${
+                        isDone
+                          ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/60"
+                          : "border-border bg-background hover:bg-accent/50"
+                      }`}
+                    >
+                      {isDone ? (
+                        <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[var(--phase-2-accent)]" />
+                      ) : (
+                        <Square className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-xs font-semibold ${
+                              isDone ? "text-muted-foreground line-through" : "text-foreground"
+                            }`}
+                          >
+                            {mod.title}
+                          </span>
+                          <span className="shrink-0 rounded-[4px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                            {mod.estimatedMin}m · {mod.kind}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          {mod.objective}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-2 border-t border-border pt-3">
+                <input
+                  type="text"
+                  value={newModTitle}
+                  onChange={(e) => setNewModTitle(e.target.value)}
+                  placeholder={t("addCustomModPlaceholder")}
+                  className="flex-1 rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleAddCustomModule();
+                    }
+                  }}
+                />
+                <input
+                  type="number"
+                  min={5}
+                  max={180}
+                  step={5}
+                  value={newModMin}
+                  onChange={(e) => setNewModMin(Number(e.target.value) || 20)}
+                  className="w-16 rounded-[8px] border border-border bg-background px-2 py-2 font-mono text-xs text-foreground"
+                  aria-label="Minutes"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddCustomModule()}
+                  className="inline-flex items-center gap-1 rounded-[8px] bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
+                >
+                  <Plus className="h-3.5 w-3.5" /> {t("addBtn")}
+                </button>
+              </div>
+
+              {(blueprint.prerequisites.length > 0 || blueprint.unlocks.length > 0) && (
+                <div className="grid grid-cols-1 gap-2 rounded-[10px] border border-border bg-secondary/30 p-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      {t("kagPrerequisites")}
+                    </p>
+                    <p className="mt-1 text-xs text-foreground">
+                      {blueprint.prerequisites.length
+                        ? blueprint.prerequisites.join(" · ")
+                        : t("kagFoundation")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      {t("kagUnlocks")}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-foreground">
+                      <ArrowRight className="h-3 w-3 shrink-0 text-[var(--phase-0-accent)]" />
+                      {blueprint.unlocks.length
+                        ? blueprint.unlocks.join(" · ")
+                        : t("kagMastery")}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "references" && blueprint && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">
+                {t("referencesIntro", { band: blueprint.ageBandLabel })}
+              </p>
+
+              {blueprint.references.map((ref, idx) => (
+                <a
+                  key={idx}
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-start justify-between gap-3 rounded-[10px] border border-border bg-background p-3.5 transition-colors hover:border-[var(--phase-1-accent)] hover:bg-accent/40"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-[4px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--phase-1-accent)]">
+                        {ref.platform}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">{ref.ageFit}</span>
+                    </div>
+                    <h4 className="text-xs font-semibold text-foreground group-hover:underline">
+                      {ref.title}
+                    </h4>
+                    <p className="text-xs text-muted-foreground">{ref.reason}</p>
+                  </div>
+                  <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+                </a>
+              ))}
+            </div>
+          )}
+
+          {tab === "mindset" && blueprint && currentProgress && (
+            <div className="space-y-4">
+              <div className="rounded-[10px] border border-[var(--phase-4-border)] bg-[var(--phase-4-tint)] p-4">
+                <p className="text-xs font-semibold text-[var(--phase-4-accent)]">
+                  {t("motivationTitle")}
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-foreground">
+                  {blueprint.mindset.motivationalInsight}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground">
+                  {t("antiBoredomTitle")}
+                </h3>
+                {blueprint.mindset.antiBoredomTips.map((tip, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-2.5 rounded-[9px] border border-border bg-background p-3 text-xs text-foreground"
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--phase-0-tint)] font-mono text-[11px] font-bold text-[var(--phase-0-accent)]">
+                      {i + 1}
+                    </span>
+                    <p className="leading-relaxed">{tip}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground">{t("gritTitle")}</h3>
+                {blueprint.mindset.antiGiveUpPrompts.map((p, i) => (
+                  <div
+                    key={i}
+                    className="rounded-[9px] border border-border bg-secondary/40 p-3 text-xs leading-relaxed text-foreground"
+                  >
+                    {p}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border bg-background p-3.5">
+                <div className="flex items-start gap-2.5">
+                  <Bell className="mt-0.5 h-4 w-4 text-[var(--phase-3-accent)]" />
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">
+                      {t("smartReminderTitle")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {blueprint.mindset.reminderPrompt}
+                    </p>
+                  </div>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={currentProgress.reminderEnabled}
+                    onChange={(e) =>
+                      void handleUpdateReminder({ reminderEnabled: e.target.checked })
+                    }
+                  />
+                  {t("reminderActive", { min: currentProgress.reminderMinutesBefore })}
+                </label>
+              </div>
+            </div>
+          )}
+
+          {tab === "ai" && (
+            <div className="flex h-full flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-[9px] border border-border bg-secondary/40 px-3 py-2 text-[11px] text-muted-foreground">
+                <Database className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
+                <span className="font-semibold text-foreground">{t("activeArch")}</span>
+                <span className="rounded bg-background px-1.5 py-0.5 font-mono">KB (37 Skills)</span>
+                <span className="rounded bg-background px-1.5 py-0.5 font-mono">CAG</span>
+                <span className="rounded bg-background px-1.5 py-0.5 font-mono">RAG (776 Obj)</span>
+                <span className="rounded bg-background px-1.5 py-0.5 font-mono">KAG</span>
+                <span className="rounded bg-background px-1.5 py-0.5 font-mono">CRUD Tools</span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  block
+                    ? t("quickPromptBreakdown", {
+                        title: localizeScheduleBlockTitle(block.objectTitle, locale),
+                      })
+                    : t("quickPromptOverview"),
+                  t("quickPromptBored"),
+                  t("quickPromptAdd"),
+                  block ? t("quickPromptCheck") : t("quickPromptSearch"),
+                ].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    disabled={chatBusy}
+                    onClick={() => void sendAiPrompt(q)}
+                    className="rounded-[7px] border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+
+              <div className="min-h-[260px] flex-1 space-y-3 overflow-y-auto rounded-[10px] border border-border bg-background p-3.5">
+                {chatMessages.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <Sparkles className="h-6 w-6 text-[var(--phase-0-accent)]" />
+                    <p className="mt-2 text-xs font-semibold text-foreground">
+                      {t("aiWelcomeTitle")}
+                    </p>
+                    <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                      {t("aiWelcomeDesc")}
+                    </p>
+                  </div>
+                )}
+
+                {chatMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex flex-col gap-1.5 ${
+                      msg.role === "user" ? "items-end" : "items-start"
+                    }`}
+                  >
+                    <div
+                      className={`max-w-[92%] rounded-[10px] px-3.5 py-2.5 text-xs ${
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border bg-secondary/50 text-foreground"
+                      }`}
+                    >
+                      {msg.role === "assistant" ? (
+                        <div className="prose prose-xs dark:prose-invert max-w-none prose-headings:text-foreground prose-p:text-foreground prose-li:text-foreground prose-a:text-[var(--phase-1-accent)]">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {msg.content}
+                          </ReactMarkdown>
+                        </div>
+                      ) : (
+                        msg.content
+                      )}
+                    </div>
+
+                    {msg.telemetry && (
+                      <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+                        <span className="rounded border border-border px-1.5 py-0.5 font-mono">
+                          {msg.telemetry.engine}
+                        </span>
+                        <span className="rounded border border-border px-1.5 py-0.5 font-mono">
+                          CAG:{msg.telemetry.cagHit ? "HIT" : "WARM"}
+                        </span>
+                        <span className="rounded border border-border px-1.5 py-0.5 font-mono">
+                          RAG:{msg.telemetry.ragHits.length}
+                        </span>
+                        {msg.telemetry.toolsExecuted.map((tl, ti) => (
+                          <span
+                            key={ti}
+                            className="rounded border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-1.5 py-0.5 font-mono text-[var(--phase-2-accent)]"
+                          >
+                            CRUD:{tl.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {chatBusy && (
+                  <p className="text-xs text-muted-foreground">{t("aiThinking")}</p>
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendAiPrompt(chatInput);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder={t("aiInputPlaceholder")}
+                  className="flex-1 rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+                <button
+                  type="submit"
+                  disabled={chatBusy || !chatInput.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {t("sendBtn")}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {tab === "edit" && (
+            <div className="space-y-4">
+              <ScheduleObjectSearch
+                learnerAge={activeAge}
+                userId={userId}
+                selectedId={formCatalogId}
+                onSelect={handleSelectCatalogObject}
+                onCustomCreated={onCustomCatalogCreated}
+              />
+
+              <form onSubmit={handleFormSubmit} className="space-y-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-foreground">
+                      {t("editTitleLabel")}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formTitle}
+                      onChange={(e) => setFormTitle(e.target.value)}
+                      placeholder={t("editTitlePlaceholder")}
+                      className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-foreground">
+                      {t("editCategoryLabel")}
+                    </label>
+                    <select
+                      value={formCategory}
+                      onChange={(e) => setFormCategory(e.target.value as ScheduleCategory)}
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                    >
+                      {CATEGORIES.map((k) => (
+                        <option key={k} value={k}>
+                          {t(`cat_${k}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-foreground">
+                      {t("editDayLabel")}
+                    </label>
+                    <select
+                      value={formDay}
+                      onChange={(e) => setFormDay(Number(e.target.value))}
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                    >
+                      {days.map((d, idx) => (
+                        <option key={d} value={idx}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-foreground">
+                      {t("editStartLabel")}
+                    </label>
+                    <input
+                      type="time"
+                      value={formStart}
+                      onChange={(e) => setFormStart(e.target.value)}
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-foreground">
+                      {t("editEndLabel")}
+                    </label>
+                    <input
+                      type="time"
+                      value={formEnd}
+                      onChange={(e) => setFormEnd(e.target.value)}
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-foreground">
+                      {t("editSabbathLabel")}
+                    </label>
+                    <select
+                      value={formSabbathPolicy}
+                      onChange={(e) =>
+                        setFormSabbathPolicy(
+                          e.target.value as ScheduleBlock["sabbathPolicy"]
+                        )
+                      }
+                      className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                    >
+                      <option value="protect">{t("sabbathProtect")}</option>
+                      <option value="worship_allowed">{t("sabbathWorship")}</option>
+                      <option value="rest_allowed">{t("sabbathRest")}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-muted-foreground">{t("shiftLabel")}</span>
+                  <button
+                    type="button"
+                    onClick={() => shiftFormTime(-30)}
+                    className="rounded-[6px] border border-border bg-secondary px-2 py-1 font-mono text-secondary-foreground"
+                  >
+                    -30m
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftFormTime(-15)}
+                    className="rounded-[6px] border border-border bg-secondary px-2 py-1 font-mono text-secondary-foreground"
+                  >
+                    -15m
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftFormTime(15)}
+                    className="rounded-[6px] border border-border bg-secondary px-2 py-1 font-mono text-secondary-foreground"
+                  >
+                    +15m
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftFormTime(30)}
+                    className="rounded-[6px] border border-border bg-secondary px-2 py-1 font-mono text-secondary-foreground"
+                  >
+                    +30m
+                  </button>
+                  <span className="ml-2 text-muted-foreground">{t("durationLabel")}</span>
+                  {QUICK_DURATIONS.map((dur) => (
+                    <button
+                      key={dur}
+                      type="button"
+                      onClick={() => {
+                        const s = hhmmToMinutes(formStart);
+                        setFormEnd(minutesToHHMM(Math.min(1439, s + dur)));
+                      }}
+                      className="rounded-[6px] border border-border bg-background px-2 py-1 font-mono text-foreground hover:bg-accent"
+                    >
+                      {dur}m
+                    </button>
+                  ))}
+                  <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={formLocked}
+                      onChange={(e) => setFormLocked(e.target.checked)}
+                    />
+                    {t("lockDuration")}
+                  </label>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-foreground">
+                    {t("notesLabel")}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formNotes}
+                    onChange={(e) => setFormNotes(e.target.value)}
+                    className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between border-t border-border pt-3">
+                  {block ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await onDeleteBlock(block);
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/20"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> {t("deleteBlock")}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="submit"
+                    className="rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                  >
+                    {t("saveSchedule")}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

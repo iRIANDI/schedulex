@@ -1,0 +1,1616 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  Plus,
+  Bot,
+  UserCog,
+  FileSpreadsheet,
+  Map as MapIcon,
+  SlidersHorizontal,
+  Cloud,
+  Wifi,
+  WifiOff,
+  Check,
+  AlertTriangle,
+  Sunrise,
+  BookOpen,
+  Music,
+  Trophy,
+  Cpu,
+  TrendingUp,
+  MessageSquare,
+  Brain,
+  HeartPulse,
+  GraduationCap,
+  Sparkles,
+  Gamepad2,
+  Moon,
+  ListChecks,
+  Pencil,
+  CalendarArrowDown,
+  Download,
+  Upload,
+  RefreshCw,
+  Copy,
+  X,
+} from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { useAuth } from "@/components/auth/auth-provider";
+import type {
+  ActivitySyllabusProgress,
+  AiClientMutation,
+  LearnerProfile,
+  ScheduleActivityLog,
+  ScheduleBlock,
+  ScheduleCatalogObject,
+  ScheduleCategory,
+  SabbathConflict,
+  SchoolWindowRule,
+} from "@/types/schedule";
+import {
+  AGE_BANDS,
+  calculateAgeYears,
+  getAgeBandForAge,
+  resolveCatalogObjectForAge,
+} from "@/lib/age-progression";
+import {
+  computeWeeklySabbathWindow,
+  evaluateBlockAgainstSabbath,
+  hhmmToMinutes,
+  minutesToHHMM,
+} from "@/lib/sunset-sabbath";
+import {
+  getAllProfilesLocal,
+  getAllSyllabusProgressForProfile,
+  getBlocksLocal,
+  getCatalogByIds,
+  getCatalogCount,
+  getPendingOutbox,
+  listActivityLogsLocalCursor,
+  upsertBlocksLocal,
+  upsertCatalogBatch,
+} from "@/lib/offline-db";
+import {
+  deleteProfileOfflineFirst,
+  ensureLocalCatalogSeeded,
+  flushOutboxToSupabase,
+  isSupabaseConfigured,
+  pullDeltaFromSupabase,
+  pullProfilesFromSupabase,
+  pullSyllabusFromSupabase,
+  saveActivityLogOfflineFirst,
+  saveBlockOfflineFirst,
+  saveProfileOfflineFirst,
+  saveSyllabusProgressOfflineFirst,
+  syncWithGoogleSheetsWebhook,
+} from "@/lib/schedule-sync";
+import {
+  adaptBlocksToLearnerAge,
+  createInitialLearnerProfile,
+  DEFAULT_PROFILE_ID,
+  generateDynamicScheduleTemplate,
+} from "@/lib/schedule-defaults";
+import {
+  exportCatalogObjectsToCSV,
+  exportScheduleBlocksToGoogleSheetsCSV,
+  exportScheduleBlocksToICS,
+  exportScheduleWorkspaceJSON,
+  parseScheduleBlocksFromGoogleSheetsCSV,
+  parseScheduleWorkspaceJSON,
+} from "@/lib/google-sheets";
+import { buildActivityBlueprint } from "@/lib/activity-syllabus";
+import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import { scheduleCatalogSeed } from "@/lib/schedule-catalog-seed";
+import { generateUlid, isValidUlid } from "@/lib/ulid";
+import { ProfileManagerModal } from "./ProfileManagerModal";
+import { ActivityMentorDrawer } from "./ActivityMentorDrawer";
+
+const CATEGORY_STYLE: Record<
+  ScheduleCategory,
+  {
+    accentVar: string;
+    tintVar: string;
+    borderVar: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  math: { accentVar: "var(--phase-1-accent)", tintVar: "var(--phase-1-tint)", borderVar: "var(--phase-1-border)", icon: BookOpen },
+  music: { accentVar: "var(--phase-5-accent)", tintVar: "var(--phase-5-tint)", borderVar: "var(--phase-5-border)", icon: Music },
+  sports: { accentVar: "var(--phase-2-accent)", tintVar: "var(--phase-2-tint)", borderVar: "var(--phase-2-border)", icon: Trophy },
+  ai_tech: { accentVar: "var(--phase-6-accent)", tintVar: "var(--phase-6-tint)", borderVar: "var(--phase-6-border)", icon: Cpu },
+  finance_biz: { accentVar: "var(--phase-3-accent)", tintVar: "var(--phase-3-tint)", borderVar: "var(--phase-3-border)", icon: TrendingUp },
+  communication: { accentVar: "var(--phase-4-accent)", tintVar: "var(--phase-4-tint)", borderVar: "var(--phase-4-border)", icon: MessageSquare },
+  learning_meta: { accentVar: "var(--phase-0-accent)", tintVar: "var(--phase-0-tint)", borderVar: "var(--phase-0-border)", icon: Brain },
+  wellness: { accentVar: "var(--phase-2-accent)", tintVar: "var(--phase-2-tint)", borderVar: "var(--phase-2-border)", icon: HeartPulse },
+  school: { accentVar: "var(--phase-1-accent)", tintVar: "var(--phase-1-tint)", borderVar: "var(--phase-1-border)", icon: GraduationCap },
+  sabbath: { accentVar: "var(--phase-0-accent)", tintVar: "var(--phase-0-tint)", borderVar: "var(--phase-0-border)", icon: Sparkles },
+  play: { accentVar: "var(--phase-6-accent)", tintVar: "var(--phase-6-tint)", borderVar: "var(--phase-6-border)", icon: Gamepad2 },
+  rest: { accentVar: "var(--muted-foreground)", tintVar: "var(--secondary)", borderVar: "var(--border)", icon: Moon },
+};
+
+function downloadTextFile(content: string, filename: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function ScheduleWorkspace() {
+  const { user } = useAuth();
+  const t = useTranslations("schedule");
+  const locale = useLocale();
+  const days = useMemo(
+    () => [t("day0"), t("day1"), t("day2"), t("day3"), t("day4"), t("day5"), t("day6")],
+    [t]
+  );
+
+  const [profiles, setProfiles] = useState<LearnerProfile[]>(() => [
+    createInitialLearnerProfile(),
+  ]);
+  const [profile, setProfile] = useState<LearnerProfile>(() =>
+    createInitialLearnerProfile()
+  );
+  const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
+  const [syllabusMap, setSyllabusMap] = useState<Record<string, ActivitySyllabusProgress>>({});
+  const [recentLogs, setRecentLogs] = useState<ScheduleActivityLog[]>([]);
+  const [customCatalogItems, setCustomCatalogItems] = useState<ScheduleCatalogObject[]>([]);
+  const [modePreset, setModePreset] = useState<"normal" | "exam" | "holiday">("normal");
+  const [simulatedAgeOffset, setSimulatedAgeOffset] = useState(0);
+  const [isOnline, setIsOnline] = useState(true);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [catalogCount, setCatalogCount] = useState(0);
+  const [hideRest, setHideRest] = useState(false);
+  const [mobileDay, setMobileDay] = useState(0);
+  const [dragBlockId, setDragBlockId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string>("");
+  const [syncBusy, setSyncBusy] = useState(false);
+
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<
+    "syllabus" | "references" | "mindset" | "ai" | "edit"
+  >("syllabus");
+  const [drawerInitialDay, setDrawerInitialDay] = useState(0);
+  const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  const [openPanel, setOpenPanel] = useState<"none" | "settings" | "sheets" | "roadmap">("none");
+
+  const catalogMap = useMemo(() => {
+    const map = new Map<string, ScheduleCatalogObject>();
+    for (const item of scheduleCatalogSeed) {
+      map.set(item.id, item);
+      if (item.catalogKey) map.set(item.catalogKey, item);
+      if (item.objectKind === "skill") map.set(`skill:${item.slug}`, item);
+    }
+    for (const custom of customCatalogItems) {
+      map.set(custom.id, custom);
+      if (custom.catalogKey) map.set(custom.catalogKey, custom);
+    }
+    return map;
+  }, [customCatalogItems]);
+
+  const realAge = useMemo(() => calculateAgeYears(profile.birthDate), [profile.birthDate]);
+  const activeAge = Math.min(99, Math.max(4, realAge + simulatedAgeOffset));
+  const activeAgeBand = useMemo(() => getAgeBandForAge(activeAge), [activeAge]);
+  const localizedActiveBand = useMemo(
+    () => localizeAgeBand(activeAgeBand.key, locale),
+    [activeAgeBand.key, locale]
+  );
+
+  const sabbathWindow = useMemo(
+    () => computeWeeklySabbathWindow(new Date(), profile),
+    [profile]
+  );
+
+  const visibleBlocks = useMemo(
+    () =>
+      blocks.filter(
+        (b) =>
+          !b.deletedAt &&
+          b.modePreset === modePreset &&
+          (!hideRest || b.category !== "rest")
+      ),
+    [blocks, modePreset, hideRest]
+  );
+
+  const activeBlock = useMemo(
+    () => (activeBlockId ? blocks.find((b) => b.id === activeBlockId && !b.deletedAt) ?? null : null),
+    [activeBlockId, blocks]
+  );
+
+  const conflictsMap = useMemo(() => {
+    const map = new Map<string, SabbathConflict>();
+    for (const b of blocks) {
+      if (b.modePreset !== modePreset || b.deletedAt) continue;
+      const c = evaluateBlockAgainstSabbath(b, sabbathWindow, profile);
+      if (c) map.set(b.id, c);
+    }
+    return map;
+  }, [blocks, modePreset, sabbathWindow, profile]);
+
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  const weeklyMetrics = useMemo(() => {
+    const byCat = new Map<ScheduleCategory, number>();
+    let totalActiveMin = 0;
+    let doneTodayCount = 0;
+    let totalModulesChecked = 0;
+    const uniqueSkills = new Set<string>();
+
+    for (const b of blocks) {
+      if (b.deletedAt || b.modePreset !== modePreset) continue;
+      const dur = Math.max(0, b.endMin - b.startMin);
+      if (b.category !== "rest" && b.category !== "school") {
+        totalActiveMin += dur;
+        byCat.set(b.category, (byCat.get(b.category) ?? 0) + dur);
+      }
+      if (b.skillSlug) uniqueSkills.add(b.skillSlug);
+      if (b.completedDates?.includes(todayIso)) doneTodayCount++;
+      totalModulesChecked += syllabusMap[b.id]?.checkedModuleIds?.length ?? 0;
+    }
+
+    const sortedCats = Array.from(byCat.entries()).sort((a, b) => b[1] - a[1]);
+    return {
+      totalActiveHours: (totalActiveMin / 60).toFixed(1),
+      doneTodayCount,
+      totalModulesChecked,
+      uniqueSkillCount: uniqueSkills.size,
+      sortedCats,
+    };
+  }, [blocks, modePreset, todayIso, syllabusMap]);
+
+  const roadmapSkills = useMemo(() => {
+    const seen = new Set<string>();
+    const list: ScheduleCatalogObject[] = [];
+    for (const b of blocks) {
+      if (b.deletedAt || b.modePreset !== modePreset) continue;
+      const key = b.skillSlug ? `skill:${b.skillSlug}` : b.catalogObjectId || "";
+      if (!key || seen.has(key)) continue;
+      const obj = catalogMap.get(key);
+      if (obj) {
+        seen.add(key);
+        list.push(obj);
+      }
+    }
+    return list;
+  }, [blocks, modePreset, catalogMap]);
+
+  useEffect(() => {
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const onOnline = () => {
+      setIsOnline(true);
+      if (user?.id) {
+        void (async () => {
+          const res = await flushOutboxToSupabase(user.id);
+          setPendingSyncCount(res.remaining);
+          await pullDeltaFromSupabase(profile.id);
+          const refreshed = await getBlocksLocal(profile.id);
+          setBlocks(refreshed);
+        })();
+      }
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [user?.id, profile.id]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const count = await ensureLocalCatalogSeeded();
+      if (!active) return;
+      setCatalogCount(count || (await getCatalogCount()));
+
+      if (user?.id && typeof navigator !== "undefined" && navigator.onLine) {
+        await pullProfilesFromSupabase();
+      }
+
+      let allProfiles = await getAllProfilesLocal();
+      if (allProfiles.length === 0) {
+        const initial = createInitialLearnerProfile({
+          id: DEFAULT_PROFILE_ID,
+          displayName: user?.user_metadata?.full_name || "Learner",
+        });
+        await saveProfileOfflineFirst(initial, user?.id);
+        allProfiles = [initial];
+      }
+      if (!active) return;
+      setProfiles(allProfiles);
+
+      const currentProfile = allProfiles[0];
+      setProfile(currentProfile);
+
+      if (user?.id && typeof navigator !== "undefined" && navigator.onLine) {
+        await pullDeltaFromSupabase(currentProfile.id);
+        await pullSyllabusFromSupabase(currentProfile.id);
+      }
+
+      let savedBlocks = await getBlocksLocal(currentProfile.id);
+      if (savedBlocks.length === 0) {
+        savedBlocks = generateDynamicScheduleTemplate(currentProfile, catalogMap, "normal");
+        await upsertBlocksLocal(savedBlocks);
+      }
+
+      const unknownIds = savedBlocks
+        .map((b) => b.catalogObjectId)
+        .filter((id): id is string => Boolean(id && !catalogMap.has(id)));
+      if (unknownIds.length > 0) {
+        const customRows = await getCatalogByIds(unknownIds);
+        if (active && customRows.length > 0) {
+          setCustomCatalogItems((prev) => {
+            const seen = new Set(prev.map((x) => x.id));
+            return [...prev, ...customRows.filter((x) => !seen.has(x.id))];
+          });
+        }
+      }
+
+      const sylRows = await getAllSyllabusProgressForProfile(currentProfile.id);
+      const sylRecord: Record<string, ActivitySyllabusProgress> = {};
+      for (const s of sylRows) sylRecord[s.blockId] = s;
+
+      const logPage = await listActivityLogsLocalCursor(currentProfile.id, null, 20);
+      const pending = await getPendingOutbox();
+      if (!active) return;
+      setBlocks(savedBlocks);
+      setSyllabusMap(sylRecord);
+      setRecentLogs(logPage.items);
+      setPendingSyncCount(pending.length);
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  const switchProfile = async (targetProfileId: string) => {
+    const found = profiles.find((p) => p.id === targetProfileId);
+    if (!found) return;
+    setProfile(found);
+    setSimulatedAgeOffset(0);
+    let savedBlocks = await getBlocksLocal(found.id);
+    if (savedBlocks.length === 0) {
+      savedBlocks = generateDynamicScheduleTemplate(found, catalogMap, modePreset);
+      await upsertBlocksLocal(savedBlocks);
+    }
+    const sylRows = await getAllSyllabusProgressForProfile(found.id);
+    const sylRecord: Record<string, ActivitySyllabusProgress> = {};
+    for (const s of sylRows) sylRecord[s.blockId] = s;
+    const logPage = await listActivityLogsLocalCursor(found.id, null, 20);
+    setBlocks(savedBlocks);
+    setSyllabusMap(sylRecord);
+    setRecentLogs(logPage.items);
+    setStatusMessage(`Switched profile → "${found.displayName}".`);
+  };
+
+  const handleSaveProfileModal = async (next: LearnerProfile, isNew: boolean) => {
+    await saveProfileOfflineFirst(next, user?.id);
+    if (user?.id && isOnline) {
+      await fetch("/api/schedule/profiles", {
+        method: isNew ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+      }).catch(() => undefined);
+    }
+    if (isNew) {
+      const starterBlocks = generateDynamicScheduleTemplate(next, catalogMap, "normal");
+      await upsertBlocksLocal(starterBlocks);
+      setProfiles((prev) => [...prev, next]);
+      setProfile(next);
+      setBlocks(starterBlocks);
+      setSyllabusMap({});
+      setStatusMessage(`Profile "${next.displayName}" created.`);
+    } else {
+      setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
+      setProfile(next);
+      setStatusMessage(`Profile "${next.displayName}" saved.`);
+    }
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+  };
+
+  const handleDeleteProfile = async (profileId: string) => {
+    if (profiles.length <= 1) return;
+    await deleteProfileOfflineFirst(profileId, user?.id);
+    if (user?.id && isOnline) {
+      await fetch(`/api/schedule/profiles?id=${encodeURIComponent(profileId)}`, {
+        method: "DELETE",
+      }).catch(() => undefined);
+    }
+    const remaining = profiles.filter((p) => p.id !== profileId);
+    setProfiles(remaining);
+    if (remaining[0]) {
+      await switchProfile(remaining[0].id);
+    }
+  };
+
+  const updateProfileQuick = async (patch: Partial<LearnerProfile>) => {
+    const next: LearnerProfile = {
+      ...profile,
+      ...patch,
+      version: profile.version + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    setProfile(next);
+    setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
+    await saveProfileOfflineFirst(next, user?.id);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+  };
+
+  const updateSchoolWindow = async (dayIdx: number, patch: Partial<SchoolWindowRule>) => {
+    const nextWindows = profile.schoolWindows.map((w) =>
+      w.dayOfWeek === dayIdx ? { ...w, ...patch } : w
+    );
+    await updateProfileQuick({ schoolWindows: nextWindows });
+  };
+
+  const handleSaveBlock = async (block: ScheduleBlock) => {
+    await saveBlockOfflineFirst(block, user?.id);
+    setBlocks((prev) => {
+      const idx = prev.findIndex((b) => b.id === block.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = block;
+        return copy;
+      }
+      return [...prev, block];
+    });
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+  };
+
+  // 1-Click Direct Card Time Shift (-15m / +15m)
+  const handleNudgeBlockTime = async (block: ScheduleBlock, deltaMin: number) => {
+    const dur = Math.max(15, block.endMin - block.startMin);
+    const nextStart = Math.max(0, Math.min(1439 - dur, block.startMin + deltaMin));
+    await handleSaveBlock({
+      ...block,
+      startMin: nextStart,
+      endMin: nextStart + dur,
+      version: block.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleDeleteBlock = async (block: ScheduleBlock) => {
+    const deleted: ScheduleBlock = {
+      ...block,
+      deletedAt: new Date().toISOString(),
+      version: block.version + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    await saveBlockOfflineFirst(deleted, user?.id);
+    setBlocks((prev) => prev.filter((b) => b.id !== block.id));
+    setActiveBlockId(null);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+  };
+
+  const handleSaveSyllabus = async (progress: ActivitySyllabusProgress) => {
+    setSyllabusMap((prev) => ({ ...prev, [progress.blockId]: progress }));
+    await saveSyllabusProgressOfflineFirst(progress, user?.id);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+  };
+
+  const handleApplyAiMutations = async (mutations: AiClientMutation[]) => {
+    for (const mut of mutations) {
+      if (mut.type === "upsert_block") {
+        const blk = mut.payload as unknown as ScheduleBlock;
+        await handleSaveBlock(blk);
+      } else if (mut.type === "delete_block") {
+        const targetId = String(mut.payload.id || "");
+        const found = blocks.find((b) => b.id === targetId);
+        if (found) await handleDeleteBlock(found);
+      } else if (mut.type === "update_profile") {
+        await updateProfileQuick(mut.payload as Partial<LearnerProfile>);
+      } else if (mut.type === "toggle_syllabus_module") {
+        const blockId = String(mut.payload.blockId || "");
+        const moduleId = String(mut.payload.moduleId || "");
+        const checked = Boolean(mut.payload.checked);
+        const existing = syllabusMap[blockId] ?? {
+          id: generateUlid(),
+          profileId: profile.id,
+          blockId,
+          skillSlug: mut.payload.skillSlug ? String(mut.payload.skillSlug) : null,
+          checkedModuleIds: [],
+          customModules: [],
+          targetMasteryWeeks: 8,
+          reminderEnabled: true,
+          reminderMinutesBefore: 15,
+          notes: "",
+          version: 1,
+          updatedAt: new Date().toISOString(),
+        };
+        const nextChecked = checked
+          ? Array.from(new Set([...existing.checkedModuleIds, moduleId]))
+          : existing.checkedModuleIds.filter((id) => id !== moduleId);
+        await handleSaveSyllabus({
+          ...existing,
+          checkedModuleIds: nextChecked,
+          version: existing.version + 1,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    }
+    setStatusMessage(`AI Mentor applied ${mutations.length} CRUD update(s).`);
+  };
+
+  const handlePresetSwitch = async (nextMode: "normal" | "exam" | "holiday") => {
+    setModePreset(nextMode);
+    const existingForMode = blocks.filter((b) => b.modePreset === nextMode && !b.deletedAt);
+    if (existingForMode.length === 0) {
+      const generated = generateDynamicScheduleTemplate(profile, catalogMap, nextMode);
+      await upsertBlocksLocal(generated);
+      setBlocks((prev) => [...prev, ...generated]);
+    }
+  };
+
+  const handleAdaptBlocksToActiveAge = async () => {
+    const modeBlocks = blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt);
+    const adapted = adaptBlocksToLearnerAge(modeBlocks, catalogMap, activeAge);
+    const adaptedMap = new Map(adapted.map((b) => [b.id, b]));
+    setBlocks((prev) => prev.map((b) => adaptedMap.get(b.id) ?? b));
+    for (const blk of adapted) await saveBlockOfflineFirst(blk, user?.id);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(`${adapted.length} blocks adapted → Age ${activeAge} (${activeAgeBand.gradeLabel}).`);
+  };
+
+  const handleRegenerateTemplate = async () => {
+    const nowIso = new Date().toISOString();
+    const toDelete = blocks
+      .filter((b) => b.modePreset === modePreset && !b.deletedAt)
+      .map((b) => ({ ...b, deletedAt: nowIso, version: b.version + 1, updatedAt: nowIso }));
+    for (const d of toDelete) await saveBlockOfflineFirst(d, user?.id);
+
+    const fresh = generateDynamicScheduleTemplate(profile, catalogMap, modePreset);
+    for (const f of fresh) await saveBlockOfflineFirst(f, user?.id);
+    setBlocks((prev) => [...prev.filter((b) => b.modePreset !== modePreset), ...fresh]);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(`Template "${modePreset}" regenerated.`);
+  };
+
+  const handleToggleDoneToday = async (block: ScheduleBlock) => {
+    const doneToday = block.completedDates?.includes(todayIso);
+    const updatedDates = doneToday
+      ? block.completedDates.filter((d) => d !== todayIso)
+      : [...(block.completedDates || []), todayIso];
+    const nowIso = new Date().toISOString();
+    const next: ScheduleBlock = {
+      ...block,
+      completedDates: updatedDates,
+      version: block.version + 1,
+      updatedAt: nowIso,
+    };
+    await saveBlockOfflineFirst(next, user?.id);
+    setBlocks((prev) => prev.map((b) => (b.id === next.id ? next : b)));
+
+    if (!doneToday) {
+      const log: ScheduleActivityLog = {
+        id: generateUlid(),
+        profileId: profile.id,
+        blockId: block.id,
+        catalogObjectId: block.catalogObjectId ?? null,
+        skillSlug: block.skillSlug ?? null,
+        objectTitle: block.objectTitle,
+        category: block.category,
+        occurredDate: todayIso,
+        durationMin: Math.max(5, block.endMin - block.startMin),
+        learnerAgeAtTime: realAge,
+        notes: block.notes,
+        updatedAt: nowIso,
+      };
+      await saveActivityLogOfflineFirst(log, user?.id);
+      setRecentLogs((prev) => [log, ...prev].slice(0, 20));
+    }
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+  };
+
+  const handleAutoFixSabbath = async () => {
+    const updated: ScheduleBlock[] = [];
+    const nextBlocks = blocks.map((b) => {
+      if (b.modePreset !== modePreset || b.deletedAt) return b;
+      const conflict = conflictsMap.get(b.id);
+      if (!conflict) return b;
+      const dur = Math.max(15, b.endMin - b.startMin);
+      const patched: ScheduleBlock = {
+        ...b,
+        dayOfWeek:
+          conflict.suggestedDayOfWeek !== undefined ? conflict.suggestedDayOfWeek : b.dayOfWeek,
+        endMin: conflict.suggestedEndMin !== undefined ? conflict.suggestedEndMin : b.endMin,
+        startMin:
+          conflict.suggestedEndMin !== undefined
+            ? Math.max(12 * 60, conflict.suggestedEndMin - dur)
+            : b.startMin,
+        version: b.version + 1,
+        updatedAt: new Date().toISOString(),
+      };
+      updated.push(patched);
+      return patched;
+    });
+    setBlocks(nextBlocks);
+    for (const u of updated) await saveBlockOfflineFirst(u, user?.id);
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(
+      `Adjusted ${updated.length} block(s) before Sabbath prep (${minutesToHHMM(sabbathWindow.prepStartMin)}).`
+    );
+  };
+
+  const handleManualSync = async () => {
+    if (!user?.id) {
+      setStatusMessage(t("offlineLocalMode"));
+      return;
+    }
+    setSyncBusy(true);
+    try {
+      const pushRes = await flushOutboxToSupabase(user.id);
+      const pullRes = await pullDeltaFromSupabase(profile.id);
+      await pullSyllabusFromSupabase(profile.id);
+      const refreshed = await getBlocksLocal(profile.id);
+      setBlocks(refreshed);
+      setPendingSyncCount(pushRes.remaining);
+      setStatusMessage(
+        `Sync OK: ${pushRes.flushed} pushed, ${pullRes.merged} merged from Supabase.`
+      );
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleDirectGoogleSheetsSync = async (mode: "push" | "pull") => {
+    const url = profile.googleSheetWebhookUrl?.trim() || "";
+    if (!url) {
+      setStatusMessage(t("webhookPlaceholder"));
+      return;
+    }
+    setSyncBusy(true);
+    try {
+      const res = await syncWithGoogleSheetsWebhook(
+        url,
+        blocks,
+        mode,
+        profile.id,
+        profile.displayName,
+        syllabusMap
+      );
+      if (res.ok && mode === "pull" && res.blocks && res.blocks.length > 0) {
+        await upsertBlocksLocal(res.blocks);
+        setBlocks((prev) => {
+          const map = new Map(prev.map((x) => [x.id, x]));
+          for (const b of res.blocks!) map.set(b.id, b);
+          return Array.from(map.values());
+        });
+      }
+      setStatusMessage(res.message);
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const openBlockDrawer = (
+    blk: ScheduleBlock | null,
+    tab: "syllabus" | "references" | "mindset" | "ai" | "edit",
+    dayIdx?: number
+  ) => {
+    setActiveBlockId(blk?.id ?? null);
+    setDrawerInitialDay(blk ? blk.dayOfWeek : dayIdx ?? 0);
+    setDrawerTab(tab);
+    setDrawerOpen(true);
+  };
+
+  const handleImportGoogleSheetsCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const imported = parseScheduleBlocksFromGoogleSheetsCSV(
+        String(reader.result || ""),
+        profile.id
+      );
+      if (imported.length === 0) {
+        setStatusMessage("CSV empty or invalid.");
+        return;
+      }
+      for (const b of imported) await saveBlockOfflineFirst(b, user?.id);
+      setBlocks((prev) => {
+        const map = new Map(prev.map((x) => [x.id, x]));
+        for (const b of imported) map.set(b.id, b);
+        return Array.from(map.values());
+      });
+      setStatusMessage(`Imported ${imported.length} row(s) from CSV.`);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleImportJSONBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const parsed = parseScheduleWorkspaceJSON(String(reader.result || ""));
+      if (!parsed) {
+        setStatusMessage("Invalid JSON backup.");
+        return;
+      }
+      const nextProfile: LearnerProfile = {
+        ...parsed.profile,
+        id: isValidUlid(parsed.profile.id) ? parsed.profile.id : profile.id,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveProfileOfflineFirst(nextProfile, user?.id);
+      if (parsed.customCatalogObjects?.length) {
+        await upsertCatalogBatch(parsed.customCatalogObjects, 100);
+        setCustomCatalogItems(parsed.customCatalogObjects);
+        setCatalogCount(await getCatalogCount());
+      }
+      const normalizedBlocks = parsed.blocks.map((b) => ({
+        ...b,
+        id: isValidUlid(b.id) ? b.id : generateUlid(),
+        profileId: nextProfile.id,
+      }));
+      await upsertBlocksLocal(normalizedBlocks);
+      setProfile(nextProfile);
+      setBlocks(normalizedBlocks);
+      setStatusMessage(`Restored ${normalizedBlocks.length} blocks from JSON.`);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleCopyAppsScript = async () => {
+    const deployUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (typeof window !== "undefined" ? window.location.origin : "https://YOUR_DOMAIN.vercel.app");
+    try {
+      const res = await fetch("/docs/google-sheets-apps-script.js");
+      let script = res.ok ? await res.text() : "";
+      if (script) {
+        script = script.replace(
+          /const APP_SYNC_URL\s*=\s*"[^"]*";/,
+          `const APP_SYNC_URL = "${deployUrl}/api/schedule/sync";`
+        );
+      } else {
+        script = `// Human Skill Tree — Google Sheets 2-Way Companion Bridge v3\nconst APP_SYNC_URL = "${deployUrl}/api/schedule/sync";`;
+      }
+      await navigator.clipboard.writeText(script);
+      setStatusMessage(
+        "Full Google Apps Script v3 copied! Paste into Google Sheets → Extensions → Apps Script."
+      );
+    } catch {
+      setStatusMessage("Clipboard blocked — open /docs/google-sheets-apps-script.js directly.");
+    }
+  };
+
+  const presetLabel =
+    modePreset === "normal"
+      ? t("presetNormal")
+      : modePreset === "exam"
+        ? t("presetExam")
+        : t("presetHoliday");
+
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 md:px-6">
+      {/* Command Header Surface */}
+      <section className="space-y-4 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-2-accent)]">
+                {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                {isOnline ? t("onlinePwa") : t("offlineIndexedDb")}
+              </span>
+              <span className="rounded-[6px] border border-border bg-secondary px-2.5 py-0.5 font-mono text-[11px] text-foreground">
+                {t("ulidCursorBadge", { count: catalogCount })}
+              </span>
+              <span className="rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-1-accent)]">
+                {t("ageBadge", {
+                  age: activeAge,
+                  grade: profile.gradeLabel || localizedActiveBand.gradeLabel,
+                })}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-3-accent)]">
+                <Sunrise className="h-3 w-3" />
+                {t("sunsetBadge", {
+                  time: minutesToHHMM(sabbathWindow.fridaySunsetMin),
+                  city: profile.cityName,
+                })}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105"
+                style={{ backgroundColor: profile.avatarColor || "#6d28d9" }}
+                title={t("profileModalTitle")}
+              >
+                {(profile.displayName || "L")[0].toUpperCase()}
+              </button>
+              <div>
+                <h1 className="text-xl font-bold tracking-[-0.02em] text-foreground">
+                  {profile.displayName}
+                </h1>
+                <p className="text-xs text-muted-foreground">
+                  {profile.longTermGoal || t("defaultGoalSubtitle")}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openBlockDrawer(null, "ai")}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--phase-0-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+            >
+              <Bot className="h-4 w-4" aria-hidden="true" />
+              {t("aiMentorBtn")}
+            </button>
+            <button
+              type="button"
+              onClick={() => openBlockDrawer(null, "edit")}
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t("addActivityBtn")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"
+            >
+              <UserCog className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("profilesBtn", { count: profiles.length })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenPanel((p) => (p === "sheets" ? "none" : "sheets"))}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                openPanel === "sheets"
+                  ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                  : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+              }`}
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("sheetsExportBtn")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                openPanel === "roadmap"
+                  ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                  : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("ageMapBtn")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenPanel((p) => (p === "settings" ? "none" : "settings"))}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                openPanel === "settings"
+                  ? "border-primary bg-accent text-foreground"
+                  : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("schoolSabbathBtn")}
+            </button>
+            <button
+              type="button"
+              disabled={syncBusy}
+              onClick={() => void handleManualSync()}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            >
+              <Cloud className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              {syncBusy
+                ? t("syncing")
+                : `${t("syncBtn")} (${isSupabaseConfigured() ? pendingSyncCount : t("localLabel")})`}
+            </button>
+          </div>
+        </div>
+
+        {/* Dynamic Age Simulation & Mode Bar */}
+        <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 lg:grid-cols-12 lg:items-center">
+          <div className="flex flex-wrap items-center gap-2 lg:col-span-5">
+            {(["normal", "exam", "holiday"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => void handlePresetSwitch(m)}
+                className={`rounded-[7px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  modePreset === m
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-foreground hover:bg-accent"
+                }`}
+              >
+                {m === "normal"
+                  ? t("presetNormal")
+                  : m === "exam"
+                    ? t("presetExam")
+                    : t("presetHoliday")}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 lg:col-span-4">
+            <div className="flex-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-foreground">
+                  {t("ageSimulation", { age: activeAge })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleAdaptBlocksToActiveAge()}
+                  className="text-[11px] font-semibold text-[var(--phase-0-accent)] hover:underline"
+                >
+                  {t("applyToSchedule")}
+                </button>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={15}
+                value={simulatedAgeOffset}
+                onChange={(e) => setSimulatedAgeOffset(Number(e.target.value))}
+                className="mt-1 w-full accent-[var(--phase-0-accent)]"
+                aria-label={t("ageSimulation", { age: activeAge })}
+              />
+            </div>
+            {simulatedAgeOffset > 0 && (
+              <button
+                type="button"
+                onClick={() => setSimulatedAgeOffset(0)}
+                className="rounded-[6px] border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                {t("reset")}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-4 text-xs lg:col-span-3">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-foreground">
+              <input
+                type="checkbox"
+                checked={profile.sabbathEnabled}
+                onChange={(e) => void updateProfileQuick({ sabbathEnabled: e.target.checked })}
+              />
+              {t("sabbathGuard")}
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={hideRest}
+                onChange={(e) => setHideRest(e.target.checked)}
+              />
+              {t("hideRest")}
+            </label>
+          </div>
+        </div>
+
+        {/* Collapsible Panels */}
+        {openPanel === "sheets" && (
+          <div className="space-y-3 rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">{t("sheetsTitle")}</h2>
+                <p className="text-xs text-muted-foreground">{t("sheetsSubtitle")}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyAppsScript()}
+                className="inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--phase-2-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+              >
+                <Copy className="h-3.5 w-3.5" /> {t("copyAppsScript")}
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="url"
+                value={profile.googleSheetWebhookUrl ?? ""}
+                onChange={(e) =>
+                  void updateProfileQuick({ googleSheetWebhookUrl: e.target.value })
+                }
+                placeholder={t("webhookPlaceholder")}
+                className="flex-1 rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs text-foreground"
+              />
+              <button
+                type="button"
+                disabled={syncBusy}
+                onClick={() => void handleDirectGoogleSheetsSync("push")}
+                className="rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              >
+                {t("pushSheets")}
+              </button>
+              <button
+                type="button"
+                disabled={syncBusy}
+                onClick={() => void handleDirectGoogleSheetsSync("pull")}
+                className="rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              >
+                {t("pullSheets")}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    exportScheduleBlocksToGoogleSheetsCSV(
+                      blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt)
+                    ),
+                    `schedule-${profile.displayName.toLowerCase().replace(/\s+/g, "-")}-${todayIso}.csv`,
+                    "text/csv;charset=utf-8;"
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                <Download className="h-3.5 w-3.5" /> {t("exportCsv")}
+              </button>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent">
+                <Upload className="h-3.5 w-3.5" /> {t("importCsv")}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleImportGoogleSheetsCSV}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const resolved = [...scheduleCatalogSeed, ...customCatalogItems].map((item) => {
+                    const r = resolveCatalogObjectForAge(item, activeAge);
+                    return { ...item, summary: r.adaptedGuidance, defaultDurationMin: r.recommendedDurationMin };
+                  });
+                  downloadTextFile(
+                    exportCatalogObjectsToCSV(resolved),
+                    `skill-catalog-age-${activeAge}.csv`,
+                    "text/csv;charset=utf-8;"
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                <Download className="h-3.5 w-3.5" /> {t("exportCatalogAge", { age: activeAge })}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadTextFile(
+                    exportScheduleBlocksToICS(
+                      blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt),
+                      profile
+                    ),
+                    `schedule-${modePreset}.ics`,
+                    "text/calendar;charset=utf-8;"
+                  );
+                  setStatusMessage("Exported .ics calendar file.");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                <CalendarArrowDown className="h-3.5 w-3.5" /> {t("exportIcs")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    exportScheduleWorkspaceJSON({
+                      schemaVersion: 2,
+                      exportedAt: new Date().toISOString(),
+                      profile,
+                      blocks: blocks.filter((b) => !b.deletedAt),
+                      customCatalogObjects: customCatalogItems,
+                    }),
+                    `schedule-backup-${todayIso}.json`,
+                    "application/json;charset=utf-8;"
+                  )
+                }
+                className="rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                {t("backupJson")}
+              </button>
+              <label className="cursor-pointer rounded-[7px] border border-border bg-[var(--node-surface)] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent">
+                {t("restoreJson")}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleImportJSONBackup}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {openPanel === "roadmap" && (
+          <div className="space-y-3 rounded-[10px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/35 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t("roadmapTitle", { count: roadmapSkills.length })}
+                </h2>
+                <p className="text-xs text-muted-foreground">{t("roadmapSubtitle")}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleAdaptBlocksToActiveAge()}
+                className="rounded-[7px] bg-[var(--phase-0-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+              >
+                {t("adaptToAge", { age: activeAge })}
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="min-w-[160px] py-2 pr-3 font-semibold">{t("skillCol")}</th>
+                    {AGE_BANDS.map((band) => {
+                      const locB = localizeAgeBand(band.key, locale);
+                      return (
+                        <th
+                          key={band.key}
+                          className={`min-w-[170px] px-2 py-2 font-semibold ${
+                            band.key === activeAgeBand.key
+                              ? "rounded-t bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                              : ""
+                          }`}
+                        >
+                          {locB.label} ({band.recommendedSessionMin}m)
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {roadmapSkills.map((sk) => (
+                    <tr key={sk.id}>
+                      <td className="py-2 pr-3 align-top font-semibold text-foreground">
+                        <Link href={`/skill/${sk.parentSkillSlug}`} className="hover:underline">
+                          {sk.title}
+                        </Link>
+                      </td>
+                      {AGE_BANDS.map((band) => {
+                        const locB = localizeAgeBand(band.key, locale);
+                        const txt =
+                          sk.ageGuidance?.[band.key] ||
+                          `${locB.bloomStage}: ${locB.focusGuidance}`;
+                        return (
+                          <td
+                            key={band.key}
+                            className={`px-2 py-2 align-top ${
+                              band.key === activeAgeBand.key
+                                ? "bg-[var(--phase-0-tint)]/60 font-medium text-foreground"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {txt}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {openPanel === "settings" && (
+          <div className="space-y-4 rounded-[10px] border border-border bg-secondary/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-foreground">{t("settingsTitle")}</h2>
+              <button
+                type="button"
+                onClick={() => void handleRegenerateTemplate()}
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-3-accent)] hover:opacity-90"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />{" "}
+                {t("regenerateTemplate", { mode: presetLabel })}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {profile.schoolWindows.map((win) => (
+                <div
+                  key={win.dayOfWeek}
+                  className="flex items-center gap-1.5 rounded-[8px] border border-border bg-[var(--node-surface)] p-2 text-xs"
+                >
+                  <input
+                    type="checkbox"
+                    checked={win.enabled}
+                    onChange={(e) =>
+                      void updateSchoolWindow(win.dayOfWeek, { enabled: e.target.checked })
+                    }
+                  />
+                  <span className="w-16 truncate font-semibold text-foreground">
+                    {days[win.dayOfWeek]}
+                  </span>
+                  <input
+                    type="time"
+                    disabled={!win.enabled}
+                    value={minutesToHHMM(win.startMin)}
+                    onChange={(e) =>
+                      void updateSchoolWindow(win.dayOfWeek, {
+                        startMin: hhmmToMinutes(e.target.value),
+                      })
+                    }
+                    className="rounded border border-border bg-background px-1 py-0.5 text-[11px] disabled:opacity-40"
+                  />
+                  <span className="text-muted-foreground">–</span>
+                  <input
+                    type="time"
+                    disabled={!win.enabled}
+                    value={minutesToHHMM(win.endMin)}
+                    onChange={(e) =>
+                      void updateSchoolWindow(win.dayOfWeek, {
+                        endMin: hhmmToMinutes(e.target.value),
+                      })
+                    }
+                    className="rounded border border-border bg-background px-1 py-0.5 text-[11px] disabled:opacity-40"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Weekly Metrics Strip */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs">
+          <span className="font-semibold text-foreground">
+            {t("summary", {
+              hours: weeklyMetrics.totalActiveHours,
+              skills: weeklyMetrics.uniqueSkillCount,
+              modules: weeklyMetrics.totalModulesChecked,
+              logs: recentLogs.length,
+            })}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {weeklyMetrics.sortedCats.slice(0, 6).map(([catKey, mins]) => {
+              const meta = CATEGORY_STYLE[catKey];
+              const Icon = meta.icon;
+              return (
+                <span
+                  key={catKey}
+                  className="inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium"
+                  style={{
+                    backgroundColor: meta.tintVar,
+                    borderColor: meta.borderVar,
+                    color: meta.accentVar,
+                  }}
+                >
+                  <Icon className="h-3 w-3" />
+                  {t(`cat_${catKey}`)}: {(mins / 60).toFixed(1)}
+                  {t("hoursShort")}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {statusMessage && (
+          <div className="flex items-center justify-between gap-2 rounded-[8px] border border-border bg-accent/60 px-3 py-2 text-xs text-foreground">
+            <span>{statusMessage}</span>
+            <button
+              type="button"
+              onClick={() => setStatusMessage("")}
+              aria-label={t("closeBtn")}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {conflictsMap.size > 0 && (
+          <div className="flex flex-col justify-between gap-2 rounded-[9px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] p-3 sm:flex-row sm:items-center">
+            <p className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--phase-3-accent)]" />
+              {t("sabbathConflictText", {
+                count: conflictsMap.size,
+                sunset: minutesToHHMM(sabbathWindow.fridaySunsetMin),
+                prep: minutesToHHMM(sabbathWindow.prepStartMin),
+              })}
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleAutoFixSabbath()}
+              className="shrink-0 rounded-[7px] bg-[var(--phase-3-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+            >
+              {t("autoFixSabbath")}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Mobile Day Selector */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+        {days.map((d, idx) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => setMobileDay(idx)}
+            className={`shrink-0 rounded-[8px] border px-3 py-2 text-xs font-semibold ${
+              mobileDay === idx
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-[var(--node-surface)] text-foreground"
+            }`}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+
+      {/* 7-Day Architectural Schedule Board */}
+      <section className="grid grid-cols-1 gap-3 lg:grid-cols-7">
+        {days.map((dayName, dayIdx) => {
+          const dayItems = visibleBlocks
+            .filter((b) => b.dayOfWeek === dayIdx)
+            .sort((a, b) => a.startMin - b.startMin);
+          const isSabbathDay = profile.sabbathEnabled && dayIdx === profile.sabbathEndDow;
+
+          return (
+            <div
+              key={dayName}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => {
+                if (!dragBlockId) return;
+                const found = blocks.find((x) => x.id === dragBlockId);
+                if (found) {
+                  void handleSaveBlock({
+                    ...found,
+                    dayOfWeek: dayIdx,
+                    version: found.version + 1,
+                    updatedAt: new Date().toISOString(),
+                  });
+                }
+                setDragBlockId(null);
+              }}
+              className={`${
+                mobileDay === dayIdx ? "flex" : "hidden lg:flex"
+              } min-h-[320px] flex-col space-y-2.5 rounded-[12px] border p-3 ${
+                isSabbathDay
+                  ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/25"
+                  : "border-[var(--node-border)] bg-[var(--node-surface)]/70"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1.5 border-b border-border pb-2">
+                <h2 className="truncate text-sm font-semibold text-foreground">{dayName}</h2>
+                {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--phase-3-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--phase-3-accent)]">
+                    <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
+                    {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
+                  </span>
+                )}
+                {isSabbathDay && (
+                  <span
+                    title={`${t("sabbathTag")} · ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--phase-0-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--phase-0-accent)]"
+                  >
+                    <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                    {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 space-y-2">
+                {dayItems.map((b) => {
+                  const meta = CATEGORY_STYLE[b.category] ?? CATEGORY_STYLE.learning_meta;
+                  const CatIcon = meta.icon;
+                  const conflict = conflictsMap.get(b.id);
+                  const doneToday = b.completedDates?.includes(todayIso);
+                  const displayTitle = localizeScheduleBlockTitle(b.objectTitle, locale);
+                  const bp = buildActivityBlueprint(b, activeAge, profile.longTermGoal, locale);
+                  const syl = syllabusMap[b.id];
+                  const totalMods = bp.modules.length + (syl?.customModules?.length ?? 0);
+                  const doneMods = syl?.checkedModuleIds?.length ?? 0;
+                  const modPct = totalMods > 0 ? Math.round((doneMods / totalMods) * 100) : 0;
+
+                  return (
+                    <div
+                      key={b.id}
+                      draggable
+                      onDragStart={() => setDragBlockId(b.id)}
+                      onClick={() => openBlockDrawer(b, "syllabus")}
+                      className={`group relative flex cursor-pointer overflow-hidden rounded-[9px] border bg-[var(--node-surface)] transition-[transform,border-color] duration-150 hover:-translate-y-0.5 ${
+                        conflict
+                          ? "border-[var(--phase-3-accent)] ring-1 ring-[var(--phase-3-accent)]"
+                          : "border-[var(--node-border)]"
+                      } ${doneToday ? "opacity-65" : ""}`}
+                    >
+                      <div
+                        aria-hidden="true"
+                        className="w-[3.5px] shrink-0"
+                        style={{ backgroundColor: meta.accentVar }}
+                      />
+
+                      <div className="min-w-0 flex-1 space-y-1.5 p-2.5">
+                        {/* Single-Line Zero-Wrap Time Pill + Done Toggle */}
+                        <div className="flex items-center justify-between gap-1.5">
+                          <button
+                            type="button"
+                            title={t("editTimeTitle")}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openBlockDrawer(b, "edit");
+                            }}
+                            className="whitespace-nowrap rounded-[4px] px-1 py-0.5 font-mono text-[10.5px] font-semibold tracking-tight text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
+                          </button>
+
+                          <button
+                            type="button"
+                            title={t("markDone")}
+                            aria-label={`${t("markDone")}: ${displayTitle}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleToggleDoneToday(b);
+                            }}
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                              doneToday
+                                ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                                : "border-border bg-background text-muted-foreground hover:border-foreground"
+                            }`}
+                          >
+                            <Check className="h-3 w-3" strokeWidth={2.5} />
+                          </button>
+                        </div>
+
+                        <div className="flex items-start gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px]"
+                            style={{
+                              backgroundColor: meta.tintVar,
+                              color: meta.accentVar,
+                            }}
+                          >
+                            <CatIcon className="h-2.5 w-2.5" />
+                          </span>
+                          <p
+                            className={`text-xs font-semibold leading-snug text-foreground ${
+                              doneToday ? "line-through" : ""
+                            }`}
+                          >
+                            {displayTitle}
+                          </p>
+                        </div>
+
+                        {b.category !== "rest" && (
+                          <div className="space-y-1 pt-0.5">
+                            <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                              <span className="inline-flex items-center gap-1">
+                                <ListChecks className="h-2.5 w-2.5" />
+                                {doneMods}/{totalMods} {t("modulesUnit")}
+                              </span>
+                              <span className="font-mono">{modPct}%</span>
+                            </div>
+                            <div className="h-1 w-full overflow-hidden rounded-full bg-border">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${modPct}%`,
+                                  backgroundColor: meta.accentVar,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {conflict && (
+                          <p className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--phase-3-accent)]">
+                            <AlertTriangle className="h-3 w-3 shrink-0" /> {t("nearSabbath")}
+                          </p>
+                        )}
+
+                        {/* Clean Zero-Wrap 1-Click Time Shift & Edit Action Row */}
+                        <div className="flex items-center justify-between gap-1 border-t border-border/60 pt-1.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              title={t("shiftEarlier")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleNudgeBlockTime(b, -15);
+                              }}
+                              className="rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                            >
+                              -15m
+                            </button>
+                            <button
+                              type="button"
+                              title={t("shiftLater")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleNudgeBlockTime(b, 15);
+                              }}
+                              className="rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                            >
+                              +15m
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            title={t("editActivity")}
+                            aria-label={`${t("editActivity")}: ${displayTitle}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openBlockDrawer(b, "edit");
+                            }}
+                            className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openBlockDrawer(null, "edit", dayIdx)}
+                className="inline-flex w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-border py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+              >
+                <Plus className="h-3.5 w-3.5" /> {dayName}
+              </button>
+            </div>
+          );
+        })}
+      </section>
+
+      <ProfileManagerModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        profiles={profiles}
+        activeProfile={profile}
+        authEmail={user?.email ?? null}
+        onSwitchProfile={(id) => void switchProfile(id)}
+        onSaveProfile={handleSaveProfileModal}
+        onDeleteProfile={handleDeleteProfile}
+      />
+
+      <ActivityMentorDrawer
+        open={drawerOpen}
+        initialTab={drawerTab}
+        initialDay={drawerInitialDay}
+        block={activeBlock}
+        profile={profile}
+        activeAge={activeAge}
+        modePreset={modePreset}
+        blocks={blocks}
+        syllabusMap={syllabusMap}
+        userId={user?.id}
+        onClose={() => setDrawerOpen(false)}
+        onSaveBlock={handleSaveBlock}
+        onDeleteBlock={handleDeleteBlock}
+        onSaveSyllabus={handleSaveSyllabus}
+        onApplyAiMutations={handleApplyAiMutations}
+        onCustomCatalogCreated={(item) => {
+          setCustomCatalogItems((prev) => [...prev, item]);
+          setCatalogCount((c) => c + 1);
+        }}
+      />
+    </div>
+  );
+}
