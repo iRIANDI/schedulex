@@ -10,32 +10,56 @@ import {
   Network,
   Sparkles,
   Trash2,
+  Plus,
 } from "lucide-react";
-import type { CatalogObjectKind, ScheduleCatalogObject } from "@/types/schedule";
+import type {
+  CatalogObjectKind,
+  ScheduleCatalogObject,
+  ScheduleCategory,
+  SelectedWizardSkill,
+} from "@/types/schedule";
 import { resolveCatalogObjectForAge } from "@/lib/age-progression";
-import { searchCatalogHybrid } from "@/lib/schedule-sync";
+import { createCustomCatalogObject } from "@/lib/catalog-builder";
+import { saveCustomCatalogOfflineFirst, searchCatalogHybrid } from "@/lib/schedule-sync";
+import { hhmmToMinutes } from "@/lib/sunset-sabbath";
 import { PHASES } from "@/lib/constants";
 import { ActionButton } from "@/components/ui/action-button";
 import { animateSurfaceEntrance } from "@/lib/motion";
 
+const CUSTOM_CATEGORIES: ScheduleCategory[] = [
+  "sports",
+  "music",
+  "math",
+  "communication",
+  "ai_tech",
+  "finance_biz",
+  "learning_meta",
+  "wellness",
+  "play",
+  "sabbath",
+];
+
 interface SkillTreePickerModalProps {
   open: boolean;
   learnerAge: number;
-  selectedSkills: ScheduleCatalogObject[];
-  onChangeSelected: (skills: ScheduleCatalogObject[]) => void;
+  userId?: string | null;
+  selectedItems: SelectedWizardSkill[];
+  onChangeSelected: (items: SelectedWizardSkill[]) => void;
   onClose: () => void;
 }
 
 export function SkillTreePickerModal({
   open,
   learnerAge,
-  selectedSkills,
+  userId,
+  selectedItems,
   onChangeSelected,
   onClose,
 }: SkillTreePickerModalProps) {
   const t = useTranslations("schedule");
   const tTree = useTranslations("tree");
   const locale = useLocale();
+  const days = [t("day0"), t("day1"), t("day2"), t("day3"), t("day4"), t("day5"), t("day6")];
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -52,9 +76,18 @@ export function SkillTreePickerModal({
   const [totalEstimate, setTotalEstimate] = useState(0);
   const [loading, setLoading] = useState(false);
 
+  // Quick-add custom course / activity (e.g. "Les Berenang", "Les Piano Privat")
+  const [showCustomCreator, setShowCustomCreator] = useState(false);
+  const [customTitle, setCustomTitle] = useState("");
+  const [customCategory, setCustomCategory] = useState<ScheduleCategory>("sports");
+  const [customDuration, setCustomDuration] = useState(60);
+  const [customDays, setCustomDays] = useState<number[]>([]);
+  const [customStartTime, setCustomStartTime] = useState("");
+  const [creatingCustom, setCreatingCustom] = useState(false);
+
   const selectedIds = useMemo(
-    () => new Set(selectedSkills.map((s) => s.id)),
-    [selectedSkills]
+    () => new Set(selectedItems.map((s) => s.catalog.id)),
+    [selectedItems]
   );
 
   const runSearch = useCallback(
@@ -116,11 +149,45 @@ export function SkillTreePickerModal({
     };
   }, [open, runSearch]);
 
-  const toggleSkill = (item: ScheduleCatalogObject) => {
-    if (selectedIds.has(item.id)) {
-      onChangeSelected(selectedSkills.filter((s) => s.id !== item.id));
+  const toggleSkill = (catalog: ScheduleCatalogObject) => {
+    if (selectedIds.has(catalog.id)) {
+      onChangeSelected(selectedItems.filter((s) => s.catalog.id !== catalog.id));
     } else {
-      onChangeSelected([...selectedSkills, item]);
+      onChangeSelected([...selectedItems, { catalog }]);
+    }
+  };
+
+  const handleCreateCustomCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const titleClean = (customTitle || query).trim();
+    if (titleClean.length < 2 || creatingCustom) return;
+    setCreatingCustom(true);
+    try {
+      const customObj = createCustomCatalogObject({
+        title: titleClean,
+        summary: titleClean,
+        category: customCategory,
+        defaultDurationMin: customDuration,
+        minAge: 4,
+        maxAge: 99,
+        tags: [titleClean, customCategory, "custom"],
+      });
+      await saveCustomCatalogOfflineFirst(customObj, userId);
+
+      const newEntry: SelectedWizardSkill = {
+        catalog: customObj,
+        preferredDays: customDays.length > 0 ? [...customDays].sort((a, b) => a - b) : undefined,
+        preferredStartMin: customStartTime ? hhmmToMinutes(customStartTime) : undefined,
+        durationMin: customDuration,
+      };
+      onChangeSelected([...selectedItems, newEntry]);
+      setCustomTitle("");
+      setCustomDays([]);
+      setCustomStartTime("");
+      setShowCustomCreator(false);
+      void runSearch(null, false);
+    } finally {
+      setCreatingCustom(false);
     }
   };
 
@@ -150,11 +217,11 @@ export function SkillTreePickerModal({
           dialogRef.current?.close();
         }
       }}
-      className="m-auto w-[min(780px,calc(100vw-1.5rem))] overflow-visible rounded-[14px] border border-[var(--node-border)] bg-transparent p-0 shadow-2xl"
+      className="m-auto w-[min(820px,calc(100vw-1.5rem))] overflow-visible rounded-[14px] border border-[var(--node-border)] bg-transparent p-0 shadow-2xl"
     >
       <div
         ref={surfaceRef}
-        className="flex max-h-[86vh] flex-col overflow-hidden rounded-[14px] bg-[var(--node-surface)] text-foreground"
+        className="flex max-h-[88vh] flex-col overflow-hidden rounded-[14px] bg-[var(--node-surface)] text-foreground"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-border bg-secondary/35 px-5 py-4">
@@ -175,15 +242,128 @@ export function SkillTreePickerModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => dialogRef.current?.close()}
-            aria-label={t("closeBtn")}
-            className="cursor-pointer rounded-[8px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2">
+            <ActionButton
+              lockMs={100}
+              onClick={() => {
+                if (!showCustomCreator && query.trim() && !customTitle) {
+                  setCustomTitle(query.trim());
+                }
+                setShowCustomCreator((v) => !v);
+              }}
+              icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+              className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--phase-2-accent)] transition-opacity hover:opacity-90"
+            >
+              {t("customCourseBtn")}
+            </ActionButton>
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label={t("closeBtn")}
+              className="cursor-pointer rounded-[8px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
+
+        {/* Inline Custom Course Creator (e.g. "Les Berenang", "Les Piano Privat") */}
+        {showCustomCreator && (
+          <form
+            onSubmit={handleCreateCustomCourse}
+            className="space-y-3 border-b border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/35 px-5 py-3.5"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-foreground">{t("customCourseFormTitle")}</p>
+              <button
+                type="button"
+                onClick={() => setShowCustomCreator(false)}
+                className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                {t("closeBtn")}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+              <input
+                type="text"
+                required
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder={t("customCourseNamePlaceholder")}
+                className="rounded-[8px] border border-border bg-background px-3 py-1.5 text-xs text-foreground sm:col-span-2"
+              />
+              <select
+                value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value as ScheduleCategory)}
+                className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+              >
+                {CUSTOM_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`cat_${c}`)}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={customDuration}
+                onChange={(e) => setCustomDuration(Number(e.target.value))}
+                className="rounded-[8px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+              >
+                {[30, 45, 60, 90, 120, 150, 180].map((m) => (
+                  <option key={m} value={m}>
+                    {m}m
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 text-[11px] text-muted-foreground">
+                  {t("customCourseDayOptional")}
+                </span>
+                {days.map((d, idx) => {
+                  const picked = customDays.includes(idx);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() =>
+                        setCustomDays((prev) =>
+                          prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
+                        )
+                      }
+                      className={`cursor-pointer rounded-[5px] border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                        picked
+                          ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {d.slice(0, 3)}
+                    </button>
+                  );
+                })}
+                <input
+                  type="time"
+                  value={customStartTime}
+                  onChange={(e) => setCustomStartTime(e.target.value)}
+                  aria-label={t("editStartLabel")}
+                  className="ml-1 rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
+                />
+              </div>
+
+              <ActionButton
+                type="submit"
+                loading={creatingCustom}
+                disabled={!(customTitle || query).trim()}
+                icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                className="inline-flex items-center gap-1 rounded-[7px] bg-[var(--phase-2-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
+              >
+                {t("customCourseAddBtn")}
+              </ActionButton>
+            </div>
+          </form>
+        )}
 
         {/* Search & Dynamic Filters */}
         <div className="space-y-3 border-b border-border bg-background/60 px-5 py-3.5">
@@ -290,8 +470,21 @@ export function SkillTreePickerModal({
               <span>{t("skillPickerLoading")}</span>
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-[10px] border border-dashed border-border py-10 text-center text-xs text-muted-foreground">
-              {t("skillPickerEmpty")}
+            <div className="space-y-3 rounded-[10px] border border-dashed border-border p-6 text-center">
+              <p className="text-xs text-muted-foreground">{t("skillPickerEmpty")}</p>
+              {query.trim().length >= 2 && (
+                <ActionButton
+                  lockMs={120}
+                  onClick={() => {
+                    setCustomTitle(query.trim());
+                    setShowCustomCreator(true);
+                  }}
+                  icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--phase-2-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+                >
+                  {t("customCourseCreateFromQuery", { query: query.trim() })}
+                </ActionButton>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -372,9 +565,9 @@ export function SkillTreePickerModal({
           <div className="flex items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-1 font-semibold text-[var(--phase-2-accent)]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("skillPickerSelectedCount", { count: selectedSkills.length })}
+              {t("skillPickerSelectedCount", { count: selectedItems.length })}
             </span>
-            {selectedSkills.length > 0 && (
+            {selectedItems.length > 0 && (
               <ActionButton
                 lockMs={120}
                 onClick={() => onChangeSelected([])}
@@ -392,7 +585,7 @@ export function SkillTreePickerModal({
             icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
             className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--phase-0-accent)] px-4 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
           >
-            {t("skillPickerApplyBtn", { count: selectedSkills.length })}
+            {t("skillPickerApplyBtn", { count: selectedItems.length })}
           </ActionButton>
         </div>
       </div>

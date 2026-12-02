@@ -281,3 +281,13 @@ export interface ActivityLogCursorPage {
   nextCursor: string | null;
   hasMore: boolean;
 }
+
+export interface SelectedWizardSkill {
+  catalog: ScheduleCatalogObject;
+  /** Optional explicit day(s) of week (0=Mon..6=Sun) pinned by the learner/parent (e.g. Les Berenang on Sunday) */
+  preferredDays?: number[];
+  /** Optional explicit start time in minutes since midnight (e.g. 540 = 09:00) */
+  preferredStartMin?: number;
+  /** Optional explicit duration in minutes (e.g. 60, 90, 120) */
+  durationMin?: number;
+}

@@ -4,6 +4,7 @@ import type {
   ScheduleCatalogObject,
   ScheduleCategory,
   SchoolWindowRule,
+  SelectedWizardSkill,
 } from "@/types/schedule";
 import {
   calculateAgeYears,
@@ -80,7 +81,7 @@ export function generateDynamicScheduleTemplate(
   catalogLookup: Map<string, ScheduleCatalogObject>,
   modePreset: "normal" | "exam" | "holiday" = "normal",
   referenceDate: Date = new Date(),
-  selectedSkills?: ScheduleCatalogObject[]
+  selectedSkills?: Array<ScheduleCatalogObject | SelectedWizardSkill>
 ): ScheduleBlock[] {
   const age = calculateAgeYears(profile.birthDate, referenceDate);
   const ageBand = getAgeBandForAge(age);
@@ -192,36 +193,47 @@ export function generateDynamicScheduleTemplate(
     }
   }
 
-  // If user dynamically chose specific Skill Tree nodes in the Onboarding Picker Modal,
-  // synthesize a personalized 7-day board populated directly with those EXACT Skill Tree items!
+  // If user dynamically chose specific Skill Tree nodes or custom courses ("Les Berenang", etc.),
+  // place pinned days/times FIRST, then distribute remaining chosen skills cleanly across open weekly slots!
   if (selectedSkills && selectedSkills.length > 0) {
-    let cursor = 0;
-    const nextSkillBlock = (
+    const normalized: SelectedWizardSkill[] = selectedSkills.map((item) =>
+      "catalog" in item ? item : { catalog: item }
+    );
+
+    const pinnedEntries = normalized.filter(
+      (x) => x.preferredDays && x.preferredDays.length > 0
+    );
+    const flexPool = normalized.filter(
+      (x) => !x.preferredDays || x.preferredDays.length === 0
+    );
+    const rotationPool = flexPool.length > 0 ? flexPool : normalized;
+
+    const buildFromEntry = (
+      entry: SelectedWizardSkill,
       dayOfWeek: number,
       startMin: number,
-      maxEndMin: number
+      endMin: number,
+      locked: boolean
     ): ScheduleBlock => {
-      const skill = selectedSkills[cursor % selectedSkills.length];
-      cursor++;
+      const skill = entry.catalog;
       const resolved = resolveCatalogObjectForAge(skill, age);
-      const dur = Math.min(
-        Math.max(25, resolved.recommendedDurationMin),
-        Math.max(25, maxEndMin - startMin)
-      );
       return {
         id: generateUlid(),
         profileId: profile.id,
         catalogObjectId: skill.id,
-        skillSlug: skill.parentSkillSlug && skill.parentSkillSlug !== "custom" ? skill.parentSkillSlug : skill.slug,
+        skillSlug:
+          skill.parentSkillSlug && skill.parentSkillSlug !== "custom"
+            ? skill.parentSkillSlug
+            : skill.slug,
         objectTitle: skill.title,
         category: skill.category,
         recurrenceType: "weekly",
         dayOfWeek,
         startMin,
-        endMin: startMin + dur,
+        endMin,
         modePreset,
-        isLocked: false,
-        sabbathPolicy: "protect",
+        isLocked: locked,
+        sabbathPolicy: skill.category === "sabbath" ? "worship_allowed" : "protect",
         notes: resolved.adaptedGuidance || skill.summary || "",
         targetAgeBand: ageBand.key,
         completedDates: [],
@@ -230,21 +242,56 @@ export function generateDynamicScheduleTemplate(
       };
     };
 
-    // Mon–Thu (0..3): Afternoon slot 1, Afternoon slot 2, Evening slot + Sleep anchor
+    const overlapsExisting = (dayOfWeek: number, startMin: number, endMin: number) =>
+      blocks.some(
+        (b) =>
+          b.dayOfWeek === dayOfWeek &&
+          b.startMin < endMin &&
+          b.endMin > startMin
+      );
+
+    // 1. Place all user-pinned custom courses / skills first (e.g. "Les Berenang" Sun 09:00–11:00)
+    for (const entry of pinnedEntries) {
+      const resolved = resolveCatalogObjectForAge(entry.catalog, age);
+      const dur = Math.max(20, entry.durationMin ?? resolved.recommendedDurationMin);
+      for (const dayIdx of entry.preferredDays || []) {
+        const startMin =
+          entry.preferredStartMin !== undefined
+            ? entry.preferredStartMin
+            : dayIdx === 6
+              ? 9 * 60
+              : 15 * 60;
+        const endMin = Math.min(22 * 60, startMin + dur);
+        blocks.push(buildFromEntry(entry, dayIdx, startMin, endMin, true));
+      }
+    }
+
+    // 2. Fill remaining open afternoon/evening/weekend slots round-robin without overlapping pinned courses
+    let cursor = 0;
+    const placeFlexIfOpen = (dayOfWeek: number, startMin: number, maxEndMin: number) => {
+      const entry = rotationPool[cursor % rotationPool.length];
+      const resolved = resolveCatalogObjectForAge(entry.catalog, age);
+      const desiredDur = entry.durationMin ?? resolved.recommendedDurationMin;
+      const dur = Math.min(Math.max(25, desiredDur), Math.max(25, maxEndMin - startMin));
+      const endMin = startMin + dur;
+      if (overlapsExisting(dayOfWeek, startMin, endMin)) return startMin + dur;
+      cursor++;
+      blocks.push(buildFromEntry(entry, dayOfWeek, startMin, endMin, false));
+      return endMin;
+    };
+
+    // Mon–Thu (0..3)
     for (let d = 0; d <= 3; d++) {
       const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
       const afternoonStart =
         !isHoliday && schoolWin && schoolWin.enabled
           ? Math.max(13 * 60 + 45, schoolWin.endMin + 75)
           : 14 * 60;
-      const slot1 = nextSkillBlock(d, afternoonStart, afternoonStart + 60);
-      const slot2Start = slot1.endMin + 20;
-      const slot2 = nextSkillBlock(d, slot2Start, Math.min(18 * 60, slot2Start + 60));
-      const eve = nextSkillBlock(d, 19 * 60, 20 * 60);
+      const end1 = placeFlexIfOpen(d, afternoonStart, afternoonStart + 60);
+      const slot2Start = end1 + 20;
+      placeFlexIfOpen(d, slot2Start, Math.min(18 * 60, slot2Start + 60));
+      placeFlexIfOpen(d, 19 * 60, 20 * 60);
       blocks.push(
-        slot1,
-        slot2,
-        eve,
         makeBlock(
           d,
           20 * 60 + 30,
@@ -263,10 +310,9 @@ export function generateDynamicScheduleTemplate(
     const friLimit = profile.sabbathEnabled
       ? Math.max(14 * 60 + 30, sabbathWin.prepStartMin)
       : 18 * 60;
-    const fri1 = nextSkillBlock(4, 13 * 60 + 15, Math.min(friLimit, 14 * 60 + 30));
-    blocks.push(fri1);
-    if (fri1.endMin + 45 <= friLimit) {
-      blocks.push(nextSkillBlock(4, fri1.endMin + 15, friLimit));
+    const fri1End = placeFlexIfOpen(4, 13 * 60 + 15, Math.min(friLimit, 14 * 60 + 30));
+    if (fri1End + 45 <= friLimit) {
+      placeFlexIfOpen(4, fri1End + 15, friLimit);
     }
 
     if (profile.sabbathEnabled) {
@@ -317,17 +363,14 @@ export function generateDynamicScheduleTemplate(
         )
       );
     } else {
-      // Saturday study slots when Sabbath guard is OFF
-      const sat1 = nextSkillBlock(5, 9 * 60 + 30, 11 * 60);
-      const sat2 = nextSkillBlock(5, 14 * 60, 15 * 60 + 30);
-      blocks.push(sat1, sat2);
+      placeFlexIfOpen(5, 9 * 60 + 30, 11 * 60);
+      placeFlexIfOpen(5, 14 * 60, 15 * 60 + 30);
     }
 
-    // Sunday (6): Morning + Afternoon exploration of chosen Skill Tree nodes
-    const sun1 = nextSkillBlock(6, 9 * 60 + 30, 11 * 60);
-    const sun2 = nextSkillBlock(6, 14 * 60, 15 * 60 + 15);
-    const sun3 = nextSkillBlock(6, 15 * 60 + 45, 17 * 60);
-    blocks.push(sun1, sun2, sun3);
+    // Sunday (6)
+    placeFlexIfOpen(6, 9 * 60 + 30, 11 * 60);
+    placeFlexIfOpen(6, 14 * 60, 15 * 60 + 15);
+    placeFlexIfOpen(6, 15 * 60 + 45, 17 * 60);
     return blocks;
   }
 
