@@ -98,6 +98,7 @@ import {
   pullSyllabusFromSupabase,
   saveActivityLogOfflineFirst,
   saveBlockOfflineFirst,
+  saveBlocksBatchOfflineFirst,
   saveProfileOfflineFirst,
   saveSyllabusProgressOfflineFirst,
   syncWithGoogleSheetsWebhook,
@@ -185,6 +186,10 @@ export function ScheduleWorkspace() {
     createInitialLearnerProfile({ displayName: "" })
   );
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
+  const blocksRef = useRef<ScheduleBlock[]>([]);
+  useEffect(() => {
+    blocksRef.current = blocks;
+  }, [blocks]);
   const [syllabusMap, setSyllabusMap] = useState<Record<string, ActivitySyllabusProgress>>({});
   const [recentLogs, setRecentLogs] = useState<ScheduleActivityLog[]>([]);
   const [customCatalogItems, setCustomCatalogItems] = useState<ScheduleCatalogObject[]>([]);
@@ -421,15 +426,12 @@ export function ScheduleWorkspace() {
       }
 
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        await pullDeltaFromSupabase(currentProfile.id);
+        await flushOutboxToSupabase(user.id);
+        await pullDeltaFromSupabase(currentProfile.id, { fullReconcile: true });
         await pullSyllabusFromSupabase(currentProfile.id);
       }
 
-      let savedBlocks = await getBlocksLocal(currentProfile.id);
-      if (savedBlocks.length === 0) {
-        savedBlocks = generateDynamicScheduleTemplate(currentProfile, catalogMap, "normal");
-        await upsertBlocksLocal(savedBlocks);
-      }
+      const savedBlocks = await getBlocksLocal(currentProfile.id);
 
       const unknownIds = savedBlocks
         .map((b) => b.catalogObjectId)
@@ -495,9 +497,7 @@ export function ScheduleWorkspace() {
       selectedItems,
       napConfig
     );
-    for (const blk of generated) {
-      await saveBlockOfflineFirst(blk, user?.id);
-    }
+    await saveBlocksBatchOfflineFirst(generated, user?.id);
 
     const firstWin =
       newProfile.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
@@ -539,11 +539,11 @@ export function ScheduleWorkspace() {
     if (friSchoolWin) {
       setUniformFriEnd(minutesToHHMM(friSchoolWin.endMin));
     }
-    let savedBlocks = await getBlocksLocal(found.id);
-    if (savedBlocks.length === 0) {
-      savedBlocks = generateDynamicScheduleTemplate(found, catalogMap, modePreset);
-      await upsertBlocksLocal(savedBlocks);
+    if (user?.id && typeof navigator !== "undefined" && navigator.onLine) {
+      await pullDeltaFromSupabase(found.id, { fullReconcile: true });
+      await pullSyllabusFromSupabase(found.id);
     }
+    const savedBlocks = await getBlocksLocal(found.id);
     const sylRows = await getAllSyllabusProgressForProfile(found.id);
     const sylRecord: Record<string, ActivitySyllabusProgress> = {};
     for (const s of sylRows) sylRecord[s.blockId] = s;
@@ -565,7 +565,7 @@ export function ScheduleWorkspace() {
     }
     if (isNew) {
       const starterBlocks = generateDynamicScheduleTemplate(next, catalogMap, "normal");
-      await upsertBlocksLocal(starterBlocks);
+      await saveBlocksBatchOfflineFirst(starterBlocks, user?.id);
       setProfiles((prev) => [...prev, next]);
       setProfile(next);
       setBlocks(starterBlocks);
@@ -621,7 +621,7 @@ export function ScheduleWorkspace() {
     const nowIso = new Date().toISOString();
     const targetDaySet = affectedDays ? new Set(affectedDays) : null;
     const changed: ScheduleBlock[] = [];
-    const nextBlocks = [...blocks];
+    const nextBlocks = [...blocksRef.current];
 
     for (const win of nextWindows) {
       if (targetDaySet && !targetDaySet.has(win.dayOfWeek)) continue;
@@ -684,9 +684,7 @@ export function ScheduleWorkspace() {
 
     if (changed.length > 0) {
       setBlocks(nextBlocks);
-      for (const blk of changed) {
-        await saveBlockOfflineFirst(blk, user?.id);
-      }
+      await saveBlocksBatchOfflineFirst(changed, user?.id);
       const pending = await getPendingOutbox();
       setPendingSyncCount(pending.length);
     }
@@ -779,10 +777,8 @@ export function ScheduleWorkspace() {
       }
     }
 
-    for (const blk of toSave) {
-      await saveBlockOfflineFirst(blk, user?.id);
-    }
     if (toSave.length > 0) {
+      await saveBlocksBatchOfflineFirst(toSave, user?.id);
       setBlocks((prev) => {
         const map = new Map(prev.map((x) => [x.id, x]));
         for (const blk of toSave) map.set(blk.id, blk);
@@ -817,9 +813,7 @@ export function ScheduleWorkspace() {
       version: b.version + 1,
       updatedAt: nowIso,
     }));
-    for (const blk of deleted) {
-      await saveBlockOfflineFirst(blk, user?.id);
-    }
+    await saveBlocksBatchOfflineFirst(deleted, user?.id);
     setBlocks((prev) => {
       const map = new Map(prev.map((x) => [x.id, x]));
       for (const blk of deleted) map.set(blk.id, blk);
@@ -863,9 +857,7 @@ export function ScheduleWorkspace() {
       return;
     }
     if (updatedBlocks.length === 0) return;
-    for (const blk of updatedBlocks) {
-      await saveBlockOfflineFirst(blk, user?.id);
-    }
+    await saveBlocksBatchOfflineFirst(updatedBlocks, user?.id);
     setBlocks((prev) => {
       const map = new Map(prev.map((x) => [x.id, x]));
       for (const blk of updatedBlocks) {
@@ -992,11 +984,8 @@ export function ScheduleWorkspace() {
   const handlePresetSwitch = async (nextMode: "normal" | "exam" | "holiday") => {
     setModePreset(nextMode);
     const existingForMode = blocks.filter((b) => b.modePreset === nextMode && !b.deletedAt);
-    if (existingForMode.length === 0) {
+    if (existingForMode.length === 0 && !canEdit) {
       const generated = generateDynamicScheduleTemplate(profile, catalogMap, nextMode);
-      if (canEdit) {
-        await upsertBlocksLocal(generated);
-      }
       setBlocks((prev) => [...prev, ...generated]);
     }
   };
@@ -1010,7 +999,7 @@ export function ScheduleWorkspace() {
     const adapted = adaptBlocksToLearnerAge(modeBlocks, catalogMap, activeAge);
     const adaptedMap = new Map(adapted.map((b) => [b.id, b]));
     setBlocks((prev) => prev.map((b) => adaptedMap.get(b.id) ?? b));
-    for (const blk of adapted) await saveBlockOfflineFirst(blk, user?.id);
+    await saveBlocksBatchOfflineFirst(adapted, user?.id);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
     setStatusMessage(`${adapted.length} blocks adapted → Age ${activeAge} (${activeAgeBand.gradeLabel}).`);
@@ -1025,14 +1014,31 @@ export function ScheduleWorkspace() {
     const toDelete = blocks
       .filter((b) => b.modePreset === modePreset && !b.deletedAt)
       .map((b) => ({ ...b, deletedAt: nowIso, version: b.version + 1, updatedAt: nowIso }));
-    for (const d of toDelete) await saveBlockOfflineFirst(d, user?.id);
 
     const fresh = generateDynamicScheduleTemplate(profile, catalogMap, modePreset);
-    for (const f of fresh) await saveBlockOfflineFirst(f, user?.id);
+    await saveBlocksBatchOfflineFirst([...toDelete, ...fresh], user?.id);
     setBlocks((prev) => [...prev.filter((b) => b.modePreset !== modePreset), ...fresh]);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
     setStatusMessage(`Template "${modePreset}" regenerated.`);
+  };
+
+  const handleClearCurrentModeBlocks = async () => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const toDelete = blocks
+      .filter((b) => b.modePreset === modePreset && !b.deletedAt)
+      .map((b) => ({ ...b, deletedAt: nowIso, version: b.version + 1, updatedAt: nowIso }));
+    if (toDelete.length === 0) return;
+
+    await saveBlocksBatchOfflineFirst(toDelete, user?.id);
+    setBlocks((prev) => prev.filter((b) => b.modePreset !== modePreset));
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+    setStatusMessage(t("scheduleClearedMsg", { count: toDelete.length }));
   };
 
   const handleToggleDoneToday = async (
@@ -1983,13 +1989,22 @@ export function ScheduleWorkspace() {
                   </ActionButton>
                 </div>
               </div>
-              <ActionButton
-                onClick={() => handleRegenerateTemplate()}
-                icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-3-accent)] hover:opacity-90"
-              >
-                {t("regenerateTemplate", { mode: presetLabel })}
-              </ActionButton>
+              <div className="flex flex-wrap items-center gap-2">
+                <ActionButton
+                  onClick={() => handleRegenerateTemplate()}
+                  icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-3-accent)] hover:opacity-90"
+                >
+                  {t("regenerateTemplate", { mode: presetLabel })}
+                </ActionButton>
+                <ActionButton
+                  onClick={() => handleClearCurrentModeBlocks()}
+                  icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20"
+                >
+                  {t("clearModeScheduleBtn")}
+                </ActionButton>
+              </div>
             </div>
 
             {schoolEditMode === "uniform" ? (
@@ -2290,6 +2305,32 @@ export function ScheduleWorkspace() {
         ))}
       </div>
 
+      {/* Clean Empty-Schedule State Banner (when cleared/reset) */}
+      {canEdit && visibleBlocks.length === 0 && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/35 p-4">
+          <div>
+            <p className="text-sm font-semibold text-foreground">{t("emptyScheduleTitle")}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("emptyScheduleDesc")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <ActionButton
+              onClick={() => openBlockDrawer(null, "edit", 0)}
+              icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+            >
+              {t("addActivityBtn")}
+            </ActionButton>
+            <ActionButton
+              onClick={() => handleRegenerateTemplate()}
+              icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-[var(--node-surface)] px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-accent"
+            >
+              {t("regenerateTemplate", { mode: presetLabel })}
+            </ActionButton>
+          </div>
+        </section>
+      )}
+
       {/* 7-Day Architectural Schedule Board */}
       <section ref={boardRef} className="grid grid-cols-1 gap-3 lg:grid-cols-7">
         {days.map((dayName, dayIdx) => {
@@ -2308,13 +2349,36 @@ export function ScheduleWorkspace() {
               onDrop={() => {
                 if (!canEdit || !dragBlockId) return;
                 const found = blocks.find((x) => x.id === dragBlockId);
-                if (found) {
-                  void handleSaveBlock({
+                if (found && found.dayOfWeek !== dayIdx) {
+                  const moved: ScheduleBlock = {
                     ...found,
                     dayOfWeek: dayIdx,
                     version: found.version + 1,
                     updatedAt: new Date().toISOString(),
-                  });
+                  };
+                  const clashes = blocks.filter(
+                    (other) =>
+                      !other.deletedAt &&
+                      other.modePreset === modePreset &&
+                      other.id !== found.id &&
+                      other.dayOfWeek === dayIdx &&
+                      other.startMin < moved.endMin &&
+                      other.endMin > moved.startMin
+                  );
+                  void handleSaveBlock(moved);
+                  setStatusMessage(
+                    clashes.length > 0
+                      ? t("movedWithOverlapMsg", {
+                          title: localizeScheduleBlockTitle(moved.objectTitle, locale, moved.i18nTitles),
+                          day: dayName,
+                          clash: localizeScheduleBlockTitle(clashes[0].objectTitle, locale, clashes[0].i18nTitles),
+                        })
+                      : t("movedCleanMsg", {
+                          title: localizeScheduleBlockTitle(moved.objectTitle, locale, moved.i18nTitles),
+                          day: dayName,
+                          time: `${minutesToHHMM(moved.startMin)}–${minutesToHHMM(moved.endMin)}`,
+                        })
+                  );
                 }
                 setDragBlockId(null);
               }}

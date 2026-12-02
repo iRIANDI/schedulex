@@ -427,7 +427,7 @@
     "sunsetBadge": "Sunset {time} ({city})",
     "defaultGoalSubtitle": "Klik kartu kegiatan untuk Silabus Terukur, Checklist Modul, Video Belajar & AI Mentor — atau klik jam di kartu untuk geser/edit waktu seketika.",
     "aiMentorBtn": "AI Mentor & CRUD",
-    "addActivityBtn": "Tambah Kegiatan",
+    "addActivityBtn": "Tambah Aktivitas Pertama",
     "profilesBtn": "Profil ({count})",
     "sheetsExportBtn": "Sheets & Ekspor",
     "ageMapBtn": "Peta Umur",
@@ -673,7 +673,16 @@
     "applyAfternoonNapBtn": "Terapkan Tidur Siang",
     "removeAfternoonNapBtn": "Hapus Tidur Siang",
     "afternoonNapAppliedMsg": "Jadwal Tidur Siang ({start}, {duration}m) berhasil diterapkan ke {count} hari.",
-    "afternoonNapClearedMsg": "Blok Tidur Siang ({count} hari) berhasil dihapus."
+    "afternoonNapClearedMsg": "Blok Tidur Siang ({count} hari) berhasil dihapus.",
+    "editInvalidTimeRange": "Jam selesai harus lebih besar dari jam mulai.",
+    "overlapWarningTitle": "Bentrok waktu dengan {count} aktivitas lain:",
+    "jumpToFreeSlotBtn": "Cari Slot Kosong",
+    "clearModeScheduleBtn": "Kosongkan Jadwal Ini",
+    "scheduleClearedMsg": "Berhasil mengosongkan {count} blok jadwal.",
+    "emptyScheduleTitle": "Papan jadwal Anda masih kosong",
+    "emptyScheduleDesc": "Tambahkan aktivitas rapi lewat tombol + di kolom hari, atau klik Buat Ulang Template untuk isi otomatis.",
+    "movedWithOverlapMsg": "\"{title}\" dipindah ke {day} (bentrok dengan {clash} — klik kartu untuk geser jam).",
+    "movedCleanMsg": "\"{title}\" dipindah ke {day} ({time})."
   },
   "admin": {
     "title": "Konsol Backend Admin",
@@ -733,6 +742,20 @@
     "colSpecs": "Fase · Usia · Durasi",
     "colActions": "Aksi",
     "deleteCatalogBtn": "Arsipkan",
-    "catalogDeleted": "Objek katalog global ULID berhasil diarsipkan"
+    "catalogDeleted": "Objek katalog global ULID berhasil diarsipkan",
+    "tabReset": "Reset & Kosongkan Jadwal",
+    "resetStudioTitle": "Reset & Kosongkan Data Jadwal (Mulai Dari Awal)",
+    "resetStudioDesc": "Hapus bersih blok jadwal, progres silabus, log aktivitas, dan (opsional) profil learner di Supabase + cache lokal browser agar bisa menyusun jadwal dari awal dengan rapi.",
+    "resetSafeNotice": "Aman: Akun pengguna (profiles) dan seluruh {total} objek Katalog Global ULID TIDAK akan dihapus.",
+    "resetTargetLabel": "Target Akun",
+    "resetTargetAll": "Semua Akun (Reset Seluruh Data Jadwal)",
+    "resetModeBlocksTitle": "Kosongkan Blok Jadwal Saja",
+    "resetModeBlocksDesc": "Mengosongkan papan jadwal, progres silabus, dan log aktivitas; profil learner tetap dipertahankan.",
+    "resetModeFullTitle": "Reset Total — Mulai Dari Awal (Rekomendasi)",
+    "resetModeFullDesc": "Menghapus profil learner + seluruh blok jadwal/log sehingga saat kembali ke / langsung mulai dari Wizard awal.",
+    "resetConfirmLabel": "Ketik \"RESET\" untuk konfirmasi",
+    "resetFullBtn": "Jalankan Reset Total Jadwal",
+    "resetBlocksBtn": "Kosongkan Semua Blok Jadwal",
+    "resetSuccessMsg": "Reset jadwal selesai ({blocks} blok jadwal & {profiles} profil learner dihapus; cache lokal dibersihkan)."
   }
 }

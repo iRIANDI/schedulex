@@ -20,6 +20,8 @@ import {
   getMetaValue,
   getPendingOutbox,
   removeOutboxItems,
+  replaceProfileBlocksLocal,
+  replaceProfilesLocal,
   replaceSeededCatalogBatch,
   saveProfileLocal,
   saveSyllabusProgressLocal,
@@ -129,16 +131,55 @@ export async function saveBlockOfflineFirst(
   block: ScheduleBlock,
   userId?: string | null
 ): Promise<void> {
-  await upsertBlocksLocal([block]);
-  await enqueueOutbox({
-    entityType: "block",
-    operation: block.deletedAt ? "delete" : "upsert",
-    entityId: block.id,
-    payload: block,
-  });
-  if (userId && typeof navigator !== "undefined" && navigator.onLine) {
+  await saveBlocksBatchOfflineFirst([block], userId);
+}
+
+/**
+ * Atomic offline-first batch save for schedule blocks:
+ * 1) Persists all blocks into IndexedDB in ONE transaction.
+ * 2) When online & authenticated, pushes all blocks immediately via POST /api/schedule/sync
+ *    in ONE FK-safe batch request (zero dropped outbox race!).
+ * 3) If offline or network fails, queues mutations into IndexedDB outbox for reliable retry.
+ */
+export async function saveBlocksBatchOfflineFirst(
+  blocks: ScheduleBlock[],
+  userId?: string | null
+): Promise<{ synced: boolean; count: number }> {
+  if (blocks.length === 0) return { synced: true, count: 0 };
+  await upsertBlocksLocal(blocks);
+
+  const online = typeof navigator !== "undefined" ? navigator.onLine : false;
+  if (userId && online && isSupabaseConfigured()) {
+    try {
+      const res = await fetch("/api/schedule/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileId: blocks[0].profileId,
+          blocks,
+        }),
+      });
+      if (res.ok) {
+        await setMetaValue("last_sync_at", new Date().toISOString());
+        return { synced: true, count: blocks.length };
+      }
+    } catch {
+      // Fall through cleanly to offline outbox queue
+    }
+  }
+
+  for (const block of blocks) {
+    await enqueueOutbox({
+      entityType: "block",
+      operation: block.deletedAt ? "delete" : "upsert",
+      entityId: block.id,
+      payload: block,
+    });
+  }
+  if (userId && online) {
     void flushOutboxToSupabase(userId);
   }
+  return { synced: false, count: blocks.length };
 }
 
 export async function saveProfileOfflineFirst(
@@ -225,13 +266,16 @@ export async function pullProfilesFromSupabase(): Promise<LearnerProfile[]> {
   if (!isSupabaseConfigured()) return [];
   if (typeof navigator !== "undefined" && !navigator.onLine) return [];
   try {
-    const res = await fetch("/api/schedule/profiles?limit=50");
+    const res = await fetch("/api/schedule/profiles?limit=50", { cache: "no-store" });
     if (!res.ok) return [];
     const data = (await res.json()) as { profiles?: LearnerProfile[] };
     const remote = Array.isArray(data.profiles) ? data.profiles : [];
-    for (const p of remote) {
-      await saveProfileLocal(p);
-    }
+    const pendingOutbox = await getPendingOutbox();
+    const pendingProfileIds = new Set(
+      pendingOutbox.filter((m) => m.entityType === "profile").map((m) => m.entityId)
+    );
+    // Authoritative reconciliation: removes local profiles wiped/deleted in Supabase
+    await replaceProfilesLocal(remote, pendingProfileIds);
     return remote;
   } catch {
     return [];
@@ -260,14 +304,25 @@ export async function pullSyllabusFromSupabase(
 }
 
 let isFlushing = false;
+let flushAgainRequested = false;
+
+const ENTITY_FLUSH_PRIORITY: Record<OutboxMutation["entityType"], number> = {
+  profile: 0,
+  catalog: 1,
+  block: 2,
+  syllabus: 3,
+  activity_log: 4,
+};
 
 /**
  * Idempotently flush all pending offline mutations from IndexedDB outbox to Supabase.
+ * Guarantees dependency ordering (profile -> catalog -> block -> syllabus -> log)
+ * and drains newly queued mutations that arrived while a flush was already in flight!
  */
 export async function flushOutboxToSupabase(
   userId: string
 ): Promise<{ flushed: number; remaining: number }> {
-  if (isFlushing || !isSupabaseConfigured()) {
+  if (!isSupabaseConfigured()) {
     const pending = await getPendingOutbox();
     return { flushed: 0, remaining: pending.length };
   }
@@ -275,63 +330,92 @@ export async function flushOutboxToSupabase(
     const pending = await getPendingOutbox();
     return { flushed: 0, remaining: pending.length };
   }
+  if (isFlushing) {
+    flushAgainRequested = true;
+    const pending = await getPendingOutbox();
+    return { flushed: 0, remaining: pending.length };
+  }
 
   isFlushing = true;
+  let totalFlushed = 0;
   try {
-    const pending = await getPendingOutbox();
-    if (pending.length === 0) return { flushed: 0, remaining: 0 };
-
     const supabase = createClient();
-    const succeededIds: string[] = [];
+    for (let pass = 0; pass < 5; pass++) {
+      flushAgainRequested = false;
+      const pending = await getPendingOutbox();
+      if (pending.length === 0) break;
 
-    for (const mut of pending) {
-      const ok = await applyMutationToSupabase(supabase, userId, mut);
-      if (ok) {
-        succeededIds.push(mut.clientMutationId);
+      const ordered = [...pending].sort((a, b) => {
+        const pa = ENTITY_FLUSH_PRIORITY[a.entityType] ?? 9;
+        const pb = ENTITY_FLUSH_PRIORITY[b.entityType] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return a.clientMutationId.localeCompare(b.clientMutationId);
+      });
+
+      const succeededIds: string[] = [];
+      for (const mut of ordered) {
+        const ok = await applyMutationToSupabase(supabase, userId, mut);
+        if (ok) {
+          succeededIds.push(mut.clientMutationId);
+        }
       }
-    }
 
-    if (succeededIds.length > 0) {
-      await removeOutboxItems(succeededIds);
-      await setMetaValue("last_sync_at", new Date().toISOString());
+      if (succeededIds.length > 0) {
+        totalFlushed += succeededIds.length;
+        await removeOutboxItems(succeededIds);
+        await setMetaValue("last_sync_at", new Date().toISOString());
+      }
+
+      if (!flushAgainRequested && succeededIds.length === 0) break;
+      const stillLeft = await getPendingOutbox();
+      if (stillLeft.length === 0) break;
+      if (!flushAgainRequested && stillLeft.length === pending.length) break;
     }
 
     const remaining = await getPendingOutbox();
-    return { flushed: succeededIds.length, remaining: remaining.length };
+    return { flushed: totalFlushed, remaining: remaining.length };
   } finally {
     isFlushing = false;
   }
 }
 
 /**
- * Pull remote delta changes from Supabase using O(1) keyset cursor pagination
- * and merge into local IndexedDB using Last-Write-Wins (updatedAt/version).
+ * Pull remote changes from Supabase using O(1) keyset cursor pagination.
+ * When `fullReconcile` is true, reconciles local IndexedDB against the authoritative server
+ * set for `profileId` so Admin-reset or deleted cloud blocks NEVER resurrect from stale cache.
  */
 export async function pullDeltaFromSupabase(
-  profileId: string
+  profileId: string,
+  options?: { fullReconcile?: boolean }
 ): Promise<{ pulled: number; merged: number }> {
   if (!isSupabaseConfigured()) return { pulled: 0, merged: 0 };
   if (typeof navigator !== "undefined" && !navigator.onLine) return { pulled: 0, merged: 0 };
 
   try {
-    const since = await getMetaValue("last_pull_at");
+    const fullReconcile = Boolean(options?.fullReconcile);
+    const since = fullReconcile ? null : await getMetaValue("last_pull_at");
     const localBlocks = await getBlocksLocal(profileId);
     const localMap = new Map(localBlocks.map((b) => [b.id, b]));
     const pendingOutbox = await getPendingOutbox();
-    const pendingIds = new Set(pendingOutbox.map((m) => m.entityId));
+    const pendingIds = new Set(
+      pendingOutbox.filter((m) => m.entityType === "block").map((m) => m.entityId)
+    );
 
     let cursor: string | null = null;
     let pulled = 0;
+    let fetchOk = false;
+    const allRemoteForProfile: ScheduleBlock[] = [];
     const toUpsert: ScheduleBlock[] = [];
 
     // Page cleanly via O(1) keyset cursor (capped at 20 pages per pull for safety)
     for (let page = 0; page < 20; page++) {
-      const qs = new URLSearchParams({ limit: "200" });
+      const qs = new URLSearchParams({ limit: "200", profileId });
       if (since) qs.set("since", since);
       if (cursor) qs.set("cursor", cursor);
 
-      const res = await fetch(`/api/schedule/sync?${qs.toString()}`);
+      const res = await fetch(`/api/schedule/sync?${qs.toString()}`, { cache: "no-store" });
       if (!res.ok) break;
+      fetchOk = true;
       const json = (await res.json()) as {
         blocks?: ScheduleBlock[];
         hasMore?: boolean;
@@ -341,6 +425,9 @@ export async function pullDeltaFromSupabase(
       pulled += rows.length;
 
       for (const remote of rows) {
+        if (remote.profileId === profileId) {
+          allRemoteForProfile.push(remote);
+        }
         // Never overwrite an item that has unsynced local offline mutations waiting in outbox
         if (pendingIds.has(remote.id)) continue;
         const existing = localMap.get(remote.id);
@@ -353,11 +440,15 @@ export async function pullDeltaFromSupabase(
       cursor = json.nextCursor;
     }
 
-    if (toUpsert.length > 0) {
-      await upsertBlocksLocal(toUpsert);
+    if (fetchOk) {
+      if (fullReconcile) {
+        await replaceProfileBlocksLocal(profileId, allRemoteForProfile, pendingIds);
+      } else if (toUpsert.length > 0) {
+        await upsertBlocksLocal(toUpsert);
+      }
+      await setMetaValue("last_pull_at", new Date().toISOString());
     }
-    await setMetaValue("last_pull_at", new Date().toISOString());
-    return { pulled, merged: toUpsert.length };
+    return { pulled, merged: fullReconcile ? allRemoteForProfile.length : toUpsert.length };
   } catch {
     return { pulled: 0, merged: 0 };
   }
@@ -516,37 +607,42 @@ async function applyMutationToSupabase(
       if (error) return false;
     } else if (mut.entityType === "block") {
       const b = mut.payload as ScheduleBlock;
-      const { error } = await supabase.from("schedule_blocks").upsert(
-        {
-          id: isValidUlid(b.id) ? b.id : deterministicUlid(`block:${b.id}`),
-          user_id: userId,
-          profile_id: isValidUlid(b.profileId)
-            ? b.profileId
-            : deterministicUlid(`profile:${b.profileId}`),
-          catalog_object_id:
-            b.catalogObjectId && isValidUlid(b.catalogObjectId)
-              ? b.catalogObjectId
-              : null,
-          skill_slug: b.skillSlug ?? null,
-          object_title: b.objectTitle,
-          category: b.category,
-          recurrence_type: b.recurrenceType,
-          day_of_week: b.dayOfWeek,
-          specific_date: b.specificDate ?? null,
-          start_min: b.startMin,
-          end_min: b.endMin,
-          mode_preset: b.modePreset,
-          is_locked: b.isLocked,
-          sabbath_policy: b.sabbathPolicy,
-          notes: b.notes,
-          target_age_band: b.targetAgeBand ?? "all",
-          completed_dates: b.completedDates ?? [],
-          version: b.version,
-          deleted_at: b.deletedAt ?? null,
-          updated_at: b.updatedAt,
-        },
-        { onConflict: "id" }
-      );
+      const baseRow = {
+        id: isValidUlid(b.id) ? b.id : deterministicUlid(`block:${b.id}`),
+        user_id: userId,
+        profile_id: isValidUlid(b.profileId)
+          ? b.profileId
+          : deterministicUlid(`profile:${b.profileId}`),
+        catalog_object_id:
+          b.catalogObjectId && isValidUlid(b.catalogObjectId)
+            ? b.catalogObjectId
+            : null,
+        skill_slug: b.skillSlug ?? null,
+        object_title: b.objectTitle,
+        category: b.category,
+        recurrence_type: b.recurrenceType,
+        day_of_week: b.dayOfWeek,
+        specific_date: b.specificDate ?? null,
+        start_min: b.startMin,
+        end_min: b.endMin,
+        mode_preset: b.modePreset,
+        is_locked: b.isLocked,
+        sabbath_policy: b.sabbathPolicy,
+        notes: b.notes,
+        target_age_band: b.targetAgeBand ?? "all",
+        completed_dates: b.completedDates ?? [],
+        version: b.version,
+        deleted_at: b.deletedAt ?? null,
+        updated_at: b.updatedAt,
+      };
+      let { error } = await supabase.from("schedule_blocks").upsert(baseRow, { onConflict: "id" });
+      // FK-safe retry if catalog_object_id is not yet present in schedule_catalog_objects
+      if (error && error.code === "23503" && baseRow.catalog_object_id) {
+        const retry = await supabase
+          .from("schedule_blocks")
+          .upsert({ ...baseRow, catalog_object_id: null }, { onConflict: "id" });
+        error = retry.error;
+      }
       if (error) return false;
     } else if (mut.entityType === "catalog") {
       const c = mut.payload as ScheduleCatalogObject;

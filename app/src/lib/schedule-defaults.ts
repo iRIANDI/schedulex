@@ -270,9 +270,9 @@ export function generateDynamicScheduleTemplate(
   // If user dynamically chose specific Skill Tree nodes or custom courses ("Les Berenang", etc.),
   // place pinned days/times FIRST, then distribute remaining chosen skills cleanly across open weekly slots!
   if (selectedSkills && selectedSkills.length > 0) {
-    const normalized: SelectedWizardSkill[] = selectedSkills.map((item) =>
-      "catalog" in item ? item : { catalog: item }
-    );
+    const normalized: SelectedWizardSkill[] = selectedSkills
+      .filter((item) => Boolean(item && ("catalog" in item ? item.catalog : item)))
+      .map((item) => ("catalog" in item ? item : { catalog: item }));
 
     const pinnedEntries = normalized.filter(
       (x) => x.preferredDays && x.preferredDays.length > 0
@@ -280,7 +280,8 @@ export function generateDynamicScheduleTemplate(
     const flexPool = normalized.filter(
       (x) => !x.preferredDays || x.preferredDays.length === 0
     );
-    const rotationPool = flexPool.length > 0 ? flexPool : normalized;
+    // CRITICAL CRUD FIX: Never spam pinned courses (e.g. "Les Berenang" Sun 09:00) into flex rotation slots!
+    const rotationPool = flexPool;
 
     const buildFromEntry = (
       entry: SelectedWizardSkill,
@@ -308,7 +309,12 @@ export function generateDynamicScheduleTemplate(
         endMin,
         modePreset,
         isLocked: locked,
-        sabbathPolicy: skill.category === "sabbath" ? "worship_allowed" : "protect",
+        sabbathPolicy:
+          skill.category === "sabbath"
+            ? "worship_allowed"
+            : skill.category === "rest"
+              ? "rest_allowed"
+              : "protect",
         notes: resolved.adaptedGuidance || skill.summary || "",
         targetAgeBand: ageBand.key,
         completedDates: [],
@@ -325,11 +331,14 @@ export function generateDynamicScheduleTemplate(
           b.endMin > startMin
       );
 
-    // 1. Place all user-pinned custom courses / skills first (e.g. "Les Berenang" Sun 09:00–11:00)
+    // 1. Place all user-pinned custom courses / skills FIRST on their exact chosen days & times
     for (const entry of pinnedEntries) {
       const resolved = resolveCatalogObjectForAge(entry.catalog, age);
       const dur = Math.max(20, entry.durationMin ?? resolved.recommendedDurationMin);
-      for (const dayIdx of entry.preferredDays || []) {
+      const uniqueDays = Array.from(new Set(entry.preferredDays || [])).filter(
+        (d) => d >= 0 && d <= 6
+      );
+      for (const dayIdx of uniqueDays) {
         const startMin =
           entry.preferredStartMin !== undefined
             ? entry.preferredStartMin
@@ -337,21 +346,40 @@ export function generateDynamicScheduleTemplate(
               ? 9 * 60
               : 15 * 60;
         const endMin = Math.min(22 * 60, startMin + dur);
+        if (endMin <= startMin) continue;
         blocks.push(buildFromEntry(entry, dayIdx, startMin, endMin, true));
       }
     }
 
-    // 2. Fill remaining open afternoon/evening/weekend slots round-robin without overlapping pinned courses
+    // 2. Fill remaining open afternoon/evening/weekend slots ONLY from unpinned flexPool
+    //    (deduplicated per day so the same course never repeats twice on the same day!)
     let cursor = 0;
+    const placedFlexOnDay = new Map<number, Set<string>>();
     const placeFlexIfOpen = (dayOfWeek: number, startMin: number, maxEndMin: number) => {
-      const entry = rotationPool[cursor % rotationPool.length];
-      const resolved = resolveCatalogObjectForAge(entry.catalog, age);
-      const desiredDur = entry.durationMin ?? resolved.recommendedDurationMin;
-      const dur = Math.min(Math.max(25, desiredDur), Math.max(25, maxEndMin - startMin));
+      if (rotationPool.length === 0) return startMin;
+      const usedToday = placedFlexOnDay.get(dayOfWeek) ?? new Set<string>();
+      let chosen: SelectedWizardSkill | null = null;
+      for (let attempt = 0; attempt < rotationPool.length; attempt++) {
+        const candidate = rotationPool[(cursor + attempt) % rotationPool.length];
+        if (!usedToday.has(candidate.catalog.id)) {
+          chosen = candidate;
+          cursor = (cursor + attempt + 1) % rotationPool.length;
+          break;
+        }
+      }
+      if (!chosen) return startMin;
+
+      const resolved = resolveCatalogObjectForAge(chosen.catalog, age);
+      const desiredDur = chosen.durationMin ?? resolved.recommendedDurationMin;
+      const available = maxEndMin - startMin;
+      if (available < 25) return startMin;
+      const dur = Math.min(Math.max(25, desiredDur), available);
       const endMin = startMin + dur;
-      if (overlapsExisting(dayOfWeek, startMin, endMin)) return startMin + dur;
-      cursor++;
-      blocks.push(buildFromEntry(entry, dayOfWeek, startMin, endMin, false));
+      if (overlapsExisting(dayOfWeek, startMin, endMin)) return startMin;
+
+      usedToday.add(chosen.catalog.id);
+      placedFlexOnDay.set(dayOfWeek, usedToday);
+      blocks.push(buildFromEntry(chosen, dayOfWeek, startMin, endMin, false));
       return endMin;
     };
 

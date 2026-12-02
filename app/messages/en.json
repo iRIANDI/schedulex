@@ -427,7 +427,7 @@
     "sunsetBadge": "Sunset {time} ({city})",
     "defaultGoalSubtitle": "Click any schedule card to open its Measurable Syllabus, Module Checklist, Video References, Anti-Boredom Coach & AI Mentor, or click the time pill to adjust hours.",
     "aiMentorBtn": "AI Mentor & CRUD",
-    "addActivityBtn": "Add Activity",
+    "addActivityBtn": "Add First Activity",
     "profilesBtn": "Profiles ({count})",
     "sheetsExportBtn": "Sheets & Export",
     "ageMapBtn": "Age Roadmap",
@@ -673,7 +673,16 @@
     "applyAfternoonNapBtn": "Apply Afternoon Nap",
     "removeAfternoonNapBtn": "Clear Nap Blocks",
     "afternoonNapAppliedMsg": "Afternoon Nap ({start}, {duration}m) applied to {count} days.",
-    "afternoonNapClearedMsg": "Cleared {count} Afternoon Nap blocks."
+    "afternoonNapClearedMsg": "Cleared {count} Afternoon Nap blocks.",
+    "editInvalidTimeRange": "End time must be later than start time.",
+    "overlapWarningTitle": "Time overlap with {count} existing activity(ies):",
+    "jumpToFreeSlotBtn": "Jump to Free Slot",
+    "clearModeScheduleBtn": "Clear Current Schedule",
+    "scheduleClearedMsg": "Cleared {count} schedule blocks cleanly.",
+    "emptyScheduleTitle": "Your schedule is currently empty",
+    "emptyScheduleDesc": "Add activities cleanly using the + buttons on any day column, or click Regenerate Template to fill automatically.",
+    "movedWithOverlapMsg": "Moved \"{title}\" to {day} (overlaps with {clash} — click card to adjust time).",
+    "movedCleanMsg": "Moved \"{title}\" to {day} ({time})."
   },
   "admin": {
     "title": "Backend Admin Console",
@@ -733,6 +742,20 @@
     "colSpecs": "Phase · Age · Duration",
     "colActions": "Action",
     "deleteCatalogBtn": "Archive",
-    "catalogDeleted": "Global ULID catalog object archived"
+    "catalogDeleted": "Global ULID catalog object archived",
+    "tabReset": "Reset & Clear Schedule",
+    "resetStudioTitle": "Reset & Empty Schedule Data (Start Fresh)",
+    "resetStudioDesc": "Cleanly wipe schedule blocks, syllabus progress, activity logs, and optionally learner profiles in Supabase + browser cache so you can rebuild your schedule from scratch.",
+    "resetSafeNotice": "Safe operation: User accounts (profiles) and all {total} Global ULID Catalog objects are NEVER deleted.",
+    "resetTargetLabel": "Target Account Scope",
+    "resetTargetAll": "All Accounts (Full Workspace Schedule Reset)",
+    "resetModeBlocksTitle": "Clear Schedule Blocks Only",
+    "resetModeBlocksDesc": "Empties weekly schedule blocks, syllabus progress, and logs while keeping learner profiles intact.",
+    "resetModeFullTitle": "Full Reset — Start From Scratch (Recommended)",
+    "resetModeFullDesc": "Deletes learner profiles + all schedule blocks/logs so returning to / opens the clean Onboarding Wizard.",
+    "resetConfirmLabel": "Type \"RESET\" to confirm",
+    "resetFullBtn": "Execute Full Schedule Reset",
+    "resetBlocksBtn": "Empty Schedule Blocks",
+    "resetSuccessMsg": "Schedule reset complete ({blocks} blocks & {profiles} learner profiles removed; local cache purged)."
   }
 }

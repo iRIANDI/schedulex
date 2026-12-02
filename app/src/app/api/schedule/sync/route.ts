@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
     }
 
     const since = request.nextUrl.searchParams.get("since");
+    const profileIdFilter = request.nextUrl.searchParams.get("profileId");
     const cursor = decodeTimestampCursor(request.nextUrl.searchParams.get("cursor"));
     const limit = Math.min(
       Math.max(Number(request.nextUrl.searchParams.get("limit") || 200), 1),
@@ -90,6 +91,9 @@ export async function GET(request: NextRequest) {
       .order("id", { ascending: true })
       .limit(limit + 1);
 
+    if (profileIdFilter && isValidUlid(profileIdFilter)) {
+      query = query.eq("profile_id", profileIdFilter);
+    }
     if (since) {
       query = query.gte("updated_at", since);
     }
@@ -199,19 +203,40 @@ export async function POST(request: NextRequest) {
 
     if (blocks.length > 0) {
       const nowIso = new Date().toISOString();
-      const rows = blocks.slice(0, 500).map((b) => {
+      const sliced = blocks.slice(0, 500);
+
+      // Verify referenced catalog_object_ids exist in schedule_catalog_objects so a local custom
+      // or unsynced catalog reference NEVER causes a 23503 FK failure that drops the whole batch!
+      const candidateCatalogIds = Array.from(
+        new Set(
+          sliced
+            .map((b) => (b.catalogObjectId ? String(b.catalogObjectId) : ""))
+            .filter((id) => isValidUlid(id))
+        )
+      );
+      const validCatalogIds = new Set<string>();
+      if (candidateCatalogIds.length > 0) {
+        const { data: existingCats } = await dbClient
+          .from("schedule_catalog_objects")
+          .select("id")
+          .in("id", candidateCatalogIds);
+        for (const row of existingCats ?? []) {
+          validCatalogIds.add(String((row as { id: string }).id));
+        }
+      }
+
+      const rows = sliced.map((b) => {
         const startMin = Math.max(0, Math.min(1438, Number(b.startMin ?? 480)));
         const rawEnd = Number(b.endMin ?? startMin + 30);
         const endMin = Math.max(startMin + 1, Math.min(1440, rawEnd));
+        const rawCatId = b.catalogObjectId ? String(b.catalogObjectId) : "";
 
         return {
           id: normalizeUlid(b.id, "block"),
           user_id: targetUserId,
           profile_id: normalizeUlid(b.profileId || fallbackProfileId, "profile"),
           catalog_object_id:
-            b.catalogObjectId && isValidUlid(String(b.catalogObjectId))
-              ? String(b.catalogObjectId)
-              : null,
+            rawCatId && validCatalogIds.has(rawCatId) ? rawCatId : null,
           skill_slug: b.skillSlug ? String(b.skillSlug) : null,
           object_title: String(b.objectTitle || "Untitled Activity"),
           category: String(b.category || "learning_meta"),

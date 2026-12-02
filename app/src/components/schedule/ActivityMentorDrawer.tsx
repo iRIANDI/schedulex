@@ -26,6 +26,7 @@ import {
   Trash2,
   Clock,
   Lock,
+  AlertTriangle,
 } from "lucide-react";
 import type {
   ActivitySyllabusProgress,
@@ -108,7 +109,8 @@ function findSimilarWeeklyBlocks(
     if (b.id === target.id) return true;
     if (b.category !== target.category) return false;
     if (target.category === "school") return true;
-    if (target.skillSlug && b.skillSlug === target.skillSlug) return true;
+    // Match strictly by exact catalogObjectId OR exact normalized title (NEVER broad parent skillSlug!)
+    if (target.catalogObjectId && b.catalogObjectId === target.catalogObjectId) return true;
     return targetKey.length >= 3 && normKey(b.objectTitle) === targetKey;
   });
 }
@@ -150,6 +152,9 @@ export function ActivityMentorDrawer({
   const [timerRunning, setTimerRunning] = useState(false);
 
   const [formTitle, setFormTitle] = useState("");
+  const [formI18nTitles, setFormI18nTitles] = useState<{ id: string; en: string } | undefined>(
+    undefined
+  );
   const [formSkillSlug, setFormSkillSlug] = useState<string | null>(null);
   const [formCatalogId, setFormCatalogId] = useState<string | null>(null);
   const [formCategory, setFormCategory] = useState<ScheduleCategory>("learning_meta");
@@ -161,11 +166,36 @@ export function ActivityMentorDrawer({
   const [formSabbathPolicy, setFormSabbathPolicy] =
     useState<ScheduleBlock["sabbathPolicy"]>("protect");
   const [applyScope, setApplyScope] = useState<"single" | "all_similar">("single");
+  const [formError, setFormError] = useState("");
 
   const similarBlocks = useMemo(
     () => findSimilarWeeklyBlocks(block, blocks, modePreset),
     [block, blocks, modePreset]
   );
+
+  const formStartMin = hhmmToMinutes(formStart);
+  const formEndMin = hhmmToMinutes(formEnd);
+  const timeRangeInvalid = formEndMin <= formStartMin;
+
+  const overlappingBlocks = useMemo(() => {
+    if (timeRangeInvalid) return [];
+    const excludeIds = new Set<string>();
+    if (block) excludeIds.add(block.id);
+    if (block && applyScope === "all_similar") {
+      for (const s of similarBlocks) excludeIds.add(s.id);
+    }
+    return blocks
+      .filter(
+        (b) =>
+          !b.deletedAt &&
+          b.modePreset === modePreset &&
+          b.dayOfWeek === formDay &&
+          !excludeIds.has(b.id) &&
+          b.startMin < formEndMin &&
+          b.endMin > formStartMin
+      )
+      .sort((a, b) => a.startMin - b.startMin);
+  }, [blocks, modePreset, formDay, formStartMin, formEndMin, timeRangeInvalid, block, applyScope, similarBlocks]);
 
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -193,8 +223,10 @@ export function ActivityMentorDrawer({
   }, [initialTab, hasBlock, open, readOnly]);
 
   useEffect(() => {
+    setFormError("");
     if (block) {
       setFormTitle(localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles));
+      setFormI18nTitles(block.i18nTitles);
       setFormSkillSlug(block.skillSlug ?? null);
       setFormCatalogId(block.catalogObjectId ?? null);
       setFormCategory(block.category);
@@ -209,6 +241,7 @@ export function ActivityMentorDrawer({
       setApplyScope("single");
     } else {
       setFormTitle("");
+      setFormI18nTitles(undefined);
       setFormSkillSlug(null);
       setFormCatalogId(null);
       setFormCategory("learning_meta");
@@ -404,14 +437,48 @@ export function ActivityMentorDrawer({
   };
 
   const handleSelectCatalogObject = (resolved: ResolvedCatalogObject) => {
-    setFormTitle(resolved.title);
+    setFormTitle(localizeScheduleBlockTitle(resolved.title, locale, resolved.i18nTitles));
+    setFormI18nTitles(resolved.i18nTitles);
     setFormSkillSlug(resolved.parentSkillSlug === "custom" ? null : resolved.parentSkillSlug);
     setFormCatalogId(resolved.id);
     setFormCategory(resolved.category);
     setFormNotes(resolved.adaptedGuidance);
     const s = hhmmToMinutes(formStart);
     setFormEnd(minutesToHHMM(Math.min(1439, s + resolved.recommendedDurationMin)));
-    setFormSabbathPolicy(resolved.sabbathAllowed ? "worship_allowed" : "protect");
+    setFormSabbathPolicy(
+      resolved.category === "rest"
+        ? "rest_allowed"
+        : resolved.sabbathAllowed
+          ? "worship_allowed"
+          : "protect"
+    );
+  };
+
+  const handleJumpToFreeSlot = () => {
+    const dur = Math.max(15, formEndMin > formStartMin ? formEndMin - formStartMin : 45);
+    const dayBlocks = blocks
+      .filter(
+        (b) =>
+          !b.deletedAt &&
+          b.modePreset === modePreset &&
+          b.dayOfWeek === formDay &&
+          b.id !== block?.id
+      )
+      .sort((a, b) => a.startMin - b.startMin);
+
+    let candidate = Math.max(6 * 60, formStartMin);
+    for (let guard = 0; guard < 30; guard++) {
+      const clash = dayBlocks.find(
+        (b) => b.startMin < candidate + dur && b.endMin > candidate
+      );
+      if (!clash) break;
+      candidate = clash.endMin + 15;
+    }
+    if (candidate + dur <= 22 * 60 + 30) {
+      setFormStart(minutesToHHMM(candidate));
+      setFormEnd(minutesToHHMM(candidate + dur));
+      setFormError("");
+    }
   };
 
   const shiftFormTime = (delta: number) => {
@@ -427,14 +494,19 @@ export function ActivityMentorDrawer({
     e.preventDefault();
     if (!formTitle.trim()) return;
     const startMin = hhmmToMinutes(formStart);
-    let endMin = hhmmToMinutes(formEnd);
-    if (endMin <= startMin) endMin = Math.min(1439, startMin + 30);
+    const endMin = hhmmToMinutes(formEnd);
+    if (endMin <= startMin) {
+      setFormError(t("editInvalidTimeRange"));
+      return;
+    }
+    setFormError("");
 
     const nowIso = new Date().toISOString();
     const next: ScheduleBlock = block
       ? {
           ...block,
           objectTitle: formTitle.trim(),
+          i18nTitles: formI18nTitles,
           catalogObjectId: formCatalogId,
           skillSlug: formSkillSlug,
           category: formCategory,
@@ -453,6 +525,7 @@ export function ActivityMentorDrawer({
           catalogObjectId: formCatalogId,
           skillSlug: formSkillSlug,
           objectTitle: formTitle.trim(),
+          i18nTitles: formI18nTitles,
           category: formCategory,
           recurrenceType: "weekly",
           dayOfWeek: formDay,
@@ -485,6 +558,7 @@ export function ActivityMentorDrawer({
           return {
             ...b,
             objectTitle: b.id === block.id ? formTitle.trim() : b.objectTitle,
+            i18nTitles: b.id === block.id ? formI18nTitles : b.i18nTitles,
             catalogObjectId: b.id === block.id ? formCatalogId : b.catalogObjectId,
             skillSlug: b.id === block.id ? formSkillSlug : b.skillSlug,
             category: formCategory,
@@ -1100,7 +1174,11 @@ export function ActivityMentorDrawer({
                       type="text"
                       required
                       value={formTitle}
-                      onChange={(e) => setFormTitle(e.target.value)}
+                      onChange={(e) => {
+                        setFormTitle(e.target.value);
+                        // Clear stale bilingual title pair whenever user manually renames
+                        setFormI18nTitles(undefined);
+                      }}
                       placeholder={t("editTitlePlaceholder")}
                       className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                     />
@@ -1235,6 +1313,43 @@ export function ActivityMentorDrawer({
                     {t("lockDuration")}
                   </label>
                 </div>
+
+                {/* Live Validation & Time-Overlap Conflict Alert */}
+                {(formError || timeRangeInvalid) && (
+                  <div className="flex items-center gap-2 rounded-[8px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{formError || t("editInvalidTimeRange")}</span>
+                  </div>
+                )}
+
+                {overlappingBlocks.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-2 text-xs">
+                    <div className="flex items-start gap-2 text-[var(--phase-3-accent)]">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <div>
+                        <p className="font-semibold">
+                          {t("overlapWarningTitle", { count: overlappingBlocks.length })}
+                        </p>
+                        <p className="text-[11px] opacity-90">
+                          {overlappingBlocks
+                            .slice(0, 2)
+                            .map(
+                              (b) =>
+                                `${localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles)} (${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)})`
+                            )
+                            .join(" · ")}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleJumpToFreeSlot}
+                      className="cursor-pointer rounded-[6px] border border-[var(--phase-3-border)] bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-accent"
+                    >
+                      {t("jumpToFreeSlotBtn")}
+                    </button>
+                  </div>
+                )}
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-foreground">

@@ -320,13 +320,18 @@ export function lookupBilingualTitle(
   explicit?: { id?: string; en?: string }
 ): string | null {
   const target: "id" | "en" = locale === "id" ? "id" : "en";
-  if (explicit) {
-    const pick = target === "id" ? explicit.id : explicit.en;
-    if (pick && pick.trim()) return pick.trim();
-  }
-
   const key = rawTitle.trim().toLowerCase();
   if (!key) return null;
+
+  if (explicit) {
+    const idLow = explicit.id?.trim().toLowerCase() ?? "";
+    const enLow = explicit.en?.trim().toLowerCase() ?? "";
+    // Guard against stale i18nTitles after a user manually renames a block's objectTitle
+    if (key === idLow || key === enLow) {
+      const pick = target === "id" ? explicit.id : explicit.en;
+      if (pick && pick.trim()) return pick.trim();
+    }
+  }
 
   const mem = memoryPairs.get(key);
   if (mem) return mem[target];

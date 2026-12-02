@@ -752,3 +752,120 @@ export async function removeOutboxItems(ids: string[]): Promise<void> {
   for (const id of ids) store.delete(id);
   await transactionDone(tx);
 }
+
+/**
+ * Reconcile local IndexedDB profiles with authoritative remote Supabase profiles.
+ * Removes stale local profiles that were deleted/reset on the server unless they have
+ * unsynced mutations waiting in the local outbox.
+ */
+export async function replaceProfilesLocal(
+  remoteProfiles: LearnerProfile[],
+  pendingProfileIds: Set<string> = new Set()
+): Promise<void> {
+  const remoteMap = new Map(remoteProfiles.map((p) => [p.id, p]));
+
+  for (const existingId of Array.from(memoryFallback.profiles.keys())) {
+    if (!remoteMap.has(existingId) && !pendingProfileIds.has(existingId)) {
+      memoryFallback.profiles.delete(existingId);
+    }
+  }
+  for (const p of remoteProfiles) {
+    memoryFallback.profiles.set(p.id, p);
+  }
+
+  const db = await openOfflineDb();
+  if (!db) return;
+  const tx = db.transaction(STORES.profiles, "readwrite");
+  const store = tx.objectStore(STORES.profiles);
+  const localAll = (await requestToPromise(store.getAll())) as LearnerProfile[];
+  for (const row of localAll) {
+    if (!remoteMap.has(row.id) && !pendingProfileIds.has(row.id)) {
+      store.delete(row.id);
+    }
+  }
+  for (const p of remoteProfiles) {
+    if (!pendingProfileIds.has(p.id)) {
+      store.put(p);
+    }
+  }
+  await transactionDone(tx);
+}
+
+/**
+ * Reconcile local IndexedDB blocks for a profile with authoritative remote Supabase rows.
+ * Guarantees that Admin-reset or deleted cloud blocks NEVER resurrect from stale IndexedDB cache.
+ */
+export async function replaceProfileBlocksLocal(
+  profileId: string,
+  remoteBlocks: ScheduleBlock[],
+  pendingBlockIds: Set<string> = new Set()
+): Promise<void> {
+  const remoteMap = new Map(remoteBlocks.map((b) => [b.id, b]));
+
+  for (const [id, existing] of Array.from(memoryFallback.blocks.entries())) {
+    if (existing.profileId === profileId && !remoteMap.has(id) && !pendingBlockIds.has(id)) {
+      memoryFallback.blocks.delete(id);
+    }
+  }
+  for (const b of remoteBlocks) {
+    if (!pendingBlockIds.has(b.id)) {
+      memoryFallback.blocks.set(b.id, b);
+    }
+  }
+
+  const db = await openOfflineDb();
+  if (!db) return;
+  const tx = db.transaction(STORES.blocks, "readwrite");
+  const store = tx.objectStore(STORES.blocks);
+  const existingRows = (await requestToPromise(
+    store.index("profileId").getAll(profileId)
+  )) as ScheduleBlock[];
+
+  for (const row of existingRows) {
+    if (!remoteMap.has(row.id) && !pendingBlockIds.has(row.id)) {
+      store.delete(row.id);
+    }
+  }
+  for (const b of remoteBlocks) {
+    if (!pendingBlockIds.has(b.id)) {
+      store.put(b);
+    }
+  }
+  await transactionDone(tx);
+}
+
+/**
+ * Wipe all local schedule workspace data (profiles, blocks, logs, syllabus, outbox, sync cursors)
+ * while preserving the seeded 888-ULID global catalog cache.
+ */
+export async function clearLocalScheduleWorkspace(): Promise<void> {
+  memoryFallback.profiles.clear();
+  memoryFallback.blocks.clear();
+  memoryFallback.logs.clear();
+  memoryFallback.syllabus.clear();
+  memoryFallback.outbox.clear();
+  memoryFallback.meta.delete("last_pull_at");
+  memoryFallback.meta.delete("last_sync_at");
+
+  const db = await openOfflineDb();
+  if (!db) return;
+  const tx = db.transaction(
+    [
+      STORES.profiles,
+      STORES.blocks,
+      STORES.logs,
+      STORES.syllabus,
+      STORES.outbox,
+      STORES.meta,
+    ],
+    "readwrite"
+  );
+  tx.objectStore(STORES.profiles).clear();
+  tx.objectStore(STORES.blocks).clear();
+  tx.objectStore(STORES.logs).clear();
+  tx.objectStore(STORES.syllabus).clear();
+  tx.objectStore(STORES.outbox).clear();
+  tx.objectStore(STORES.meta).delete("last_pull_at");
+  tx.objectStore(STORES.meta).delete("last_sync_at");
+  await transactionDone(tx);
+}

@@ -427,7 +427,7 @@
     "sunsetBadge": "日落 {time} ({city})",
     "defaultGoalSubtitle": "点击任意日程卡片查看可量化大纲、模块清单、视频参考与 AI 导师，或点击时间标签快速调整时段。",
     "aiMentorBtn": "AI 导师与 CRUD",
-    "addActivityBtn": "添加活动",
+    "addActivityBtn": "添加第一项活动",
     "profilesBtn": "档案 ({count})",
     "sheetsExportBtn": "表格与导出",
     "ageMapBtn": "成长路线",
@@ -673,7 +673,16 @@
     "applyAfternoonNapBtn": "应用午休安排",
     "removeAfternoonNapBtn": "清除午休",
     "afternoonNapAppliedMsg": "已将午休（{start}，{duration}分钟）应用到 {count} 天。",
-    "afternoonNapClearedMsg": "已清除 {count} 天的午休安排。"
+    "afternoonNapClearedMsg": "已清除 {count} 天的午休安排。",
+    "editInvalidTimeRange": "结束时间必须晚于开始时间。",
+    "overlapWarningTitle": "与 {count} 项现有活动时间冲突：",
+    "jumpToFreeSlotBtn": "跳至空闲时段",
+    "clearModeScheduleBtn": "清空当前日程",
+    "scheduleClearedMsg": "已清空 {count} 条日程记录。",
+    "emptyScheduleTitle": "当前日程表为空",
+    "emptyScheduleDesc": "点击任意日期列中的 + 按钮添加活动，或点击重新生成模板自动填充。",
+    "movedWithOverlapMsg": "已将“{title}”移至{day}（与{clash}时间冲突，点击卡片调整时间）。",
+    "movedCleanMsg": "已将“{title}”移至{day}（{time}）。"
   },
   "admin": {
     "title": "后台管理控制台",
@@ -733,6 +742,20 @@
     "colSpecs": "阶段 · 年龄 · 时长",
     "colActions": "操作",
     "deleteCatalogBtn": "归档",
-    "catalogDeleted": "已归档全球 ULID 目录对象"
+    "catalogDeleted": "已归档全球 ULID 目录对象",
+    "tabReset": "重置与清空日程",
+    "resetStudioTitle": "重置并清空日程数据（从头开始）",
+    "resetStudioDesc": "彻底清除 Supabase 和本地缓存中的日程块、大纲进度、活动日志及可选的学习者档案，以便从零重新编排。",
+    "resetSafeNotice": "安全提示：用户账号及全部 {total} 条全球 ULID 目录对象绝不会被删除。",
+    "resetTargetLabel": "目标账号范围",
+    "resetTargetAll": "所有账号（重置全部日程数据）",
+    "resetModeBlocksTitle": "仅清空日程块",
+    "resetModeBlocksDesc": "清空周日程、大纲进度和日志，保留学习者档案。",
+    "resetModeFullTitle": "完全重置 — 从头开始（推荐）",
+    "resetModeFullDesc": "删除学习者档案与全部日程数据，返回首页即进入全新引导向导。",
+    "resetConfirmLabel": "输入 \"RESET\" 以确认",
+    "resetFullBtn": "执行完全重置",
+    "resetBlocksBtn": "清空全部日程块",
+    "resetSuccessMsg": "重置完成（已清除 {blocks} 条日程与 {profiles} 个档案，本地缓存已清空）。"
   }
 }

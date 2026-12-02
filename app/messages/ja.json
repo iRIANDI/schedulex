@@ -427,7 +427,7 @@
     "sunsetBadge": "日没 {time} ({city})",
     "defaultGoalSubtitle": "カードをクリックしてシラバス・動画教材・AIメンターを開くか、時刻をクリックして直接時間を調整できます。",
     "aiMentorBtn": "AIメンター & CRUD",
-    "addActivityBtn": "活動を追加",
+    "addActivityBtn": "最初の活動を追加",
     "profilesBtn": "プロフィール ({count})",
     "sheetsExportBtn": "Sheets・出力",
     "ageMapBtn": "年齢ロードマップ",
@@ -673,7 +673,16 @@
     "applyAfternoonNapBtn": "お昼寝を適用",
     "removeAfternoonNapBtn": "お昼寝を削除",
     "afternoonNapAppliedMsg": "お昼寝（{start}・{duration}分）を {count} 日間に適用しました。",
-    "afternoonNapClearedMsg": "{count} 日分のお昼寝ブロックを削除しました。"
+    "afternoonNapClearedMsg": "{count} 日分のお昼寝ブロックを削除しました。",
+    "editInvalidTimeRange": "終了時刻は開始時刻より後に設定してください。",
+    "overlapWarningTitle": "{count} 件の既存予定と時間が重複しています：",
+    "jumpToFreeSlotBtn": "空き枠へ移動",
+    "clearModeScheduleBtn": "現在の予定を空にする",
+    "scheduleClearedMsg": "{count} 件の予定ブロックをクリアしました。",
+    "emptyScheduleTitle": "スケジュールはまだ空です",
+    "emptyScheduleDesc": "各曜日の + ボタンから活動を追加するか、テンプレート再生成をクリックしてください。",
+    "movedWithOverlapMsg": "「{title}」を{day}へ移動しました（{clash}と重複中 — クリックして調整）。",
+    "movedCleanMsg": "「{title}」を{day}（{time}）へ移動しました。"
   },
   "admin": {
     "title": "バックエンド管理コンソール",
@@ -733,6 +742,20 @@
     "colSpecs": "フェーズ · 年齢 · 時間",
     "colActions": "操作",
     "deleteCatalogBtn": "アーカイブ",
-    "catalogDeleted": "グローバル ULID カタログオブジェクトをアーカイブしました"
+    "catalogDeleted": "グローバル ULID カタログオブジェクトをアーカイブしました",
+    "tabReset": "予定のリセット・初期化",
+    "resetStudioTitle": "スケジュールデータのリセット・初期化（最初から作成）",
+    "resetStudioDesc": "Supabase およびローカルキャッシュの予定ブロック・進捗・ログ（任意で学習者プロファイル）を消去し、最初から作成できます。",
+    "resetSafeNotice": "安全設計：ユーザーアカウントおよび {total} 件のグローバル ULID カタログは一切削除されません。",
+    "resetTargetLabel": "対象アカウント",
+    "resetTargetAll": "全アカウント（全スケジュールを初期化）",
+    "resetModeBlocksTitle": "予定ブロックのみ空にする",
+    "resetModeBlocksDesc": "週間スケジュール・進捗・ログを削除し、学習者プロファイルは保持します。",
+    "resetModeFullTitle": "完全リセット — 最初から作成（推奨）",
+    "resetModeFullDesc": "学習者プロファイルと全予定データを削除し、トップページで初期ウィザードから開始します。",
+    "resetConfirmLabel": "確認のため \"RESET\" と入力",
+    "resetFullBtn": "完全リセットを実行",
+    "resetBlocksBtn": "全予定ブロックを空にする",
+    "resetSuccessMsg": "リセット完了（予定 {blocks} 件・プロファイル {profiles} 件を削除し、ローカルキャッシュも消去しました）。"
   }
 }
