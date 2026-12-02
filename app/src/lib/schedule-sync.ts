@@ -31,7 +31,7 @@ import {
 import { tokenizeSearchText } from "./catalog-builder";
 import { deterministicUlid, isValidUlid } from "./ulid";
 
-const CATALOG_SEED_VERSION = "v2-37-skills-ulid-5bands";
+const CATALOG_SEED_VERSION = "v3-ultimate-882-ulid-bilingual";
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -41,7 +41,7 @@ export function isSupabaseConfigured(): boolean {
 }
 
 /**
- * Ensure local IndexedDB catalog is populated offline from static JSON seed (never blocks UI).
+ * Ensure local IndexedDB catalog is populated offline from Core Skill Tree (776) + Ultimate Global Pack (106).
  * Safely replaces legacy non-ULID seeded items while keeping user custom objects intact.
  */
 export async function ensureLocalCatalogSeeded(): Promise<number> {
@@ -51,12 +51,14 @@ export async function ensureLocalCatalogSeeded(): Promise<number> {
     return existingCount;
   }
 
+  const { ultimateGlobalCatalogSeed } = await import("./ultimate-global-catalog-seed");
+
   try {
     const res = await fetch("/data/schedule-catalog-seed.json");
     if (res.ok) {
       const json = (await res.json()) as { items?: ScheduleCatalogObject[] };
       if (Array.isArray(json.items) && json.items.length > 0) {
-        await replaceSeededCatalogBatch(json.items, 250);
+        await replaceSeededCatalogBatch([...json.items, ...ultimateGlobalCatalogSeed], 250);
         await setMetaValue("catalog_seed_version", CATALOG_SEED_VERSION);
         return getCatalogCount();
       }
@@ -66,7 +68,7 @@ export async function ensureLocalCatalogSeeded(): Promise<number> {
   }
 
   const mod = await import("./schedule-catalog-seed");
-  await replaceSeededCatalogBatch(mod.scheduleCatalogSeed, 250);
+  await replaceSeededCatalogBatch([...mod.scheduleCatalogSeed, ...ultimateGlobalCatalogSeed], 250);
   await setMetaValue("catalog_seed_version", CATALOG_SEED_VERSION);
   return getCatalogCount();
 }

@@ -65,9 +65,11 @@ const EXACT_PAIRS: Array<[string, string]> = [
   ["Bersepeda", "Cycling"],
 ];
 
+import { ULTIMATE_GLOBAL_BILINGUAL_PAIRS } from "./ultimate-global-catalog-seed";
+
 const ID_TO_EN = new Map<string, string>();
 const EN_TO_ID = new Map<string, string>();
-for (const [idStr, enStr] of EXACT_PAIRS) {
+for (const [idStr, enStr] of [...EXACT_PAIRS, ...ULTIMATE_GLOBAL_BILINGUAL_PAIRS]) {
   ID_TO_EN.set(idStr.toLowerCase(), enStr);
   EN_TO_ID.set(enStr.toLowerCase(), idStr);
 }

@@ -56,29 +56,46 @@ const UpdatePlanSchema = z.object({
   plan: z.enum(["free", "basic", "pro", "admin"]),
 });
 
-const CreateGlobalCatalogSchema = z.object({
-  title: z.string().trim().min(2).max(140),
-  summary: z.string().trim().max(500).default(""),
-  category: z.enum([
-    "math",
-    "music",
-    "sports",
-    "ai_tech",
-    "finance_biz",
-    "communication",
-    "learning_meta",
-    "wellness",
-    "school",
-    "sabbath",
-    "play",
-    "rest",
-  ]),
-  phase: z.number().int().min(0).max(6).default(6),
-  minAge: z.number().int().min(4).max(99).default(6),
-  maxAge: z.number().int().min(4).max(99).default(99),
-  defaultDurationMin: z.number().int().min(10).max(240).default(30),
-  tags: z.array(z.string()).default([]),
-});
+const VALID_CATEGORIES = [
+  "math",
+  "music",
+  "sports",
+  "ai_tech",
+  "finance_biz",
+  "communication",
+  "learning_meta",
+  "wellness",
+  "school",
+  "sabbath",
+  "play",
+  "rest",
+] as const;
+
+const CreateGlobalCatalogSchema = z
+  .object({
+    title: z.string().trim().max(140).optional(),
+    titleId: z.string().trim().max(140).optional(),
+    titleEn: z.string().trim().max(140).optional(),
+    summary: z.string().trim().max(500).default(""),
+    category: z.enum(VALID_CATEGORIES),
+    phase: z.number().int().min(0).max(6).default(6),
+    minAge: z.number().int().min(4).max(99).default(6),
+    maxAge: z.number().int().min(4).max(99).default(99),
+    defaultDurationMin: z.number().int().min(10).max(240).default(60),
+    sabbathAllowed: z.boolean().optional(),
+    tags: z.array(z.string()).default([]),
+  })
+  .refine(
+    (d) => {
+      const candidate = d.titleId || d.titleEn || d.title || "";
+      return candidate.trim().length >= 2;
+    },
+    { message: "Title (Indonesian or English) must be at least 2 characters" }
+  );
+
+function sanitizeIlikeTerm(raw: string): string {
+  return raw.replace(/[%_,()]/g, " ").trim().slice(0, 80);
+}
 
 export async function GET(request: NextRequest) {
   const auth = await verifySuperAdmin();
@@ -96,6 +113,12 @@ export async function GET(request: NextRequest) {
 
   const userCursor = request.nextUrl.searchParams.get("userCursor");
   const learnerCursor = request.nextUrl.searchParams.get("learnerCursor");
+  const catalogCursor = request.nextUrl.searchParams.get("catalogCursor");
+  const catalogSearch = sanitizeIlikeTerm(request.nextUrl.searchParams.get("catalogSearch") || "");
+  const catalogCategoryRaw = request.nextUrl.searchParams.get("catalogCategory") || "";
+  const catalogCategory = (VALID_CATEGORIES as readonly string[]).includes(catalogCategoryRaw)
+    ? catalogCategoryRaw
+    : "";
   const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get("limit") || 25), 1), 100);
 
   try {
@@ -139,7 +162,32 @@ export async function GET(request: NextRequest) {
       learnersQuery = learnersQuery.gt("id", learnerCursor);
     }
 
-    const [usersRes, learnersRes] = await Promise.all([usersQuery, learnersQuery]);
+    // O(1) Keyset Cursor Pagination for Global ULID Catalog Objects (id asc — ZERO OFFSET!)
+    let catalogQuery = adminDb
+      .from("schedule_catalog_objects")
+      .select(
+        "id, catalog_key, slug, title, summary, category, phase, object_kind, min_age, max_age, default_duration_min, sabbath_allowed, tags, search_keywords, updated_at"
+      )
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .limit(limit + 1);
+    if (catalogCategory) {
+      catalogQuery = catalogQuery.eq("category", catalogCategory);
+    }
+    if (catalogSearch) {
+      catalogQuery = catalogQuery.or(
+        `title.ilike.%${catalogSearch}%,search_keywords.ilike.%${catalogSearch}%,summary.ilike.%${catalogSearch}%`
+      );
+    }
+    if (catalogCursor && isValidUlid(catalogCursor)) {
+      catalogQuery = catalogQuery.gt("id", catalogCursor);
+    }
+
+    const [usersRes, learnersRes, catalogRes] = await Promise.all([
+      usersQuery,
+      learnersQuery,
+      catalogQuery,
+    ]);
 
     const userRows = usersRes.data ?? [];
     const usersHasMore = userRows.length > limit;
@@ -148,6 +196,10 @@ export async function GET(request: NextRequest) {
     const learnerRows = learnersRes.data ?? [];
     const learnersHasMore = learnerRows.length > limit;
     const learnersPage = learnersHasMore ? learnerRows.slice(0, limit) : learnerRows;
+
+    const catalogRows = catalogRes.data ?? [];
+    const catalogHasMore = catalogRows.length > limit;
+    const catalogPage = catalogHasMore ? catalogRows.slice(0, limit) : catalogRows;
 
     return NextResponse.json({
       adminEmail: auth.user.email,
@@ -176,6 +228,11 @@ export async function GET(request: NextRequest) {
         items: learnersPage,
         hasMore: learnersHasMore,
         nextCursor: learnersHasMore ? learnersPage[learnersPage.length - 1]?.id ?? null : null,
+      },
+      catalog: {
+        items: catalogPage,
+        hasMore: catalogHasMore,
+        nextCursor: catalogHasMore ? catalogPage[catalogPage.length - 1]?.id ?? null : null,
       },
     });
   } catch (err) {
@@ -232,9 +289,33 @@ export async function POST(request: NextRequest) {
   }
 
   const c = parsed.data;
+  const titleId = (c.titleId || c.title || c.titleEn || "").trim();
+  const titleEn = (c.titleEn || c.title || c.titleId || "").trim();
+  const primaryTitle = titleId || titleEn;
   const id = generateUlid();
-  const slug = `global-${c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-${id.slice(-4).toLowerCase()}`;
-  const tokens = tokenizeSearchText(`${c.title} ${c.summary} ${c.tags.join(" ")}`);
+  const slugBase = (titleEn || titleId)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const slug = `global-${slugBase || "activity"}-${id.slice(-4).toLowerCase()}`;
+
+  const mergedKeywords = Array.from(
+    new Set(
+      [titleId, titleEn, c.category, ...c.tags]
+        .map((s) => s.trim())
+        .filter(Boolean)
+    )
+  );
+  const searchKeywords = mergedKeywords.join(" ");
+  const tokens = tokenizeSearchText(`${titleId} ${titleEn} ${c.summary} ${searchKeywords}`);
+  const ageGuidance = {
+    "6-9": `${titleId} (${titleEn}): Eksplorasi dasar dan kebiasaan rutin 25–45m.`,
+    "10-12": `${titleId} (${titleEn}): Teknik terstruktur, proyek mini mingguan, dan latihan mandiri.`,
+    "13-15": `${titleId} (${titleEn}): Pendalaman terukur, konsistensi latihan, dan portofolio.`,
+    "16-18": `${titleId} (${titleEn}): Standar performa tinggi, sertifikasi, dan penerapan nyata.`,
+    "19+": `${titleId} (${titleEn}): Penguasaan lanjutan, spesialisasi mandiri, dan kontribusi.`,
+  };
 
   const { data, error } = await adminDb
     .from("schedule_catalog_objects")
@@ -246,26 +327,58 @@ export async function POST(request: NextRequest) {
       parent_skill_slug: "custom",
       phase: c.phase,
       object_kind: "custom",
-      title: c.title,
+      title: primaryTitle,
       summary: c.summary,
       category: c.category,
       min_age: Math.min(c.minAge, c.maxAge),
       max_age: Math.max(c.minAge, c.maxAge),
       age_band_key: "all",
       default_duration_min: c.defaultDurationMin,
-      sabbath_allowed: c.category === "sabbath" || c.category === "rest",
-      tags: c.tags,
-      search_keywords: c.tags.join(" "),
+      sabbath_allowed:
+        c.sabbathAllowed ?? (c.category === "sabbath" || c.category === "rest"),
+      tags: Array.from(new Set(["global", c.category, ...c.tags])),
+      search_keywords: searchKeywords,
       tokens,
+      age_guidance: ageGuidance,
       version: 1,
       updated_at: new Date().toISOString(),
     })
-    .select("id, title, category, default_duration_min")
+    .select(
+      "id, catalog_key, slug, title, summary, category, phase, object_kind, min_age, max_age, default_duration_min, sabbath_allowed, tags, search_keywords, updated_at"
+    )
     .single();
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, item: data });
+  return NextResponse.json({ ok: true, item: data, i18nTitles: { id: titleId, en: titleEn } });
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = await verifySuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  const adminDb = getServiceClient();
+  if (!adminDb) {
+    return NextResponse.json({ error: "Service role missing" }, { status: 500 });
+  }
+
+  const catalogId = request.nextUrl.searchParams.get("catalogId") || "";
+  if (!isValidUlid(catalogId)) {
+    return NextResponse.json({ error: "Valid 26-character ULID catalogId required" }, { status: 400 });
+  }
+
+  const nowIso = new Date().toISOString();
+  const { error } = await adminDb
+    .from("schedule_catalog_objects")
+    .update({ deleted_at: nowIso, updated_at: nowIso })
+    .eq("id", catalogId);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true, deletedId: catalogId });
 }

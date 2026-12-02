@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { Client } from "pg";
 import { scheduleCatalogSeed } from "../src/lib/schedule-catalog-seed";
+import { ultimateGlobalCatalogSeed } from "../src/lib/ultimate-global-catalog-seed";
 
 function loadEnvLocal(): Record<string, string> {
   const envPath = path.join(process.cwd(), ".env.local");
@@ -131,13 +132,16 @@ async function main() {
     );
     console.log("Verified SQL generate_ulid():", ulidCheck.rows[0].id);
 
-    // 6. Batch upsert all 776 ULID Schedule Catalog Objects
-    console.log(`Seeding ${scheduleCatalogSeed.length} ULID schedule catalog objects...`);
+    // 6. Batch upsert all 882 ULID Schedule Catalog Objects (776 Core Skill Tree + 106 Ultimate Bilingual Pack)
+    const combinedSeeds = [...scheduleCatalogSeed, ...ultimateGlobalCatalogSeed];
+    console.log(
+      `Seeding ${combinedSeeds.length} ULID schedule catalog objects (${scheduleCatalogSeed.length} core + ${ultimateGlobalCatalogSeed.length} ultimate global)...`
+    );
     const chunkSize = 100;
     let totalUpserted = 0;
 
-    for (let i = 0; i < scheduleCatalogSeed.length; i += chunkSize) {
-      const chunk = scheduleCatalogSeed.slice(i, i + chunkSize);
+    for (let i = 0; i < combinedSeeds.length; i += chunkSize) {
+      const chunk = combinedSeeds.slice(i, i + chunkSize);
       const values: unknown[] = [];
       const placeholders: string[] = [];
 
