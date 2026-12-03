@@ -89,7 +89,7 @@ export function ScheduleMatrixView({
   const [dragOverDay, setDragOverDay] = useState<number | null>(null);
 
   const effectiveDrag = canEdit && dragModeEnabled;
-  const tzShort = formatTimezoneShort(profile.tzOffsetHours);
+  const tzShort = formatTimezoneShort(profile.tzOffsetHours, profile.timezone);
 
   return (
     <section ref={boardRef} className="grid grid-cols-1 gap-3 lg:grid-cols-7">

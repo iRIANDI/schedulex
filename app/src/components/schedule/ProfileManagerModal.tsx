@@ -17,12 +17,12 @@ import type { LearnerProfile, PreferredAiStyle } from "@/types/schedule";
 import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
 import { formatUserGradeLabel, localizeAgeBand } from "@/lib/schedule-i18n";
 import {
-  CITY_PRESETS,
   computeWeeklySabbathWindow,
   formatTimezoneShort,
   minutesToHHMM,
 } from "@/lib/sunset-sabbath";
 import { Sunrise } from "lucide-react";
+import { GlobalTimezonePicker } from "./GlobalTimezonePicker";
 import { createInitialLearnerProfile } from "@/lib/schedule-defaults";
 import { generateUlid } from "@/lib/ulid";
 import { ActionButton } from "@/components/ui/action-button";
@@ -81,7 +81,7 @@ export function ProfileManagerModal({
   const computedAge = calculateAgeYears(editing.birthDate);
   const computedBand = localizeAgeBand(getAgeBandForAge(computedAge).key, locale);
   const previewSunset = computeWeeklySabbathWindow(new Date(), editing);
-  const previewTzShort = formatTimezoneShort(editing.tzOffsetHours);
+  const previewTzShort = formatTimezoneShort(editing.tzOffsetHours, editing.timezone);
   const isId = locale === "id";
 
   const startNew = () => {
@@ -345,31 +345,24 @@ export function ProfileManagerModal({
                     <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                     {t("cityLabel")}
                   </label>
-                  <select
-                    value={
-                      CITY_PRESETS.find((c) => c.label === editing.cityName)?.id ?? "manado"
-                    }
-                    onChange={(e) => {
-                      const city = CITY_PRESETS.find((c) => c.id === e.target.value);
-                      if (city) {
-                        setEditing({
-                          ...editing,
-                          cityName: city.label,
-                          timezone: city.timezone,
-                          tzOffsetHours: city.tzOffsetHours,
-                          latitude: city.latitude,
-                          longitude: city.longitude,
-                        });
-                      }
+                  <GlobalTimezonePicker
+                    value={{
+                      cityName: editing.cityName,
+                      timezone: editing.timezone,
+                      tzOffsetHours: editing.tzOffsetHours,
                     }}
-                    className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground"
-                  >
-                    {CITY_PRESETS.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                    locale={locale}
+                    onChange={(opt) => {
+                      setEditing({
+                        ...editing,
+                        cityName: opt.label,
+                        timezone: opt.timezone,
+                        tzOffsetHours: opt.tzOffsetHours,
+                        latitude: opt.latitude,
+                        longitude: opt.longitude,
+                      });
+                    }}
+                  />
                   <div
                     data-profile-sunset-preview
                     className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/55 px-3 py-2 text-[11px]"

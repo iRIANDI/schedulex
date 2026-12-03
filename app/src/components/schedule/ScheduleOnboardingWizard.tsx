@@ -32,12 +32,16 @@ import { formatUserGradeLabel, localizeAgeBand, localizeScheduleBlockTitle } fro
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { autoTranslateTier1 } from "@/lib/bilingual-translate";
 import {
-  CITY_PRESETS,
   computeWeeklySabbathWindow,
   formatTimezoneShort,
   hhmmToMinutes,
   minutesToHHMM,
 } from "@/lib/sunset-sabbath";
+import {
+  getAllWorldTimezones,
+  type WorldTimezoneOption,
+} from "@/lib/world-timezones";
+import { GlobalTimezonePicker } from "./GlobalTimezonePicker";
 import { createCustomCatalogObject } from "@/lib/catalog-builder";
 import {
   createDefaultSchoolWindows,
@@ -111,7 +115,9 @@ export function ScheduleOnboardingWizard({
   const [birthDate, setBirthDate] = useState("2016-05-15");
   const [gradeLabel, setGradeLabel] = useState("");
   const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
-  const [cityIdx, setCityIdx] = useState(0);
+  const [selectedCity, setSelectedCity] = useState<WorldTimezoneOption>(
+    () => getAllWorldTimezones()[0]
+  );
   const [schoolStart, setSchoolStart] = useState("07:30");
   const [schoolEnd, setSchoolEnd] = useState("12:30");
   const [friEnd, setFriEnd] = useState("11:30");
@@ -150,7 +156,6 @@ export function ScheduleOnboardingWizard({
 
   const age = calculateAgeYears(birthDate);
   const ageBand = localizeAgeBand(getAgeBandForAge(age).key, locale);
-  const selectedCity = CITY_PRESETS[cityIdx] ?? CITY_PRESETS[0];
 
   const toggleDay = (idx: number) => {
     setSchoolDays((prev) => prev.map((v, i) => (i === idx ? !v : v)));
@@ -440,27 +445,27 @@ export function ScheduleOnboardingWizard({
                   <MapPin className="h-3 w-3 text-[var(--phase-3-accent)]" aria-hidden="true" />
                   {t("citySunsetLabel")}
                 </label>
-                <select
-                  value={cityIdx}
-                  onChange={(e) => setCityIdx(Number(e.target.value))}
-                  className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
-                >
-                  {CITY_PRESETS.map((c, idx) => (
-                    <option key={c.id} value={idx}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+                <GlobalTimezonePicker
+                  value={{
+                    cityName: selectedCity.label,
+                    timezone: selectedCity.timezone,
+                    tzOffsetHours: selectedCity.tzOffsetHours,
+                  }}
+                  locale={locale}
+                  compact
+                  onChange={(opt) => setSelectedCity(opt)}
+                />
                 {(() => {
                   const preview = computeWeeklySabbathWindow(new Date(), {
                     latitude: selectedCity.latitude,
                     longitude: selectedCity.longitude,
+                    timezone: selectedCity.timezone,
                     tzOffsetHours: selectedCity.tzOffsetHours,
                     sabbathStartDow: 4,
                     sabbathEndDow: 5,
                     sabbathBufferMin: 30,
                   });
-                  const tz = formatTimezoneShort(selectedCity.tzOffsetHours);
+                  const tz = formatTimezoneShort(selectedCity.tzOffsetHours, selectedCity.timezone);
                   return (
                     <p className="mt-1 font-mono text-[10px] text-[var(--phase-3-accent)]">
                       Sunset {minutesToHHMM(preview.fridaySunsetMin)} {tz}

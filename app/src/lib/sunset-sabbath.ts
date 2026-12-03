@@ -4,42 +4,63 @@ import type {
   ScheduleBlock,
   SunsetWindow,
 } from "@/types/schedule";
+import {
+  FEATURED_CITY_PRESETS,
+  formatUtcOffsetLabel,
+  getTimezoneOffsetHoursForDate,
+  resolveCoordinatesForTimezone,
+  type CityCoordinatePreset,
+} from "./world-timezones";
 
-export interface CityCoordinatePreset {
-  id: string;
-  label: string;
-  timezone: string;
-  tzOffsetHours: number;
-  latitude: number;
-  longitude: number;
-}
+export type { CityCoordinatePreset };
+export const CITY_PRESETS: CityCoordinatePreset[] = FEATURED_CITY_PRESETS;
 
-export const CITY_PRESETS: CityCoordinatePreset[] = [
-  { id: "manado", label: "Manado (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: 1.4748, longitude: 124.8421 },
-  { id: "denpasar", label: "Denpasar / Bali (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: -8.6705, longitude: 115.2126 },
-  { id: "makassar", label: "Makassar (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: -5.1477, longitude: 119.4327 },
-  { id: "balikpapan", label: "Balikpapan (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: -1.2379, longitude: 116.8529 },
-  { id: "samarinda", label: "Samarinda (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: -0.5022, longitude: 117.1536 },
-  { id: "mataram", label: "Mataram / Lombok (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: -8.5833, longitude: 116.1167 },
-  { id: "kupang", label: "Kupang (WITA)", timezone: "Asia/Makassar", tzOffsetHours: 8, latitude: -10.1772, longitude: 123.607 },
-  { id: "jakarta", label: "Jakarta (WIB)", timezone: "Asia/Jakarta", tzOffsetHours: 7, latitude: -6.2088, longitude: 106.8456 },
-  { id: "bandung", label: "Bandung (WIB)", timezone: "Asia/Jakarta", tzOffsetHours: 7, latitude: -6.9175, longitude: 107.6191 },
-  { id: "surabaya", label: "Surabaya (WIB)", timezone: "Asia/Jakarta", tzOffsetHours: 7, latitude: -7.2575, longitude: 112.7521 },
-  { id: "yogyakarta", label: "Yogyakarta (WIB)", timezone: "Asia/Jakarta", tzOffsetHours: 7, latitude: -7.7956, longitude: 110.3695 },
-  { id: "medan", label: "Medan (WIB)", timezone: "Asia/Jakarta", tzOffsetHours: 7, latitude: 3.5952, longitude: 98.6722 },
-  { id: "pontianak", label: "Pontianak (WIB)", timezone: "Asia/Pontianak", tzOffsetHours: 7, latitude: -0.0263, longitude: 109.3425 },
-  { id: "ambon", label: "Ambon (WIT)", timezone: "Asia/Jayapura", tzOffsetHours: 9, latitude: -3.6954, longitude: 128.1814 },
-  { id: "jayapura", label: "Jayapura (WIT)", timezone: "Asia/Jayapura", tzOffsetHours: 9, latitude: -2.5916, longitude: 140.669 },
-  { id: "singapore", label: "Singapore (SGT / UTC+8)", timezone: "Asia/Singapore", tzOffsetHours: 8, latitude: 1.3521, longitude: 103.8198 },
-];
+export function formatTimezoneShort(
+  offsetHours?: number,
+  timezone?: string | null,
+  date: Date = new Date()
+): string {
+  const tz = (timezone || "").trim();
+  if (tz === "Asia/Jakarta" || tz === "Asia/Pontianak") return "WIB";
+  if (tz === "Asia/Makassar" || tz === "Asia/Ujung_Pandang") return "WITA";
+  if (tz === "Asia/Jayapura") return "WIT";
 
-export function formatTimezoneShort(offsetHours?: number): string {
+  if (tz) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz,
+        timeZoneName: "short",
+      }).formatToParts(date);
+      const abbr = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
+      // Use clean named abbreviations (EST, EDT, PST, GMT, BST, CET, JST, etc.)
+      if (abbr && !/^GMT[+-]/i.test(abbr)) {
+        return abbr;
+      }
+    } catch {
+      // Fall through to clean UTC±H[:MM] formatting
+    }
+    const resolvedOff = getTimezoneOffsetHoursForDate(tz, date, offsetHours ?? 0);
+    return formatCompactUtcOffset(resolvedOff);
+  }
+
   if (offsetHours === 7) return "WIB";
   if (offsetHours === 8) return "WITA";
   if (offsetHours === 9) return "WIT";
   const n = Number.isFinite(offsetHours) ? Number(offsetHours) : 8;
-  return `UTC${n >= 0 ? `+${n}` : n}`;
+  return formatCompactUtcOffset(n);
 }
+
+function formatCompactUtcOffset(offsetHours: number): string {
+  const totalMins = Math.round(offsetHours * 60);
+  if (totalMins === 0) return "UTC";
+  const sign = totalMins > 0 ? "+" : "-";
+  const absMins = Math.abs(totalMins);
+  const h = Math.floor(absMins / 60);
+  const m = absMins % 60;
+  return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${String(m).padStart(2, "0")}`;
+}
+
+export { formatUtcOffsetLabel, getTimezoneOffsetHoursForDate };
 
 function formatLocalYmd(d: Date): string {
   const y = d.getFullYear();
@@ -128,7 +149,7 @@ export function computeWeeklySabbathWindow(
   profile: Pick<
     LearnerProfile,
     "latitude" | "longitude" | "tzOffsetHours" | "sabbathStartDow" | "sabbathEndDow" | "sabbathBufferMin"
-  >
+  > & { timezone?: string }
 ): SunsetWindow {
   // JS getDay(): 0=Sun..6=Sat -> convert to Mon=0..Sun=6
   const jsDay = referenceDate.getDay();
@@ -145,17 +166,25 @@ export function computeWeeklySabbathWindow(
   const saturday = new Date(monday);
   saturday.setDate(monday.getDate() + profile.sabbathEndDow);
 
+  // DST-aware offset lookup on each exact Friday & Saturday when an IANA timezone is set
+  const fridayTzOffset = profile.timezone
+    ? getTimezoneOffsetHoursForDate(profile.timezone, friday, profile.tzOffsetHours)
+    : profile.tzOffsetHours;
+  const saturdayTzOffset = profile.timezone
+    ? getTimezoneOffsetHoursForDate(profile.timezone, saturday, profile.tzOffsetHours)
+    : profile.tzOffsetHours;
+
   const fridaySunsetMin = computeSolarSunsetMinutes(
     friday,
     profile.latitude,
     profile.longitude,
-    profile.tzOffsetHours
+    fridayTzOffset
   );
   const saturdaySunsetMin = computeSolarSunsetMinutes(
     saturday,
     profile.latitude,
     profile.longitude,
-    profile.tzOffsetHours
+    saturdayTzOffset
   );
 
   return {
@@ -176,24 +205,52 @@ const SUNSET_CLOSING_RE = /sunset|penutupan\s*sabat|tutup\s*sabat|sabbath\s*clos
  */
 export function reconcileProfileCityCoordinates(profile: LearnerProfile): LearnerProfile {
   const norm = (profile.cityName || "").trim().toLowerCase();
-  if (!norm) return profile;
-  const preset = CITY_PRESETS.find(
-    (c) => c.label.toLowerCase() === norm || norm.startsWith(c.id.toLowerCase())
-  );
-  if (!preset) return profile;
-  const sameCoords =
-    Math.abs(profile.latitude - preset.latitude) < 0.01 &&
-    Math.abs(profile.longitude - preset.longitude) < 0.01 &&
-    profile.tzOffsetHours === preset.tzOffsetHours &&
-    profile.timezone === preset.timezone;
-  if (sameCoords) return profile;
-  return {
-    ...profile,
-    timezone: preset.timezone,
-    tzOffsetHours: preset.tzOffsetHours,
-    latitude: preset.latitude,
-    longitude: preset.longitude,
-  };
+  if (norm) {
+    const preset = CITY_PRESETS.find(
+      (c) => c.label.toLowerCase() === norm || norm.startsWith(c.id.toLowerCase())
+    );
+    if (preset) {
+      const sameCoords =
+        Math.abs(profile.latitude - preset.latitude) < 0.01 &&
+        Math.abs(profile.longitude - preset.longitude) < 0.01 &&
+        profile.tzOffsetHours === preset.tzOffsetHours &&
+        profile.timezone === preset.timezone;
+      if (sameCoords) return profile;
+      return {
+        ...profile,
+        timezone: preset.timezone,
+        tzOffsetHours: preset.tzOffsetHours,
+        latitude: preset.latitude,
+        longitude: preset.longitude,
+      };
+    }
+  }
+
+  // Global IANA timezone: keep DST-aware tzOffsetHours fresh & heal coordinates if missing/drifted
+  if (profile.timezone) {
+    const liveOff = getTimezoneOffsetHoursForDate(profile.timezone, new Date(), profile.tzOffsetHours);
+    const hasValidCoords =
+      Number.isFinite(profile.latitude) &&
+      Number.isFinite(profile.longitude) &&
+      !(Math.abs(profile.latitude) < 0.001 && Math.abs(profile.longitude) < 0.001);
+    const fallbackCoords = hasValidCoords
+      ? { latitude: profile.latitude, longitude: profile.longitude }
+      : resolveCoordinatesForTimezone(profile.timezone, liveOff);
+
+    if (
+      Math.abs(profile.tzOffsetHours - liveOff) > 0.01 ||
+      !hasValidCoords
+    ) {
+      return {
+        ...profile,
+        tzOffsetHours: liveOff,
+        latitude: fallbackCoords.latitude,
+        longitude: fallbackCoords.longitude,
+      };
+    }
+  }
+
+  return profile;
 }
 
 /**

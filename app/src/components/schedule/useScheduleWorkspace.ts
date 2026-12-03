@@ -795,7 +795,7 @@ export function useScheduleWorkspace(
         setBlocks(workingBlocks);
       }
 
-      const tzShort = formatTimezoneShort(reconciled.tzOffsetHours);
+      const tzShort = formatTimezoneShort(reconciled.tzOffsetHours, reconciled.timezone);
       const sunsetSummary =
         sunsetSync.changedBlocks.length > 0
           ? `${reconciled.cityName} — Sunset Jumat ${minutesToHHMM(nextSunsetWin.fridaySunsetMin)} ${tzShort}, Sabtu ${minutesToHHMM(nextSunsetWin.saturdaySunsetMin)} ${tzShort}`
@@ -1266,7 +1266,10 @@ export function useScheduleWorkspace(
         setBlocks((prev) => prev.map((x) => changedMap.get(x.id) ?? x));
         const pending = await getPendingOutbox();
         setPendingSyncCount(pending.length);
-        const tzShort = formatTimezoneShort(effectiveProfile.tzOffsetHours);
+        const tzShort = formatTimezoneShort(
+          effectiveProfile.tzOffsetHours,
+          effectiveProfile.timezone
+        );
         notify.updated(
           locale === "id"
             ? `Jam Sunset Sabat disinkronkan ke ${effectiveProfile.cityName}`

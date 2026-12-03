@@ -122,7 +122,7 @@ export function ScheduleTimelineView({
 
   const pxPerMin = TIMELINE_DENSITY_PRESETS[density];
   const minBlockHeightPx = density === "compact" ? 36 : density === "spacious" ? 48 : 42;
-  const tzShort = formatTimezoneShort(profile.tzOffsetHours);
+  const tzShort = formatTimezoneShort(profile.tzOffsetHours, profile.timezone);
 
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dropPreview, setDropPreview] = useState<{ dayIdx: number; startMin: number } | null>(
