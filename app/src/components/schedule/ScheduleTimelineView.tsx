@@ -502,9 +502,9 @@ export function ScheduleTimelineView({
                                     e.stopPropagation();
                                     onOpenBlockDrawer(b, "quiz");
                                   }}
-                                  className="flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105"
+                                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring"
                                 >
-                                  <Zap className="h-2.5 w-2.5" aria-hidden="true" />
+                                  <Zap className="h-3 w-3" aria-hidden="true" />
                                 </button>
                               )}
                               {canEdit ? (
@@ -515,13 +515,13 @@ export function ScheduleTimelineView({
                                     e.stopPropagation();
                                     void onToggleDoneToday(b, e.currentTarget.closest(".schedule-block-card") as HTMLElement | null);
                                   }}
-                                  className={`flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-[4px] border transition-colors ${
+                                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-[4px] border transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
                                     doneToday
                                       ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
                                       : "border-border bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
                                   }`}
                                 >
-                                  <Check className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden="true" />
+                                  <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
                                 </button>
                               ) : (
                                 <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-hidden="true" />

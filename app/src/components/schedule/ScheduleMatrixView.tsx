@@ -229,9 +229,8 @@ export function ScheduleMatrixView({
                               }
                               onOpenTimePopover(b);
                             }}
-                            className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-[5px] bg-background/80 px-1.5 py-0.5 font-mono text-[10.5px] font-bold tracking-tight text-foreground tabular-nums transition-colors hover:bg-background hover:text-[var(--phase-0-accent)] focus-visible:outline-2 focus-visible:outline-ring"
+                            className="inline-flex min-h-6 cursor-pointer items-center whitespace-nowrap rounded-[5px] bg-background/80 px-1.5 py-0.5 font-mono text-[10.5px] font-bold tracking-tight text-foreground tabular-nums transition-colors hover:bg-background hover:text-[var(--phase-0-accent)] focus-visible:outline-2 focus-visible:outline-ring"
                           >
-                            <Clock className="h-2.5 w-2.5 opacity-70" aria-hidden="true" />
                             {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
                           </button>
                         </div>
@@ -246,9 +245,9 @@ export function ScheduleMatrixView({
                                 e.stopPropagation();
                                 onOpenBlockDrawer(b, "quiz");
                               }}
-                              className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105 active:scale-95"
+                              className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
                             >
-                              <Zap className="h-2.5 w-2.5" aria-hidden="true" />
+                              <Zap className="h-3 w-3" aria-hidden="true" />
                             </button>
                           )}
                           {canEdit ? (
@@ -265,7 +264,7 @@ export function ScheduleMatrixView({
                                 return onToggleDoneToday(b, card);
                               }}
                               icon={<Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />}
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
                                 doneToday
                                   ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
                                   : "border-border/80 bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
@@ -274,9 +273,9 @@ export function ScheduleMatrixView({
                           ) : (
                             <span
                               title={t("guestReadOnlyBadge")}
-                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-background/75 text-muted-foreground"
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-background/75 text-muted-foreground"
                             >
-                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                              <Lock className="h-3 w-3" aria-hidden="true" />
                             </span>
                           )}
                         </div>
