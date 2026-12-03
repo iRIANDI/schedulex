@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
   ShieldCheck,
@@ -23,12 +24,26 @@ import {
   RotateCcw,
   AlertTriangle,
   Cpu,
+  Globe,
+  ShieldAlert,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { ActionButton } from "@/components/ui/action-button";
-import { AiModelsControlPanel } from "@/components/admin/AiModelsControlPanel";
+
+const AiModelsControlPanel = dynamic(
+  () => import("@/components/admin/AiModelsControlPanel").then((m) => m.AiModelsControlPanel),
+  { ssr: false }
+);
+const SecurityControlPanel = dynamic(
+  () => import("@/components/admin/SecurityControlPanel").then((m) => m.SecurityControlPanel),
+  { ssr: false }
+);
+const SeoGeoControlPanel = dynamic(
+  () => import("@/components/admin/SeoGeoControlPanel").then((m) => m.SeoGeoControlPanel),
+  { ssr: false }
+);
 import { animateCountUp, animateSurfaceEntrance, useStaggerEntrance } from "@/lib/motion";
 import { ultimateGlobalCatalogSeed } from "@/lib/ultimate-global-catalog-seed";
 import { autoTranslateTier1, registerBilingualTitle } from "@/lib/bilingual-translate";
@@ -157,7 +172,9 @@ export default function AdminConsolePage() {
   const tabSurfaceRef = useRef<HTMLDivElement>(null);
   const seedResultRef = useRef<HTMLDivElement>(null);
 
-  const [tab, setTab] = useState<"ai" | "catalog" | "users" | "learners" | "reset">("catalog");
+  const [tab, setTab] = useState<
+    "ai" | "security" | "seo" | "catalog" | "users" | "learners" | "reset"
+  >("catalog");
 
   // Schedule Reset & Wipe Studio state
   const [resetMode, setResetMode] = useState<"blocks_only" | "full_reset">("full_reset");
@@ -728,7 +745,7 @@ export default function AdminConsolePage() {
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2">
-        {(["ai", "catalog", "users", "learners", "reset"] as const).map((k) => (
+        {(["ai", "security", "seo", "catalog", "users", "learners", "reset"] as const).map((k) => (
           <ActionButton
             key={k}
             lockMs={140}
@@ -736,6 +753,10 @@ export default function AdminConsolePage() {
             icon={
               k === "ai" ? (
                 <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : k === "security" ? (
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : k === "seo" ? (
+                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               ) : k === "reset" ? (
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               ) : undefined
@@ -749,18 +770,26 @@ export default function AdminConsolePage() {
                   ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
                   : k === "ai"
                     ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] hover:opacity-90"
-                    : "border-border bg-[var(--node-surface)] text-foreground hover:bg-accent"
+                    : k === "security"
+                      ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)] hover:opacity-90"
+                      : k === "seo"
+                        ? "border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)] hover:opacity-90"
+                        : "border-border bg-[var(--node-surface)] text-foreground hover:bg-accent"
             }`}
           >
             {k === "ai"
               ? t("tabAiModels")
-              : k === "users"
-                ? t("tabUsers")
-                : k === "learners"
-                  ? t("tabLearners")
-                  : k === "reset"
-                    ? t("tabReset")
-                    : t("tabCatalog")}
+              : k === "security"
+                ? t("tabSecurity")
+                : k === "seo"
+                  ? t("tabSeoGeo")
+                  : k === "users"
+                    ? t("tabUsers")
+                    : k === "learners"
+                      ? t("tabLearners")
+                      : k === "reset"
+                        ? t("tabReset")
+                        : t("tabCatalog")}
           </ActionButton>
         ))}
       </div>
@@ -770,6 +799,12 @@ export default function AdminConsolePage() {
         {tab === "ai" && (
           <AiModelsControlPanel onConfigUpdated={() => void loadOverview()} />
         )}
+
+        {/* TAB 0B: Malware & AI-Malware Security Shield Control Panel */}
+        {tab === "security" && <SecurityControlPanel />}
+
+        {/* TAB 0C: SEO & GEO (Generative Engine Optimization) Studio */}
+        {tab === "seo" && <SeoGeoControlPanel />}
 
         {/* TAB 1: Multi-User Accounts (O(1) Keyset Cursor) */}
         {tab === "users" && (

@@ -9,7 +9,7 @@ import type {
 import type { Skill } from "@/types/skill";
 import { getSkillBySlug } from "./skills";
 import { getAgeBandForAge } from "./age-progression";
-import { localizeAgeBand, localizeScheduleBlockTitle } from "./schedule-i18n";
+import { formatUserGradeLabel, localizeAgeBand, localizeScheduleBlockTitle } from "./schedule-i18n";
 import { SKILL_GRAPH_MAP } from "./tree-config";
 
 function slugifyId(text: string): string {
@@ -413,11 +413,17 @@ export function buildActivityBlueprint(
   block: ScheduleBlock,
   learnerAge: number,
   longTermGoal?: string,
-  locale: string = "en"
+  locale: string = "en",
+  gradeLabel?: string | null
 ): ActivityBlueprint {
   const band = getAgeBandForAge(learnerAge);
   const locBand = localizeAgeBand(band.key, locale);
-  const localizedTitle = localizeScheduleBlockTitle(block.objectTitle, locale);
+  const localizedTitle = localizeScheduleBlockTitle(
+    block.objectTitle,
+    locale,
+    block.i18nTitles,
+    gradeLabel
+  );
   const skill = block.skillSlug ? getSkillBySlug(block.skillSlug, locale) : undefined;
   const sessionMin = Math.max(15, block.endMin - block.startMin);
 
@@ -518,11 +524,15 @@ export function buildActivityBlueprint(
       ? 3
       : 2;
 
+  const formattedUserGrade = formatUserGradeLabel(gradeLabel, locale);
+
   return {
     blockId: block.id,
     skillSlug: block.skillSlug ?? null,
     title: localizedTitle,
-    ageBandLabel: `${locBand.label} · ${locBand.gradeLabel}`,
+    ageBandLabel: formattedUserGrade
+      ? `${locBand.label} · ${formattedUserGrade}`
+      : `${locBand.label} · ${locBand.gradeLabel}`,
     targetSessionMin: sessionMin,
     targetWeeklySessions,
     targetMasteryWeeks,

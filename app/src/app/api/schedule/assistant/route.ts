@@ -19,6 +19,13 @@ import {
   loadAiSystemConfig,
 } from "@/lib/ai-provider-router";
 import {
+  checkRequestRateAndIp,
+  extractClientIp,
+  inspectTextSecurity,
+  loadSecuritySettings,
+  recordSecurityThreatAsync,
+} from "@/lib/ai-security-guard";
+import {
   computeWeeklySabbathWindow,
   evaluateBlockAgainstSabbath,
   hhmmToMinutes,
@@ -109,6 +116,50 @@ export async function POST(request: NextRequest) {
 
     const latestUserMsg =
       [...messages].reverse().find((m) => m.role === "user")?.content?.trim() || "";
+
+    // ── Malware & AI-Malware Shield (Prompt Injection + XSS + Rate/IP Guard) ──
+    const clientIp = extractClientIp(request);
+    const secSettings = await loadSecuritySettings();
+    const netVerdict = checkRequestRateAndIp(clientIp, "/api/schedule/assistant", secSettings);
+    if (!netVerdict.allowed) {
+      recordSecurityThreatAsync({
+        severity: netVerdict.severity === "none" ? "medium" : netVerdict.severity,
+        category: netVerdict.category || "rate_limit",
+        actionTaken: "blocked",
+        route: "/api/schedule/assistant",
+        ip: clientIp,
+        snippet: netVerdict.reason,
+        matchedRules: netVerdict.matchedRules,
+      });
+      return NextResponse.json(
+        { error: netVerdict.reason },
+        { status: netVerdict.category === "ip_blocked" ? 403 : 429 }
+      );
+    }
+
+    const secVerdict = inspectTextSecurity(latestUserMsg, secSettings, "chat");
+    if (secVerdict.action !== "allow") {
+      recordSecurityThreatAsync({
+        severity: secVerdict.severity === "none" ? "medium" : secVerdict.severity,
+        category: secVerdict.category || "prompt_injection",
+        actionTaken: secVerdict.action,
+        route: "/api/schedule/assistant",
+        ip: clientIp,
+        snippet: latestUserMsg,
+        matchedRules: secVerdict.matchedRules,
+      });
+      if (!secVerdict.allowed) {
+        return NextResponse.json(
+          {
+            error: secVerdict.reason,
+            shield: "security-ai-malware-guard",
+            matchedRules: secVerdict.matchedRules,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const age = calculateAgeYears(profile.birthDate);
     const sabbathWin = computeWeeklySabbathWindow(new Date(), profile);
 

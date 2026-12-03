@@ -349,25 +349,38 @@ function mapGradeSnippet(raw: string, loc: SupportedLocale): string {
   const clean = raw.replace(/^\(|\)$/g, "").trim();
   if (!clean) return "";
 
-  // Preserve exact user-entered single grade (e.g. "Kelas 4", "SD Kelas 4", "Grade 4", "4", "SMP 8")
+  // Preserve exact user-entered single grade (e.g. "Kelas 4", "SD Kelas 4", "SD 4", "Grade 4", "4", "SMP 8")
   const hasRange = /\d+\s*[-–—]\s*\d+/.test(clean);
   if (!hasRange) {
-    const exactGrade = /^(?:(?:sd|smp|sma)\s+)?(?:kelas|kls|grade|gr\.?)\s*(\d{1,2})\b(.*)$/i.exec(
-      clean
-    );
+    const exactGrade =
+      /^(?:(sd|smp|sma)\s+)?(?:kelas|kls|grade|gr\.?)\s*(\d{1,2})\b(.*)$/i.exec(clean);
     if (exactGrade) {
-      const num = exactGrade[1];
-      const suffix = exactGrade[2]?.trim() ? ` ${exactGrade[2].trim()}` : "";
-      if (loc === "id") return `Kelas ${num}${suffix}`;
-      if (loc === "en") return `Grade ${num}${suffix}`;
-      if (loc === "zh") return `${num}年级${suffix}`;
-      if (loc === "ja") return `${num}年${suffix}`;
+      const level = exactGrade[1] ? `${exactGrade[1].toUpperCase()} ` : "";
+      const num = exactGrade[2];
+      const suffix = exactGrade[3]?.trim() ? ` ${exactGrade[3].trim()}` : "";
+      if (loc === "id") return `${level}Kelas ${num}${suffix}`.trim();
+      if (loc === "en") return `Grade ${num}${suffix}`.trim();
+      if (loc === "zh") return `${num}年级${suffix}`.trim();
+      if (loc === "ja") return `${num}年${suffix}`.trim();
     }
-    if (/^\d{1,2}$/.test(clean)) {
-      if (loc === "id") return `Kelas ${clean}`;
-      if (loc === "en") return `Grade ${clean}`;
-      if (loc === "zh") return `${clean}年级`;
-      if (loc === "ja") return `${clean}年`;
+    const levelNum = /^(sd|smp|sma)\s*(\d{1,2})\b(.*)$/i.exec(clean);
+    if (levelNum) {
+      const level = levelNum[1].toUpperCase();
+      const num = levelNum[2];
+      const suffix = levelNum[3]?.trim() ? ` ${levelNum[3].trim()}` : "";
+      if (loc === "id") return `${level} Kelas ${num}${suffix}`.trim();
+      if (loc === "en") return `Grade ${num}${suffix}`.trim();
+      if (loc === "zh") return `${num}年级${suffix}`.trim();
+      if (loc === "ja") return `${num}年${suffix}`.trim();
+    }
+    const numOnly = /^(\d{1,2})(?:\s*(sd|smp|sma))?$/i.exec(clean);
+    if (numOnly) {
+      const num = numOnly[1];
+      const level = numOnly[2] ? `${numOnly[2].toUpperCase()} ` : "";
+      if (loc === "id") return `${level}Kelas ${num}`.trim();
+      if (loc === "en") return `Grade ${num}`;
+      if (loc === "zh") return `${num}年级`;
+      if (loc === "ja") return `${num}年`;
     }
     // Preserve any other custom user grade label verbatim (e.g. "TK B", "Homeschool Year 4")
     if (!/awal|akhir|universit/i.test(clean)) {
@@ -395,16 +408,37 @@ function mapGradeSnippet(raw: string, loc: SupportedLocale): string {
 }
 
 /**
+ * Format an explicit user-entered grade input cleanly without ever reverting to age-band ranges.
+ * Examples:
+ *   "4" -> "Kelas 4" (id) | "Grade 4" (en)
+ *   "Kelas 4" -> "Kelas 4" (id) | "Grade 4" (en)
+ *   "SD 4" -> "SD Kelas 4" (id) | "Grade 4" (en)
+ */
+export function formatUserGradeLabel(
+  rawGrade?: string | null,
+  locale?: string
+): string {
+  const clean = (rawGrade || "").trim();
+  if (!clean) return "";
+  return mapGradeSnippet(clean, normLocale(locale));
+}
+
+/**
  * Localizes built-in & custom Tier-1 bilingual schedule block titles cleanly across /id and /en.
+ * When `profileGradeLabel` is provided, school blocks ALWAYS display the learner's exact entered grade
+ * (e.g. "4" -> "Sekolah · Kelas 4"), never falling back to a range like "Kelas 1–4".
  */
 export function localizeScheduleBlockTitle(
   rawTitle: string,
   locale?: string,
-  i18nTitles?: { id?: string; en?: string }
+  i18nTitles?: { id?: string; en?: string },
+  profileGradeLabel?: string | null
 ): string {
   const loc = normLocale(locale);
   const title = rawTitle.trim();
   if (!title) return title;
+
+  const exactUserGrade = formatUserGradeLabel(profileGradeLabel, loc);
 
   // 0. Explicit Tier-1 bilingual title pair or registered custom course (e.g. "Les Berenang" <-> "Swimming Lesson")
   const bilingualHit = lookupBilingualTitle(title, loc, i18nTitles);
@@ -415,9 +449,9 @@ export function localizeScheduleBlockTitle(
   if (exact) return exact[loc];
 
   // 2. Friday School: "Sekolah (Jumat) (...)" or "School (Fri) · ..."
-  const friSchool = /^(?:Sekolah\s*\(Jumat\)|School\s*\(Fri\))\s*(?:·\s*|\()?(.*)$/i.exec(title);
+  const friSchool = /^(?:Sekolah\s*\(Jumat\)|Sekolah\s+Jumat|Friday\s+School|School\s*\(Fri\))\s*(?:·\s*|\()?(.*)$/i.exec(title);
   if (friSchool) {
-    const grade = mapGradeSnippet(friSchool[1] || "", loc);
+    const grade = exactUserGrade || mapGradeSnippet(friSchool[1] || "", loc);
     if (loc === "id") return grade ? `Sekolah Jumat · ${grade}` : "Sekolah Jumat";
     if (loc === "zh") return grade ? `周五学校 · ${grade}` : "周五学校";
     if (loc === "ja") return grade ? `金曜学校 · ${grade}` : "金曜学校";
@@ -427,7 +461,7 @@ export function localizeScheduleBlockTitle(
   // 3. Regular School: "Sekolah (...)" or "School · ..."
   const regSchool = /^(?:Sekolah|School)\s*(?:·\s*|\()(.+)$/i.exec(title);
   if (regSchool) {
-    const grade = mapGradeSnippet(regSchool[1] || "", loc);
+    const grade = exactUserGrade || mapGradeSnippet(regSchool[1] || "", loc);
     if (loc === "id") return `Sekolah · ${grade}`;
     if (loc === "zh") return `学校 · ${grade}`;
     if (loc === "ja") return `学校 · ${grade}`;

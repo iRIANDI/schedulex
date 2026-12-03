@@ -88,7 +88,14 @@ export async function GET(request: NextRequest) {
           totalMatchedEstimate: hasMore ? mapped.length + 1 : mapped.length,
           source: "supabase",
         };
-        return NextResponse.json(resp);
+        const hasAuthCookie = request.cookies
+          .getAll()
+          .some((c) => c.name.startsWith("sb-"));
+        return NextResponse.json(resp, {
+          headers: hasAuthCookie
+            ? { "Cache-Control": "private, max-age=15" }
+            : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+        });
       }
     } catch {
       // Fall through cleanly to keyset-paginated dynamic seed index

@@ -4,6 +4,7 @@
  */
 
 import { generateTextWithFallback } from "@/lib/ai-provider-router";
+import { sanitizeAiGeneratedHtml } from "@/lib/ai-security-guard";
 import { resolveModel } from "@/lib/model-router";
 import { getSkillBySlug } from "@/lib/skills";
 
@@ -65,12 +66,13 @@ Output ONLY the raw HTML content (no markdown, no code blocks). Start with <!DOC
       html = html.replace(/^```(?:html)?\n?/, "").replace(/\n?```$/, "");
     }
 
-    // Validate it looks like HTML
+    // Validate it looks like HTML and strip dangerous browser exfiltration primitives
     if (!html.includes("<!DOCTYPE") && !html.includes("<html")) {
       return Response.json({ error: "Invalid HTML generated" }, { status: 500 });
     }
 
-    return Response.json({ html, topic: topic || skill.title });
+    const { html: safeHtml } = sanitizeAiGeneratedHtml(html);
+    return Response.json({ html: safeHtml, topic: topic || skill.title });
   } catch (error) {
     console.error("[Simulation Error]", error);
     return Response.json({ error: "Simulation generation failed" }, { status: 500 });

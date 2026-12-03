@@ -7,10 +7,10 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { PricingModal } from "@/components/pricing-modal";
 
 const TIER_COLORS: Record<string, string> = {
-  fast: "bg-green-500/15 text-green-400",
-  balanced: "bg-blue-500/15 text-blue-400",
-  powerful: "bg-amber-500/15 text-amber-400",
-  reasoning: "bg-rose-500/15 text-rose-400",
+  fast: "border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]",
+  balanced: "border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]",
+  powerful: "border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] text-[var(--phase-3-accent)]",
+  reasoning: "border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]",
 };
 
 const PLAN_LABELS: Record<string, string> = {
@@ -125,7 +125,7 @@ export function ModelSelector({
                       {t(model.tier)}
                     </span>
                     {locked && (
-                      <span className="ml-auto flex items-center gap-1 rounded bg-purple-500/15 px-1.5 py-0.5 text-[10px] text-purple-400">
+                      <span className="ml-auto flex items-center gap-1 rounded border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-1.5 py-0.5 text-[10px] text-[var(--phase-0-accent)]">
                         <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -134,7 +134,7 @@ export function ModelSelector({
                       </span>
                     )}
                     {!locked && value === model.id && (
-                      <svg className="h-3 w-3 text-purple-400 ml-auto shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                      <svg className="ml-auto h-3 w-3 shrink-0 text-[var(--phase-0-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
                     )}

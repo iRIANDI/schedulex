@@ -296,8 +296,8 @@ export function ActivityMentorDrawer({
   }, [timerRunning]);
 
   const blueprint = useMemo(
-    () => (block ? buildActivityBlueprint(block, activeAge, profile.longTermGoal, locale) : null),
-    [block, activeAge, profile.longTermGoal, locale]
+    () => (block ? buildActivityBlueprint(block, activeAge, profile.longTermGoal, locale, profile.gradeLabel) : null),
+    [block, activeAge, profile.longTermGoal, profile.gradeLabel, locale]
   );
 
   const currentProgress: ActivitySyllabusProgress | null = useMemo(() => {

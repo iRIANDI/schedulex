@@ -3,6 +3,12 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { createDefaultSchoolWindows } from "@/lib/schedule-defaults";
+import {
+  extractClientIp,
+  loadSecuritySettings,
+  recordSecurityThreatAsync,
+  validateWebhookUrlSecurity,
+} from "@/lib/ai-security-guard";
 import type { LearnerProfile } from "@/types/schedule";
 
 const SchoolWindowSchema = z.object({
@@ -175,6 +181,28 @@ async function handleUpsert(request: NextRequest) {
     }
 
     const p = parsed.data;
+    if (p.googleSheetWebhookUrl) {
+      const secSettings = await loadSecuritySettings();
+      const urlVerdict = validateWebhookUrlSecurity(p.googleSheetWebhookUrl, secSettings);
+      if (urlVerdict.action !== "allow") {
+        recordSecurityThreatAsync({
+          severity: urlVerdict.severity === "none" ? "high" : urlVerdict.severity,
+          category: "ssrf_attempt",
+          actionTaken: urlVerdict.action,
+          route: "/api/schedule/profiles",
+          ip: extractClientIp(request),
+          snippet: p.googleSheetWebhookUrl,
+          matchedRules: urlVerdict.matchedRules,
+        });
+        if (!urlVerdict.allowed) {
+          return NextResponse.json(
+            { error: urlVerdict.reason, shield: "ssrf-webhook-guard" },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     const id = p.id && isValidUlid(p.id) ? p.id : generateUlid();
     const nowIso = new Date().toISOString();
 

@@ -36,6 +36,13 @@ import {
   AllAiProvidersFailedError,
   streamTextWithFallback,
 } from "@/lib/ai-provider-router";
+import {
+  checkRequestRateAndIp,
+  extractClientIp,
+  inspectTextSecurity,
+  loadSecuritySettings,
+  recordSecurityThreatAsync,
+} from "@/lib/ai-security-guard";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -190,6 +197,52 @@ export async function POST(req: Request) {
   const tutorKey: string | undefined = body.tutorKey;
   const storyContext: string | undefined = body.storyContext;
   const crossTutorMemory: string | undefined = body.crossTutorMemory;
+
+  // ── Malware & AI-Malware Shield (Direct Prompt Injection + XSS + IP/Rate Guard) ──
+  const clientIp = extractClientIp(req);
+  const secSettings = await loadSecuritySettings();
+  const netVerdict = checkRequestRateAndIp(clientIp, "/api/chat", secSettings);
+  if (!netVerdict.allowed) {
+    recordSecurityThreatAsync({
+      severity: netVerdict.severity === "none" ? "medium" : netVerdict.severity,
+      category: netVerdict.category || "rate_limit",
+      actionTaken: "blocked",
+      route: "/api/chat",
+      ip: clientIp,
+      snippet: netVerdict.reason,
+      matchedRules: netVerdict.matchedRules,
+    });
+    return new Response(netVerdict.reason, { status: netVerdict.category === "ip_blocked" ? 403 : 429 });
+  }
+
+  const lastUserMsg = [...(messages || [])].reverse().find((m) => m.role === "user");
+  const lastUserText = (lastUserMsg?.parts || [])
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join(" ");
+  const combinedInput = `${lastUserText}\n${customPrompt || ""}`.trim();
+  const secVerdict = inspectTextSecurity(combinedInput, secSettings, "chat");
+  if (secVerdict.action !== "allow") {
+    recordSecurityThreatAsync({
+      severity: secVerdict.severity === "none" ? "medium" : secVerdict.severity,
+      category: secVerdict.category || "prompt_injection",
+      actionTaken: secVerdict.action,
+      route: "/api/chat",
+      ip: clientIp,
+      snippet: combinedInput,
+      matchedRules: secVerdict.matchedRules,
+    });
+    if (!secVerdict.allowed) {
+      return new Response(
+        JSON.stringify({
+          error: secVerdict.reason,
+          shield: "security-ai-malware-guard",
+          matchedRules: secVerdict.matchedRules,
+        }),
+        { status: 403, headers: { "Content-Type": "application/json" } }
+      );
+    }
+  }
 
   const skill = getSkillBySlug(skillSlug, locale);
   if (!skill) {

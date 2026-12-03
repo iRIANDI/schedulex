@@ -28,7 +28,7 @@ import {
   getAgeBandForAge,
   resolveCatalogObjectForAge,
 } from "@/lib/age-progression";
-import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import { formatUserGradeLabel, localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { autoTranslateTier1 } from "@/lib/bilingual-translate";
 import { CITY_PRESETS, hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
@@ -312,7 +312,7 @@ export function ScheduleOnboardingWizard({
               </div>
             </div>
             <span className="rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--phase-2-accent)]">
-              {t("ageYears", { age })} · {gradeLabel.trim() || ageBand.label}
+              {t("ageYears", { age })} · {formatUserGradeLabel(gradeLabel, locale) || ageBand.label}
             </span>
           </div>
         </div>

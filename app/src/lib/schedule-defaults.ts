@@ -13,6 +13,7 @@ import {
   resolveCatalogObjectForAge,
 } from "./age-progression";
 import { computeWeeklySabbathWindow } from "./sunset-sabbath";
+import { formatUserGradeLabel } from "./schedule-i18n";
 import { deterministicUlid, generateUlid } from "./ulid";
 
 export const DEFAULT_PROFILE_ID = deterministicUlid("profile:default-learner", 1700000000000);
@@ -434,7 +435,7 @@ export function generateDynamicScheduleTemplate(
     }
 
     const schoolWin = profile.schoolWindows.find((w) => w.dayOfWeek === d);
-    const effectiveGrade = profile.gradeLabel?.trim() || ageBand.gradeLabel;
+    const effectiveGrade = formatUserGradeLabel(profile.gradeLabel, "id") || ageBand.gradeLabel;
     if (!isHoliday && schoolWin && schoolWin.enabled && !isSabbathDay) {
       blocks.push(
         makeBlock(

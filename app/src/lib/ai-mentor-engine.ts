@@ -60,9 +60,10 @@ export function buildOrGetCagContext(
     return `- [${b.id.slice(0, 8)}] ${DAY_NAMES[b.dayOfWeek]} ${minutesToHHMM(b.startMin)}-${minutesToHHMM(b.endMin)} | ${b.objectTitle} (${b.category}, skill=${b.skillSlug ?? "custom"}, preset=${b.modePreset}, checkedModules=${doneMods})`;
   });
 
+  const gradeDisplay = profile.gradeLabel?.trim() || band.gradeLabel;
   const contextText = [
     "## CAG HOT LEARNER & SCHEDULE CONTEXT",
-    `Profile: ${profile.displayName} (ID: ${profile.id}, Umur: ${age} thn, Tahap: ${band.label} / ${band.gradeLabel})`,
+    `Profile: ${profile.displayName} (ID: ${profile.id}, Umur: ${age} thn, Kelas/Tahap: ${gradeDisplay} / ${band.label})`,
     `Tujuan Jangka Panjang: ${profile.longTermGoal || "Membangun fondasi skill lintas disiplin & kemandirian sejak dini"}`,
     `Gaya AI Pilihan: ${profile.preferredAiStyle || "socratic_mentor"}`,
     `Lokasi & Sabat: ${profile.cityName} | Sunset Jumat ${minutesToHHMM(sabbathWin.fridaySunsetMin)}, Persiapan ${minutesToHHMM(sabbathWin.prepStartMin)}, Sunset Sabtu ${minutesToHHMM(sabbathWin.saturdaySunsetMin)} | Sabat Aktif: ${profile.sabbathEnabled}`,

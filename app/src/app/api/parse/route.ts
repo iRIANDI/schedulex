@@ -1,13 +1,27 @@
 /**
- * Document Parse API — extracts text from PDF/TXT uploads and generates course outlines.
- * Uses pdf-parse for PDF and Generation model for outline generation.
+ * Document Parse API — extracts text from PDF/TXT/MD uploads and generates course outlines.
+ * Hardened with Malware & Indirect AI-Malware Shield:
+ *   - Magic-byte verification (%PDF-, blocks PE/ELF/PHP executables & embedded PDF /JavaScript)
+ *   - Configurable upload size cap
+ *   - Indirect prompt-injection scanner + strict <untrusted_data> XML boundary isolation
+ *   - Multi-provider AI router with automatic failover
  */
 
-import { generateText } from "ai";
-import { openai } from "@/lib/openai-client";
+import { generateTextWithFallback } from "@/lib/ai-provider-router";
+import {
+  extractClientIp,
+  inspectTextSecurity,
+  inspectUploadedFile,
+  isolateUntrustedDocumentForLlm,
+  loadSecuritySettings,
+  recordSecurityThreatAsync,
+} from "@/lib/ai-security-guard";
 import { resolveModel } from "@/lib/model-router";
 
 export async function POST(req: Request) {
+  const clientIp = extractClientIp(req);
+  const secSettings = await loadSecuritySettings();
+
   const formData = await req.formData();
   const file = formData.get("file") as File;
   const userModel = formData.get("userModel") as string | null;
@@ -17,25 +31,54 @@ export async function POST(req: Request) {
     return Response.json({ error: "No file provided" }, { status: 400 });
   }
 
-  // Extract text based on file type
-  let textContent: string;
   const fileName = file.name.toLowerCase();
+  const buffer = Buffer.from(await file.arrayBuffer());
 
+  // 1. Magic-byte & Malware Signature Inspection
+  const uploadVerdict = inspectUploadedFile(fileName, buffer, secSettings);
+  if (uploadVerdict.action !== "allow") {
+    recordSecurityThreatAsync({
+      severity: uploadVerdict.severity === "none" ? "high" : uploadVerdict.severity,
+      category: "malicious_upload",
+      actionTaken: uploadVerdict.action,
+      route: "/api/parse",
+      ip: clientIp,
+      snippet: `file=${file.name} (${buffer.length} bytes)`,
+      matchedRules: uploadVerdict.matchedRules,
+    });
+    if (!uploadVerdict.allowed) {
+      return Response.json(
+        {
+          error: uploadVerdict.reason,
+          shield: "upload-malware-guard",
+          matchedRules: uploadVerdict.matchedRules,
+        },
+        { status: 403 }
+      );
+    }
+  }
+
+  let textContent: string;
   try {
     if (fileName.endsWith(".pdf")) {
-      // PDF parsing
-      const buffer = Buffer.from(await file.arrayBuffer());
       try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const pdfParse = require("pdf-parse");
         const data = await pdfParse(buffer);
         textContent = data.text;
       } catch {
-        return Response.json({ error: "PDF parsing failed. Make sure pdf-parse is installed." }, { status: 500 });
+        return Response.json(
+          { error: "PDF parsing failed. Make sure pdf-parse is installed." },
+          { status: 500 }
+        );
       }
     } else if (fileName.endsWith(".txt") || fileName.endsWith(".md")) {
-      textContent = await file.text();
+      textContent = buffer.toString("utf-8");
     } else {
-      return Response.json({ error: "Unsupported file type. Use PDF, TXT, or MD." }, { status: 400 });
+      return Response.json(
+        { error: "Unsupported file type. Use PDF, TXT, or MD." },
+        { status: 400 }
+      );
     }
   } catch (error) {
     console.error("[Parse Error]", error);
@@ -46,20 +89,40 @@ export async function POST(req: Request) {
     return Response.json({ error: "File content too short or empty" }, { status: 400 });
   }
 
-  // Truncate for context window limits
-  const truncated = textContent.slice(0, 8000);
+  // 2. Indirect AI-Malware & Hidden Prompt-Injection Scan inside extracted text
+  const truncatedRaw = textContent.slice(0, 8000);
+  const ragVerdict = inspectTextSecurity(truncatedRaw, secSettings, "rag_doc");
+  if (ragVerdict.action !== "allow") {
+    recordSecurityThreatAsync({
+      severity: ragVerdict.severity === "none" ? "high" : ragVerdict.severity,
+      category: ragVerdict.category || "indirect_ai_malware",
+      actionTaken: ragVerdict.action,
+      route: "/api/parse",
+      ip: clientIp,
+      snippet: truncatedRaw.slice(0, 200),
+      matchedRules: ragVerdict.matchedRules,
+    });
+    if (!ragVerdict.allowed) {
+      return Response.json(
+        {
+          error: ragVerdict.reason,
+          shield: "indirect-ai-malware-guard",
+          matchedRules: ragVerdict.matchedRules,
+        },
+        { status: 403 }
+      );
+    }
+  }
 
-  const model = resolveModel("generation", userModel || "deepseek/deepseek-v3.2", plan);
+  const isolatedDocument = isolateUntrustedDocumentForLlm(ragVerdict.sanitizedText, file.name);
+  const model = resolveModel("generation", userModel || "gemini-2.5-flash", plan);
 
   try {
-    const result = await generateText({
-      model: openai.chat(model),
+    const { result } = await generateTextWithFallback({
+      requestedModel: model,
       prompt: `Analyze this document and generate a structured course outline.
 
-Document (first ${truncated.length} chars):
----
-${truncated}
----
+${isolatedDocument}
 
 Respond ONLY with valid JSON (no markdown):
 {

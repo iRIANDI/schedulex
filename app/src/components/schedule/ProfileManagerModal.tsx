@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { LearnerProfile, PreferredAiStyle } from "@/types/schedule";
 import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
-import { localizeAgeBand } from "@/lib/schedule-i18n";
+import { formatUserGradeLabel, localizeAgeBand } from "@/lib/schedule-i18n";
 import { CITY_PRESETS } from "@/lib/sunset-sabbath";
 import { createInitialLearnerProfile } from "@/lib/schedule-defaults";
 import { generateUlid } from "@/lib/ulid";
@@ -216,7 +216,8 @@ export function ProfileManagerModal({
                   : t("editProfileTitle", { name: editing.displayName })}
               </h3>
               <span className="rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-2 py-0.5 font-mono text-[11px] text-[var(--phase-0-accent)]">
-                {t("ageYears", { age: computedAge })} · {computedBand.label}
+                {t("ageYears", { age: computedAge })} ·{" "}
+                {formatUserGradeLabel(editing.gradeLabel, locale) || computedBand.label}
               </span>
             </div>
 
@@ -276,7 +277,7 @@ export function ProfileManagerModal({
                   type="text"
                   value={editing.gradeLabel || ""}
                   onChange={(e) => setEditing({ ...editing, gradeLabel: e.target.value })}
-                  placeholder={t("gradePlaceholder", { grade: computedBand.gradeLabel })}
+                  placeholder={t("gradeInputExample")}
                   className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
               </div>

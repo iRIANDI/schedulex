@@ -8,6 +8,14 @@ export async function updateSession(request: NextRequest, response: NextResponse
   // Skip auth session refresh if Supabase is not configured
   if (!url || !key) return response;
 
+  // Performance & million-viewer scalability: anonymous visitors have zero sb-* cookies -> 0ms bypass!
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+  if (!hasSupabaseAuthCookie) {
+    return response;
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

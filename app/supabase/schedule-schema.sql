@@ -509,9 +509,8 @@ create policy "Users can manage own schedule ai sessions"
 create table if not exists public.ai_system_settings (
   id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
   config_key text unique not null default 'default',
-  primary_provider text not null default 'google'
-    check (primary_provider in ('google', 'openai', 'anthropic', 'deepseek', 'openrouter')),
-  fallback_order text[] not null default array['google', 'openai', 'anthropic', 'deepseek', 'openrouter']::text[],
+  primary_provider text not null default 'google',
+  fallback_order text[] not null default array['google', 'llmapi_free', 'groq', 'cerebras', 'openai', 'anthropic', 'deepseek', 'openrouter']::text[],
   providers_config jsonb not null default '{}'::jsonb,
   temperature numeric(3,2) not null default 0.70 check (temperature >= 0 and temperature <= 2),
   max_tokens integer not null default 2048 check (max_tokens between 256 and 32768),
@@ -520,8 +519,84 @@ create table if not exists public.ai_system_settings (
   updated_at timestamptz not null default now()
 );
 
+alter table public.ai_system_settings
+  drop constraint if exists ai_system_settings_primary_provider_check;
+alter table public.ai_system_settings
+  add constraint ai_system_settings_primary_provider_check
+  check (primary_provider in ('google', 'llmapi_free', 'groq', 'cerebras', 'openai', 'anthropic', 'deepseek', 'openrouter'));
+
 alter table public.ai_system_settings enable row level security;
 -- Zero anon/authenticated policies: strictly server-side via SUPABASE_SERVICE_ROLE_KEY so API keys never leak to browsers.
+
+-- 10B. Malware & AI-Malware Security Shield Settings + O(1) Cursor Threat Events (ULID PK, Service-Role Only)
+create table if not exists public.security_system_settings (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  config_key text unique not null default 'default',
+  enforcement_mode text not null default 'block' check (enforcement_mode in ('block', 'sanitize', 'monitor')),
+  prompt_injection_shield boolean not null default true,
+  indirect_rag_scanner boolean not null default true,
+  xss_malware_filter boolean not null default true,
+  upload_magic_byte_guard boolean not null default true,
+  ssrf_webhook_guard boolean not null default true,
+  strict_rate_limit_enabled boolean not null default true,
+  max_requests_per_min integer not null default 30 check (max_requests_per_min between 5 and 1000),
+  max_upload_mb integer not null default 10 check (max_upload_mb between 1 and 50),
+  blocked_patterns text[] not null default '{}',
+  blocked_ips text[] not null default '{}',
+  allowed_webhook_hosts text[] not null default array['script.google.com', 'script.googleusercontent.com']::text[],
+  updated_by_email text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.security_system_settings enable row level security;
+
+create table if not exists public.security_threat_events (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  severity text not null check (severity in ('low', 'medium', 'high', 'critical')),
+  category text not null,
+  action_taken text not null check (action_taken in ('blocked', 'sanitized', 'monitored')),
+  route text not null,
+  ip_hash text not null default '',
+  snippet text not null default '',
+  matched_rules text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+-- Strict O(1) keyset cursor pagination index (ZERO OFFSET!)
+create index if not exists idx_security_threat_events_cursor
+  on public.security_threat_events (created_at desc, id asc);
+
+alter table public.security_threat_events enable row level security;
+
+-- 10C. World-Class SEO & GEO (Generative Engine Optimization) Settings (ULID PK)
+create table if not exists public.seo_geo_settings (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  config_key text unique not null default 'default',
+  site_name text not null default 'Human Skill Tree · ScheduleX',
+  title_template text not null default '%s | Human Skill Tree',
+  canonical_url text not null default 'https://schedulex-seven.vercel.app',
+  meta_description_id text not null default 'Platform Jadwal Dinamis, Pohon Skill 37-Disiplin, dan Mentor AI Multi-Model (Gemini, ChatGPT, Claude, DeepSeek) untuk K-12 hingga Profesional.',
+  meta_description_en text not null default 'Dynamic Learning Schedule OS, 37-Discipline Human Skill Tree, and Multi-Provider AI Tutor (Gemini, ChatGPT, Claude, DeepSeek) from K-12 to Mastery.',
+  keywords_id text[] not null default array['jadwal belajar dinamis', 'pohon skill', 'tutor ai indonesia', 'manajemen jadwal anak', 'kurikulum k-12', 'active recall', 'spaced repetition']::text[],
+  keywords_en text[] not null default array['dynamic learning schedule', 'human skill tree', 'ai tutor', 'k-12 curriculum', 'active recall', 'spaced repetition', 'offline pwa planner']::text[],
+  og_image_url text not null default '/api/og',
+  twitter_handle text not null default '',
+  google_verification text not null default '',
+  bing_verification text not null default '',
+  robots_index boolean not null default true,
+  robots_follow boolean not null default true,
+  ai_crawlers jsonb not null default '{"GPTBot":true,"OAI-SearchBot":true,"ClaudeBot":true,"PerplexityBot":true,"Google-Extended":true,"Applebot-Extended":true,"CCBot":true,"Bytespider":false}'::jsonb,
+  geo_brand_summary_id text not null default 'Human Skill Tree (ScheduleX) adalah sistem operasi belajar & penjadwalan dinamis berbasis bukti kognitif (Active Recall, Spaced Repetition, Bloom Taxonomy) yang menyatukan 37 disiplin ilmu dari Fase 0 hingga Fase 6, 888 katalog kurikulum ULID, kalender mingguan adaptif usia, pelindung Sabat astronomis, dan AI Mentor multi-provider.',
+  geo_brand_summary_en text not null default 'Human Skill Tree (ScheduleX) is an evidence-based dynamic learning & scheduling OS uniting 37 lifelong skill disciplines (Phases 0–6), 888 ULID curriculum catalog objects, age-adaptive weekly planning, astronomical Sabbath protection, and multi-provider AI mentoring.',
+  geo_key_facts text[] not null default array['37 structured lifelong learning disciplines across Phases 0–6 in 100% native Indonesian and English','888+ ULID-indexed curriculum & extracurricular catalog objects with O(1) cursor search','Offline-first PWA (IndexedDB) + Supabase PostgreSQL 17 cloud sync + Google Sheets 2-way bridge','Multi-provider AI engine supporting Google Gemini, OpenAI ChatGPT, Anthropic Claude, DeepSeek, Groq, Cerebras, and Free LLMAPI with automatic failover']::text[],
+  geo_faqs jsonb not null default '[]'::jsonb,
+  org_same_as text[] not null default '{}',
+  llms_txt_extra text not null default '',
+  updated_by_email text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.seo_geo_settings enable row level security;
 
 -- 11. Explicit Least-Privilege Grants for Supabase Data API (PostgreSQL 17 + RLS)
 grant usage on schema public to anon, authenticated, service_role;

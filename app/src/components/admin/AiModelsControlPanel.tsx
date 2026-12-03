@@ -26,6 +26,7 @@ import { animateSurfaceEntrance } from "@/lib/motion";
 import {
   AI_PROVIDER_CATALOG,
   AI_PROVIDER_IDS,
+  FREE_TIER_CHAIN_ORDER,
   type AiFallbackAttempt,
   type AiProviderId,
   type AiSystemConfigSanitized,
@@ -365,6 +366,26 @@ export function AiModelsControlPanel({ onConfigUpdated }: AiModelsControlPanelPr
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPrimaryProvider("google");
+                setFallbackOrder([...FREE_TIER_CHAIN_ORDER]);
+                setDrafts((prev) => ({
+                  ...prev,
+                  google: { ...prev.google, enabled: true, modelId: "gemini-2.5-flash" },
+                  llmapi_free: { ...prev.llmapi_free, enabled: true, modelId: "auto" },
+                  groq: { ...prev.groq, enabled: true, modelId: "llama-3.3-70b-versatile" },
+                  cerebras: { ...prev.cerebras, enabled: true, modelId: "llama-3.3-70b" },
+                  openrouter: { ...prev.openrouter, enabled: true, modelId: "google/gemini-2.5-flash:free" },
+                }));
+                setStatusMessage(t("aiFreePresetApplied"));
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-3 py-2 text-xs font-semibold text-[var(--phase-2-accent)] transition-opacity hover:opacity-90"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("aiFreePresetBtn")}
+            </button>
             <ActionButton
               type="button"
               loading={testingTarget === "chain"}
@@ -648,6 +669,11 @@ export function AiModelsControlPanel({ onConfigUpdated }: AiModelsControlPanelPr
                       <div className="flex flex-wrap items-center gap-2">
                         <Bot className="h-4 w-4 shrink-0" style={{ color: meta.accentVar }} aria-hidden="true" />
                         <h3 className="text-sm font-bold text-foreground">{meta.name}</h3>
+                        {meta.freeTierAvailable && (
+                          <span className="rounded border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--phase-2-accent)]">
+                            FREE TIER
+                          </span>
+                        )}
                         {isPrimary && (
                           <span
                             className="rounded px-1.5 py-0.5 text-[10px] font-bold"

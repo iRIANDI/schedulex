@@ -150,19 +150,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     supabase.auth
       .getSession()
-      .then(async ({ data: { session } }) => {
+      .then(({ data: { session } }) => {
         clearTimeout(timeout);
         setSession(session);
         setUser(session?.user ?? null);
-
-        // If user is logged in, sync data and fetch plan
-        if (session?.user) {
-          await downloadFromCloud(session.user.id).catch(() => {});
-          startSync(session.user.id);
-          fetchPlanInfo(session.user.id, session.user.email || "");
-        }
-
+        // Unblock page paint IMMEDIATELY (~2ms local session read) — never stall UI behind cloud sync!
         setLoading(false);
+
+        // Run cloud sync & plan checks asynchronously in background
+        if (session?.user) {
+          void downloadFromCloud(session.user.id).catch(() => {});
+          startSync(session.user.id);
+          void fetchPlanInfo(session.user.id, session.user.email || "");
+        }
       })
       .catch(() => {
         clearTimeout(timeout);

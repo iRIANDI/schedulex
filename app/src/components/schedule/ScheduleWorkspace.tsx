@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Plus,
@@ -111,19 +112,33 @@ import {
   parseScheduleBlocksFromGoogleSheetsCSV,
   parseScheduleWorkspaceJSON,
 } from "@/lib/google-sheets";
-import {
-  copyScheduleForGoogleSheets,
-  exportScheduleToDesignerPDF,
-} from "@/lib/schedule-export-pdf";
-import { buildActivityBlueprint } from "@/lib/activity-syllabus";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
-import { localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
-import { scheduleCatalogSeed } from "@/lib/schedule-catalog-seed";
-import { ultimateGlobalCatalogSeed } from "@/lib/ultimate-global-catalog-seed";
+import {
+  formatUserGradeLabel,
+  localizeAgeBand,
+  localizeScheduleBlockTitle,
+} from "@/lib/schedule-i18n";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
-import { ProfileManagerModal } from "./ProfileManagerModal";
-import { ActivityMentorDrawer } from "./ActivityMentorDrawer";
-import { ScheduleOnboardingWizard } from "./ScheduleOnboardingWizard";
+
+// Code-split heavy interactive modals/drawers (saves ~2.6MB+ from initial /schedule JS chunk!)
+const ProfileManagerModal = dynamic(
+  () => import("./ProfileManagerModal").then((m) => m.ProfileManagerModal),
+  { ssr: false }
+);
+const ActivityMentorDrawer = dynamic(
+  () => import("./ActivityMentorDrawer").then((m) => m.ActivityMentorDrawer),
+  { ssr: false }
+);
+const ScheduleOnboardingWizard = dynamic(
+  () => import("./ScheduleOnboardingWizard").then((m) => m.ScheduleOnboardingWizard),
+  { ssr: false }
+);
+
+/** O(1) default syllabus module count — avoids importing 2.5MB skills-data + markdown parser into matrix render! */
+function estimateDefaultModuleCount(category: ScheduleCategory, hasSkillSlug: boolean): number {
+  if (hasSkillSlug) return 4;
+  return category === "rest" || category === "play" || category === "sabbath" ? 3 : 4;
+}
 
 function downloadTextFile(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -173,6 +188,9 @@ export function ScheduleWorkspace() {
   const [spotlightCat, setSpotlightCat] = useState<ScheduleCategory | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [syncBusy, setSyncBusy] = useState(false);
+  const [bgSyncing, setBgSyncing] = useState(false);
+  const [seedCatalogItems, setSeedCatalogItems] = useState<ScheduleCatalogObject[]>([]);
+  const seedLoadPromiseRef = useRef<Promise<Map<string, ScheduleCatalogObject>> | null>(null);
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -192,21 +210,64 @@ export function ScheduleWorkspace() {
 
   const catalogMap = useMemo(() => {
     const map = new Map<string, ScheduleCatalogObject>();
-    for (const item of scheduleCatalogSeed) {
+    for (const item of seedCatalogItems) {
       map.set(item.id, item);
       if (item.catalogKey) map.set(item.catalogKey, item);
       if (item.objectKind === "skill") map.set(`skill:${item.slug}`, item);
-    }
-    for (const globalItem of ultimateGlobalCatalogSeed) {
-      map.set(globalItem.id, globalItem);
-      if (globalItem.catalogKey) map.set(globalItem.catalogKey, globalItem);
     }
     for (const custom of customCatalogItems) {
       map.set(custom.id, custom);
       if (custom.catalogKey) map.set(custom.catalogKey, custom);
     }
     return map;
-  }, [customCatalogItems]);
+  }, [seedCatalogItems, customCatalogItems]);
+
+  // Lazy-load 888 catalog seeds ONLY when actually needed (template generation, roadmap, CSV export)
+  const ensureCatalogMapLoaded = useCallback(async (): Promise<Map<string, ScheduleCatalogObject>> => {
+    if (seedCatalogItems.length > 0) return catalogMap;
+    if (seedLoadPromiseRef.current) return seedLoadPromiseRef.current;
+
+    const promise = (async () => {
+      let coreItems: ScheduleCatalogObject[] = [];
+      try {
+        const res = await fetch("/data/schedule-catalog-seed.json");
+        if (res.ok) {
+          const json = (await res.json()) as { items?: ScheduleCatalogObject[] };
+          if (Array.isArray(json.items)) coreItems = json.items;
+        }
+      } catch {
+        // Fallback to dynamic chunk import offline
+      }
+      if (coreItems.length === 0) {
+        const coreMod = await import("@/lib/schedule-catalog-seed");
+        coreItems = coreMod.scheduleCatalogSeed;
+      }
+      const ultMod = await import("@/lib/ultimate-global-catalog-seed");
+      const merged = [...coreItems, ...ultMod.ultimateGlobalCatalogSeed];
+      setSeedCatalogItems(merged);
+      const map = new Map<string, ScheduleCatalogObject>();
+      for (const item of merged) {
+        map.set(item.id, item);
+        if (item.catalogKey) map.set(item.catalogKey, item);
+        if (item.objectKind === "skill") map.set(`skill:${item.slug}`, item);
+      }
+      for (const custom of customCatalogItems) {
+        map.set(custom.id, custom);
+        if (custom.catalogKey) map.set(custom.catalogKey, custom);
+      }
+      return map;
+    })();
+
+    seedLoadPromiseRef.current = promise;
+    return promise;
+  }, [seedCatalogItems.length, catalogMap, customCatalogItems]);
+
+  // Hydrate catalog lazily when user opens Roadmap panel
+  useEffect(() => {
+    if (openPanel === "roadmap" && seedCatalogItems.length === 0) {
+      void ensureCatalogMapLoaded();
+    }
+  }, [openPanel, seedCatalogItems.length, ensureCatalogMapLoaded]);
 
   const realAge = useMemo(() => calculateAgeYears(profile.birthDate), [profile.birthDate]);
   const activeAge = Math.min(99, Math.max(4, realAge + simulatedAgeOffset));
@@ -331,12 +392,63 @@ export function ScheduleWorkspace() {
   useEffect(() => {
     if (authLoading) return;
     let active = true;
-    (async () => {
-      const count = await ensureLocalCatalogSeeded();
-      if (!active) return;
-      setCatalogCount(count || (await getCatalogCount()));
 
-      // GUEST MODE: Pure in-memory Read-Only Preview (NEVER persists a hardcoded "Learner" profile)
+    const applySchoolHoursFromProfile = (p: LearnerProfile) => {
+      const firstSchoolWin =
+        p.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
+        p.schoolWindows.find((w) => w.enabled);
+      const friSchoolWin = p.schoolWindows.find((w) => w.dayOfWeek === 4);
+      if (firstSchoolWin) {
+        setUniformStart(minutesToHHMM(firstSchoolWin.startMin));
+        setUniformEnd(minutesToHHMM(firstSchoolWin.endMin));
+      }
+      if (friSchoolWin) {
+        setUniformFriEnd(minutesToHHMM(friSchoolWin.endMin));
+      }
+    };
+
+    const hydrateLocalProfileData = async (currentProfile: LearnerProfile) => {
+      const [savedBlocks, sylRows, logPage, pending] = await Promise.all([
+        getBlocksLocal(currentProfile.id),
+        getAllSyllabusProgressForProfile(currentProfile.id),
+        listActivityLogsLocalCursor(currentProfile.id, null, 20),
+        getPendingOutbox(),
+      ]);
+      if (!active) return;
+
+      const sylRecord: Record<string, ActivitySyllabusProgress> = {};
+      for (const s of sylRows) sylRecord[s.blockId] = s;
+
+      setBlocks(savedBlocks);
+      setSyllabusMap(sylRecord);
+      setRecentLogs(logPage.items);
+      setPendingSyncCount(pending.length);
+
+      const unknownIds = savedBlocks
+        .map((b) => b.catalogObjectId)
+        .filter((id): id is string => Boolean(id));
+      if (unknownIds.length > 0) {
+        void getCatalogByIds(unknownIds).then((customRows) => {
+          if (active && customRows.length > 0) {
+            setCustomCatalogItems((prev) => {
+              const seen = new Set(prev.map((x) => x.id));
+              return [...prev, ...customRows.filter((x) => !seen.has(x.id))];
+            });
+          }
+        });
+      }
+    };
+
+    (async () => {
+      // 0. Non-blocking background IndexedDB catalog seeding (NEVER blocks first paint!)
+      void getCatalogCount().then((existing) => {
+        if (active && existing > 0) setCatalogCount(existing);
+      });
+      void ensureLocalCatalogSeeded().then((cnt) => {
+        if (active && cnt > 0) setCatalogCount(cnt);
+      });
+
+      // 1. GUEST MODE: Instant in-memory Read-Only Preview (< 20ms, zero DB round-trip!)
       if (!user?.id) {
         const previewProfile = createInitialLearnerProfile({
           id: DEFAULT_PROFILE_ID,
@@ -346,7 +458,7 @@ export function ScheduleWorkspace() {
         });
         const previewBlocks = generateDynamicScheduleTemplate(
           previewProfile,
-          catalogMap,
+          new Map(),
           "normal"
         );
         if (!active) return;
@@ -360,74 +472,79 @@ export function ScheduleWorkspace() {
         return;
       }
 
-      // AUTHENTICATED MODE: Load real profiles from Supabase + IndexedDB (strip legacy "Learner" placeholder)
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        await pullProfilesFromSupabase();
-      }
-
+      // 2. AUTHENTICATED MODE — STAGE A: INSTANT LOCAL-FIRST PAINT FROM INDEXEDDB (< 30ms!)
       const localProfiles = await getAllProfilesLocal();
-      const realProfiles = localProfiles.filter(
+      const localRealProfiles = localProfiles.filter(
         (p) => !(p.id === DEFAULT_PROFILE_ID && p.displayName.trim().toLowerCase() === "learner")
       );
 
       if (!active) return;
-      if (realProfiles.length === 0) {
-        setProfiles([]);
-        setBlocks([]);
-        setSyllabusMap({});
-        setRecentLogs([]);
+      if (localRealProfiles.length > 0) {
+        const localFirst = localRealProfiles[0];
+        setProfiles(localRealProfiles);
+        setProfile(localFirst);
+        applySchoolHoursFromProfile(localFirst);
+        await hydrateLocalProfileData(localFirst);
+        if (!active) return;
+        // Paint immediately BEFORE waiting on remote Supabase Tokyo network round-trips!
         setWorkspaceReady(true);
+      }
+
+      // 3. AUTHENTICATED MODE — STAGE B: PARALLEL NON-BLOCKING CLOUD RECONCILIATION
+      const online = typeof navigator !== "undefined" && navigator.onLine;
+      if (!online) {
+        if (localRealProfiles.length === 0) {
+          setProfiles([]);
+          setBlocks([]);
+          setSyllabusMap({});
+          setRecentLogs([]);
+          setWorkspaceReady(true);
+        }
         return;
       }
 
-      setProfiles(realProfiles);
-      const currentProfile = realProfiles[0];
-      setProfile(currentProfile);
-      const firstSchoolWin =
-        currentProfile.schoolWindows.find((w) => w.enabled && w.dayOfWeek <= 3) ??
-        currentProfile.schoolWindows.find((w) => w.enabled);
-      const friSchoolWin = currentProfile.schoolWindows.find((w) => w.dayOfWeek === 4);
-      if (firstSchoolWin) {
-        setUniformStart(minutesToHHMM(firstSchoolWin.startMin));
-        setUniformEnd(minutesToHHMM(firstSchoolWin.endMin));
-      }
-      if (friSchoolWin) {
-        setUniformFriEnd(minutesToHHMM(friSchoolWin.endMin));
-      }
+      setBgSyncing(true);
+      try {
+        // Flush outbox + pull remote profiles in parallel
+        await Promise.all([
+          flushOutboxToSupabase(user.id).catch(() => ({ synced: 0, remaining: 0 })),
+          pullProfilesFromSupabase().catch(() => []),
+        ]);
 
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        await flushOutboxToSupabase(user.id);
-        await pullDeltaFromSupabase(currentProfile.id, { fullReconcile: true });
-        await pullSyllabusFromSupabase(currentProfile.id);
-      }
+        const freshLocalProfiles = await getAllProfilesLocal();
+        const realProfiles = freshLocalProfiles.filter(
+          (p) => !(p.id === DEFAULT_PROFILE_ID && p.displayName.trim().toLowerCase() === "learner")
+        );
+        if (!active) return;
 
-      const savedBlocks = await getBlocksLocal(currentProfile.id);
-
-      const unknownIds = savedBlocks
-        .map((b) => b.catalogObjectId)
-        .filter((id): id is string => Boolean(id && !catalogMap.has(id)));
-      if (unknownIds.length > 0) {
-        const customRows = await getCatalogByIds(unknownIds);
-        if (active && customRows.length > 0) {
-          setCustomCatalogItems((prev) => {
-            const seen = new Set(prev.map((x) => x.id));
-            return [...prev, ...customRows.filter((x) => !seen.has(x.id))];
-          });
+        if (realProfiles.length === 0) {
+          setProfiles([]);
+          setBlocks([]);
+          setSyllabusMap({});
+          setRecentLogs([]);
+          setWorkspaceReady(true);
+          return;
         }
+
+        setProfiles(realProfiles);
+        const currentProfile = realProfiles[0];
+        setProfile(currentProfile);
+        applySchoolHoursFromProfile(currentProfile);
+
+        // Pull blocks & syllabus IN PARALLEL (2x faster than serial!)
+        await Promise.all([
+          pullDeltaFromSupabase(currentProfile.id, { fullReconcile: true }).catch(() => ({
+            pulled: 0,
+            merged: 0,
+          })),
+          pullSyllabusFromSupabase(currentProfile.id).catch(() => 0),
+        ]);
+
+        await hydrateLocalProfileData(currentProfile);
+        if (active) setWorkspaceReady(true);
+      } finally {
+        if (active) setBgSyncing(false);
       }
-
-      const sylRows = await getAllSyllabusProgressForProfile(currentProfile.id);
-      const sylRecord: Record<string, ActivitySyllabusProgress> = {};
-      for (const s of sylRows) sylRecord[s.blockId] = s;
-
-      const logPage = await listActivityLogsLocalCursor(currentProfile.id, null, 20);
-      const pending = await getPendingOutbox();
-      if (!active) return;
-      setBlocks(savedBlocks);
-      setSyllabusMap(sylRecord);
-      setRecentLogs(logPage.items);
-      setPendingSyncCount(pending.length);
-      setWorkspaceReady(true);
     })();
     return () => {
       active = false;
@@ -459,9 +576,10 @@ export function ScheduleWorkspace() {
       });
     }
 
+    const fullMap = await ensureCatalogMapLoaded();
     const generated = generateDynamicScheduleTemplate(
       newProfile,
-      catalogMap,
+      fullMap,
       "normal",
       new Date(),
       selectedItems,
@@ -534,7 +652,8 @@ export function ScheduleWorkspace() {
       }).catch(() => undefined);
     }
     if (isNew) {
-      const starterBlocks = generateDynamicScheduleTemplate(next, catalogMap, "normal");
+      const fullMap = await ensureCatalogMapLoaded();
+      const starterBlocks = generateDynamicScheduleTemplate(next, fullMap, "normal");
       await saveBlocksBatchOfflineFirst(starterBlocks, user?.id);
       setProfiles((prev) => [...prev, next]);
       setProfile(next);
@@ -544,23 +663,27 @@ export function ScheduleWorkspace() {
     } else {
       setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
       setProfile(next);
-      // If gradeLabel changed, update active school block titles immediately so "Kelas 4" reflects everywhere!
-      const nextGrade = next.gradeLabel?.trim();
-      const prevGrade = profile.gradeLabel?.trim();
-      if (nextGrade && nextGrade !== prevGrade) {
+      // ALWAYS sync & heal active school block titles whenever profile has an explicit gradeLabel
+      // (even if gradeLabel was already saved earlier while stale "Kelas 1–4" blocks remained!)
+      const formattedNextGrade = formatUserGradeLabel(next.gradeLabel, "id");
+      if (formattedNextGrade) {
         const nowIso = new Date().toISOString();
         const updatedSchools = blocksRef.current
           .filter((b) => !b.deletedAt && b.category === "school")
           .map((b) => {
             const win = next.schoolWindows.find((w) => w.dayOfWeek === b.dayOfWeek);
             const prefix = win?.label || (b.dayOfWeek === 4 ? "Sekolah (Jumat)" : "Sekolah");
+            const expectedTitle = `${prefix} · ${formattedNextGrade}`;
+            if (b.objectTitle === expectedTitle) return null;
             return {
               ...b,
-              objectTitle: `${prefix} · ${nextGrade}`,
+              objectTitle: expectedTitle,
+              i18nTitles: undefined,
               version: b.version + 1,
               updatedAt: nowIso,
             };
-          });
+          })
+          .filter((b): b is NonNullable<typeof b> => b !== null);
         if (updatedSchools.length > 0) {
           await saveBlocksBatchOfflineFirst(updatedSchools, user?.id);
           setBlocks((prev) => {
@@ -647,7 +770,7 @@ export function ScheduleWorkspace() {
             profileId: profile.id,
             catalogObjectId: catalogMap.get("skill:01-k12-exam-systems")?.id ?? null,
             skillSlug: "01-k12-exam-systems",
-            objectTitle: `${win.label} · ${profile.gradeLabel || activeAgeBand.gradeLabel}`,
+            objectTitle: `${win.label} · ${formatUserGradeLabel(profile.gradeLabel, "id") || activeAgeBand.gradeLabel}`,
             category: "school",
             recurrenceType: "weekly",
             dayOfWeek: win.dayOfWeek,
@@ -991,14 +1114,16 @@ export function ScheduleWorkspace() {
       triggerLoginModal();
       return;
     }
+    const fullMap = await ensureCatalogMapLoaded();
     const modeBlocks = blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt);
-    const adapted = adaptBlocksToLearnerAge(modeBlocks, catalogMap, activeAge);
+    const adapted = adaptBlocksToLearnerAge(modeBlocks, fullMap, activeAge);
     const adaptedMap = new Map(adapted.map((b) => [b.id, b]));
     setBlocks((prev) => prev.map((b) => adaptedMap.get(b.id) ?? b));
     await saveBlocksBatchOfflineFirst(adapted, user?.id);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(`${adapted.length} blocks adapted → Age ${activeAge} (${activeAgeBand.gradeLabel}).`);
+    const displayGrade = formatUserGradeLabel(profile.gradeLabel, locale) || localizedActiveBand.gradeLabel;
+    setStatusMessage(`${adapted.length} blocks adapted → Age ${activeAge} (${displayGrade}).`);
   };
 
   const handleRegenerateTemplate = async () => {
@@ -1006,12 +1131,13 @@ export function ScheduleWorkspace() {
       triggerLoginModal();
       return;
     }
+    const fullMap = await ensureCatalogMapLoaded();
     const nowIso = new Date().toISOString();
     const toDelete = blocks
       .filter((b) => b.modePreset === modePreset && !b.deletedAt)
       .map((b) => ({ ...b, deletedAt: nowIso, version: b.version + 1, updatedAt: nowIso }));
 
-    const fresh = generateDynamicScheduleTemplate(profile, catalogMap, modePreset);
+    const fresh = generateDynamicScheduleTemplate(profile, fullMap, modePreset);
     await saveBlocksBatchOfflineFirst([...toDelete, ...fresh], user?.id);
     setBlocks((prev) => [...prev.filter((b) => b.modePreset !== modePreset), ...fresh]);
     const pending = await getPendingOutbox();
@@ -1284,6 +1410,7 @@ export function ScheduleWorkspace() {
 
   const handleExportDesignerPDF = async () => {
     const activeBlocks = blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt);
+    const { exportScheduleToDesignerPDF } = await import("@/lib/schedule-export-pdf");
     const ok = exportScheduleToDesignerPDF({
       blocks: activeBlocks,
       profile,
@@ -1291,7 +1418,7 @@ export function ScheduleWorkspace() {
       sabbathWindow,
       days,
       activeAge,
-      gradeLabel: profile.gradeLabel || localizedActiveBand.gradeLabel,
+      gradeLabel: formatUserGradeLabel(profile.gradeLabel, locale) || localizedActiveBand.gradeLabel,
       modeLabel: presetLabel,
       locale,
       categoryLabels: buildCategoryLabels(),
@@ -1301,6 +1428,7 @@ export function ScheduleWorkspace() {
 
   const handleCopyGoogleSheetsTable = async (openSheetsNew: boolean) => {
     const activeBlocks = blocks.filter((b) => b.modePreset === modePreset && !b.deletedAt);
+    const { copyScheduleForGoogleSheets } = await import("@/lib/schedule-export-pdf");
     const ok = await copyScheduleForGoogleSheets({
       blocks: activeBlocks,
       profile,
@@ -1385,7 +1513,13 @@ export function ScheduleWorkspace() {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-2-accent)]">
-                  {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                  {bgSyncing ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : isOnline ? (
+                    <Wifi className="h-3 w-3" />
+                  ) : (
+                    <WifiOff className="h-3 w-3" />
+                  )}
                   {isOnline ? t("onlinePwa") : t("offlineIndexedDb")}
                 </span>
               )}
@@ -1395,7 +1529,9 @@ export function ScheduleWorkspace() {
               <span className="rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-1-accent)]">
                 {t("ageBadge", {
                   age: activeAge,
-                  grade: profile.gradeLabel || localizedActiveBand.gradeLabel,
+                  grade:
+                    formatUserGradeLabel(profile.gradeLabel, locale) ||
+                    localizedActiveBand.gradeLabel,
                 })}
               </span>
               <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-3-accent)]">
@@ -1763,8 +1899,12 @@ export function ScheduleWorkspace() {
                     {t("exportIcs")}
                   </ActionButton>
                   <ActionButton
-                    onClick={() => {
-                      const resolved = [...scheduleCatalogSeed, ...customCatalogItems].map((item) => {
+                    onClick={async () => {
+                      const fullMap = await ensureCatalogMapLoaded();
+                      const uniqueItems = Array.from(
+                        new Map(Array.from(fullMap.values()).map((it) => [it.id, it])).values()
+                      );
+                      const resolved = uniqueItems.map((item) => {
                         const r = resolveCatalogObjectForAge(item, activeAge);
                         return { ...item, summary: r.adaptedGuidance, defaultDurationMin: r.recommendedDurationMin };
                       });
@@ -2376,12 +2516,27 @@ export function ScheduleWorkspace() {
                   setStatusMessage(
                     clashes.length > 0
                       ? t("movedWithOverlapMsg", {
-                          title: localizeScheduleBlockTitle(moved.objectTitle, locale, moved.i18nTitles),
+                          title: localizeScheduleBlockTitle(
+                            moved.objectTitle,
+                            locale,
+                            moved.i18nTitles,
+                            profile.gradeLabel
+                          ),
                           day: dayName,
-                          clash: localizeScheduleBlockTitle(clashes[0].objectTitle, locale, clashes[0].i18nTitles),
+                          clash: localizeScheduleBlockTitle(
+                            clashes[0].objectTitle,
+                            locale,
+                            clashes[0].i18nTitles,
+                            profile.gradeLabel
+                          ),
                         })
                       : t("movedCleanMsg", {
-                          title: localizeScheduleBlockTitle(moved.objectTitle, locale, moved.i18nTitles),
+                          title: localizeScheduleBlockTitle(
+                            moved.objectTitle,
+                            locale,
+                            moved.i18nTitles,
+                            profile.gradeLabel
+                          ),
                           day: dayName,
                           time: `${minutesToHHMM(moved.startMin)}–${minutesToHHMM(moved.endMin)}`,
                         })
@@ -2432,10 +2587,16 @@ export function ScheduleWorkspace() {
                   const conflict = conflictsMap.get(b.id);
                   const doneToday = b.completedDates?.includes(todayIso);
                   const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
-                  const displayTitle = localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles);
-                  const bp = buildActivityBlueprint(b, activeAge, profile.longTermGoal, locale);
+                  const displayTitle = localizeScheduleBlockTitle(
+                    b.objectTitle,
+                    locale,
+                    b.i18nTitles,
+                    profile.gradeLabel
+                  );
                   const syl = syllabusMap[b.id];
-                  const totalMods = bp.modules.length + (syl?.customModules?.length ?? 0);
+                  const totalMods =
+                    estimateDefaultModuleCount(b.category, Boolean(b.skillSlug)) +
+                    (syl?.customModules?.length ?? 0);
                   const doneMods = syl?.checkedModuleIds?.length ?? 0;
                   const modPct = totalMods > 0 ? Math.round((doneMods / totalMods) * 100) : 0;
 

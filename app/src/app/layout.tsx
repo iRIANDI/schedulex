@@ -27,9 +27,15 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Human Skill Tree",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://schedulex-seven.vercel.app"
+  ),
+  title: {
+    default: "Human Skill Tree · ScheduleX",
+    template: "%s | Human Skill Tree",
+  },
   description:
-    "An open-source collection of AI tutoring skills & dynamic learning schedule OS — from K-12 to research and life skills.",
+    "Dynamic Learning Schedule OS, 37-Discipline Human Skill Tree, and Multi-Provider AI Tutor — from K-12 to lifelong mastery.",
   manifest: "/manifest.webmanifest",
 };
 

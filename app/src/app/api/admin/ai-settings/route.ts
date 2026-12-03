@@ -45,7 +45,16 @@ async function verifySuperAdmin() {
   return { ok: true as const, user };
 }
 
-const ProviderIdEnum = z.enum(["google", "openai", "anthropic", "deepseek", "openrouter"]);
+const ProviderIdEnum = z.enum([
+  "google",
+  "llmapi_free",
+  "groq",
+  "cerebras",
+  "openai",
+  "anthropic",
+  "deepseek",
+  "openrouter",
+]);
 
 const ProviderSettingSchema = z.object({
   enabled: z.boolean(),

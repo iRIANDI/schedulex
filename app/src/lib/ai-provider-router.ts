@@ -124,6 +124,18 @@ export function getEnvApiKeyForProvider(provider: AiProviderId): string {
       const k = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "";
       return isPlaceholderKey(k) ? "" : k.trim();
     }
+    case "llmapi_free": {
+      const k = process.env.LLMAPI_FREE_API_KEY || process.env.FREE_LLM_API_KEY || "";
+      return isPlaceholderKey(k) ? "" : k.trim();
+    }
+    case "groq": {
+      const k = process.env.GROQ_API_KEY || "";
+      return isPlaceholderKey(k) ? "" : k.trim();
+    }
+    case "cerebras": {
+      const k = process.env.CEREBRAS_API_KEY || "";
+      return isPlaceholderKey(k) ? "" : k.trim();
+    }
     case "openai": {
       if (isLegacyOpenRouter) return "";
       const k = process.env.OPENAI_API_KEY || "";
@@ -178,14 +190,25 @@ function buildDefaultConfig(): AiSystemConfigInternal {
       enabled: true,
       modelId: defaultModel,
       baseUrl:
-        pid === "openrouter"
-          ? process.env.OPENROUTER_BASE_URL ||
-            (process.env.OPENAI_BASE_URL?.includes("openrouter.ai")
-              ? process.env.OPENAI_BASE_URL
-              : meta.defaultBaseUrl || "https://openrouter.ai/api/v1")
-          : pid === "openai" && process.env.OPENAI_BASE_URL && !process.env.OPENAI_BASE_URL.includes("openrouter.ai")
-            ? process.env.OPENAI_BASE_URL
-            : meta.defaultBaseUrl || "",
+        pid === "llmapi_free"
+          ? process.env.LLMAPI_FREE_BASE_URL ||
+            process.env.FREE_LLM_BASE_URL ||
+            meta.defaultBaseUrl ||
+            "https://models.inference.ai.azure.com"
+          : pid === "groq"
+            ? process.env.GROQ_BASE_URL || meta.defaultBaseUrl || "https://api.groq.com/openai/v1"
+            : pid === "cerebras"
+              ? process.env.CEREBRAS_BASE_URL || meta.defaultBaseUrl || "https://api.cerebras.ai/v1"
+              : pid === "openrouter"
+                ? process.env.OPENROUTER_BASE_URL ||
+                  (process.env.OPENAI_BASE_URL?.includes("openrouter.ai")
+                    ? process.env.OPENAI_BASE_URL
+                    : meta.defaultBaseUrl || "https://openrouter.ai/api/v1")
+                : pid === "openai" &&
+                    process.env.OPENAI_BASE_URL &&
+                    !process.env.OPENAI_BASE_URL.includes("openrouter.ai")
+                  ? process.env.OPENAI_BASE_URL
+                  : meta.defaultBaseUrl || "",
       apiKeyOverride: "",
       timeoutMs: DEFAULT_TIMEOUT_MS,
     };
@@ -532,6 +555,30 @@ export function createLanguageModel(candidate: ExecutionCandidate): LanguageMode
         ...fetchOpt,
       });
       return deepseek(candidate.modelId);
+    }
+    case "llmapi_free": {
+      const client = createOpenAI({
+        apiKey: candidate.apiKey,
+        baseURL: candidate.baseUrl || "https://models.inference.ai.azure.com",
+        ...fetchOpt,
+      });
+      return client.chat(candidate.modelId);
+    }
+    case "groq": {
+      const client = createOpenAI({
+        apiKey: candidate.apiKey,
+        baseURL: candidate.baseUrl || "https://api.groq.com/openai/v1",
+        ...fetchOpt,
+      });
+      return client.chat(candidate.modelId);
+    }
+    case "cerebras": {
+      const client = createOpenAI({
+        apiKey: candidate.apiKey,
+        baseURL: candidate.baseUrl || "https://api.cerebras.ai/v1",
+        ...fetchOpt,
+      });
+      return client.chat(candidate.modelId);
     }
     case "openrouter": {
       const openrouter = createOpenAI({
