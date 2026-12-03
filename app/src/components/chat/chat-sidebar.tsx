@@ -137,8 +137,10 @@ export function ChatSidebar({
       <>
         {/* Floating toggle button */}
         <button
+          type="button"
           onClick={() => setMobileOpen(true)}
-          className="fixed bottom-20 left-3 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] shadow-lg hover:opacity-90 transition-opacity"
+          aria-label={t("title")}
+          className="fixed bottom-36 left-3 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] shadow-lg hover:opacity-90 transition-opacity"
           title={t("title")}
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -314,7 +316,9 @@ export function ChatSidebar({
             {skillTitle}
           </h3>
           <button
+            type="button"
             onClick={() => setCollapsed(true)}
+            aria-label={t("title")}
             className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

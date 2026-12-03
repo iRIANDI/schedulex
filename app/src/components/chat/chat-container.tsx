@@ -471,7 +471,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
   }, [setMessages]);
 
   return (
-    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-background">
+    <div className="flex h-[calc(100dvh-124px)] overflow-hidden bg-background md:h-[calc(100vh-64px)]">
       {/* Left sidebar — history & notes, always visible */}
       <ChatSidebar
         slug={skill.slug}
@@ -491,7 +491,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
           onToggleClassroom={() => setClassroomMode((v) => !v)}
           onUploadDoc={() => setUploadOpen(true)}
           onGenerateSlides={async () => {
-            showToast({ message: "Generating slides...", emoji: "📊", duration: 15000 });
+            notify.progress("Generating slides...", { id: "gen-slides" });
             try {
               const res = await fetch("/api/generate/slides", {
                 method: "POST",
@@ -511,13 +511,14 @@ export function ChatContainer({ skill }: { skill: Skill }) {
                   slides: data.slides,
                   createdAt: new Date().toISOString(),
                 });
+                notify.created(`Generated ${data.slides.length} slides`, { id: "gen-slides" });
               }
             } catch (e) {
-              showToast({ message: `Slides failed: ${e instanceof Error ? e.message : "unknown error"}`, emoji: "❌", duration: 5000 });
+              notify.error(`Slides failed: ${e instanceof Error ? e.message : "unknown error"}`, { id: "gen-slides" });
             }
           }}
           onGenerateSimulation={async () => {
-            showToast({ message: "Generating interactive simulation...", emoji: "🧪", duration: 15000 });
+            notify.progress("Generating interactive simulation...", { id: "gen-sim" });
             try {
               const res = await fetch("/api/generate/simulation", {
                 method: "POST",

@@ -1,7 +1,16 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  ArrowLeft,
+  BookOpen,
+  FileUp,
+  FlaskConical,
+  LayoutGrid,
+  Presentation,
+  Users,
+} from "lucide-react";
 import { Skill } from "@/types/skill";
 import { PHASES } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
@@ -29,96 +38,113 @@ export function ChatHeader({
 }) {
   const t = useTranslations("nav");
   const tTree = useTranslations("tree");
+  const isId = useLocale() === "id";
   const phase = PHASES[skill.phase] || PHASES[0];
 
   return (
-    <div className="relative z-20 border-b border-border bg-card/80 backdrop-blur-sm">
+    <div className="relative z-20 border-b border-border bg-card/85 backdrop-blur-sm">
       {/* Row 1: Navigation + title */}
-      <div className="flex items-center justify-between px-4 pt-2.5 pb-1.5">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1.5 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <Link
             href={`/skill/${skill.slug}`}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={isId ? "Kembali ke detail skill" : "Back to skill detail"}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            &larr;
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <span className="text-lg">{phase.emoji}</span>
-          <div>
-            <h1 className="text-sm font-semibold text-foreground">
+          <span
+            aria-hidden="true"
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border sm:flex"
+            style={{
+              backgroundColor: phase.tintVar,
+              borderColor: phase.borderVar,
+              color: phase.accentVar,
+            }}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-semibold text-foreground">
               {skill.title}
             </h1>
             <Badge
               variant="outline"
-              className="mt-0.5 text-[10px] py-0"
-              style={{ borderColor: phase.borderColor, color: phase.color }}
+              className="mt-0.5 py-0 text-[10px]"
+              style={{ borderColor: phase.borderVar, color: phase.accentVar }}
             >
               {tTree(`phase${skill.phase}`)}
             </Badge>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
+
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           {onToggleClassroom && (
             <button
+              type="button"
               onClick={onToggleClassroom}
-              className={`rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${
-                classroomMode
-                  ? "bg-amber-500/20 text-amber-400"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
-              }`}
+              aria-label="Classroom Mode"
               title="Classroom Mode"
+              className={`cursor-pointer rounded-[7px] p-1.5 transition-colors ${
+                classroomMode
+                  ? "bg-[var(--phase-3-tint)] text-[var(--phase-3-accent)]"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
             >
-              👥
+              <Users className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {onUploadDoc && (
             <button
+              type="button"
               onClick={onUploadDoc}
-              className="rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              aria-label="Upload Document"
               title="Upload Document"
+              className="cursor-pointer rounded-[7px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
+              <FileUp className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {onGenerateSlides && (
             <button
+              type="button"
               onClick={onGenerateSlides}
-              className="rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              aria-label="Generate Slides"
               title="Generate Slides"
+              className="cursor-pointer rounded-[7px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              📊
+              <Presentation className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {onGenerateSimulation && (
             <button
+              type="button"
               onClick={onGenerateSimulation}
-              className="rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              aria-label="Interactive Simulation"
               title="Interactive Simulation"
+              className="cursor-pointer rounded-[7px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              🧪
+              <FlaskConical className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {onToggleWorkspace && (
             <button
+              type="button"
               onClick={onToggleWorkspace}
-              className={`rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors ${
-                workspaceOpen ? "bg-accent text-foreground" : ""
-              }`}
+              aria-label="Workspace"
               title="Workspace"
+              className={`cursor-pointer rounded-[7px] p-1.5 transition-colors ${
+                workspaceOpen
+                  ? "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
             >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7" />
-                <rect x="14" y="3" width="7" height="7" />
-                <rect x="3" y="14" width="7" height="7" />
-                <rect x="14" y="14" width="7" height="7" />
-              </svg>
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           <Link
             href="/tree"
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="ml-1 hidden whitespace-nowrap rounded-[7px] px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:inline-flex"
           >
             {t("switchSkill")}
           </Link>
@@ -127,7 +153,7 @@ export function ChatHeader({
 
       {/* Row 2: Selectors toolbar */}
       {children && (
-        <div className="flex items-center gap-2 px-4 pb-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5 sm:gap-2 sm:px-4">
           {children}
         </div>
       )}
