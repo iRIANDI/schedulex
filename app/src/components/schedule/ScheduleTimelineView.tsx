@@ -27,6 +27,7 @@ import {
   computeDayTimelineLayout,
   computeTimelineHourRange,
   DEFAULT_TIMELINE_PX_PER_MIN,
+  formatShortDayDate,
   minutesFromTimelineOffset,
 } from "@/lib/schedule-timeline";
 
@@ -41,6 +42,7 @@ interface ScheduleTimelineViewProps {
   mobileDay: number;
   todayDowIdx: number;
   todayIso: string;
+  weekDates: Date[];
   nowMinOfDay: number;
   sabbathWindow: SunsetWindow;
   conflictsMap: Map<string, SabbathConflict>;
@@ -67,6 +69,7 @@ export function ScheduleTimelineView({
   mobileDay,
   todayDowIdx,
   todayIso,
+  weekDates,
   nowMinOfDay,
   sabbathWindow,
   conflictsMap,
@@ -175,62 +178,92 @@ export function ScheduleTimelineView({
               const isToday = dayIdx === todayDowIdx;
               const isSabbathDay = profile.sabbathEnabled && dayIdx === profile.sabbathEndDow;
               const isVisibleOnMobile = mobileDay === dayIdx;
+              const shortDate = weekDates[dayIdx]
+                ? formatShortDayDate(weekDates[dayIdx], locale)
+                : "";
 
               return (
                 <div
                   key={dayName}
+                  data-timeline-header-day={dayIdx}
+                  data-today={isToday ? "true" : undefined}
+                  aria-current={isToday ? "date" : undefined}
                   className={`${
                     isVisibleOnMobile ? "flex" : "hidden lg:flex"
-                  } items-center justify-between gap-1 border-r border-border/60 px-2.5 py-2.5 last:border-r-0 ${
+                  } flex-col gap-1 border-r border-border/60 px-2.5 py-2 last:border-r-0 ${
                     isToday
-                      ? "bg-[var(--phase-0-tint)]/70"
+                      ? "border-b-2 border-b-[var(--today-col-border)] bg-[var(--today-col-header-bg)]"
                       : isSabbathDay
                         ? "bg-[var(--cat-sabbath-bg)]/50"
                         : ""
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        className={`truncate text-xs font-bold ${
+                          isToday ? "text-[var(--today-col-accent)]" : "text-foreground"
+                        }`}
+                      >
+                        {dayName}
+                      </span>
+                      <span
+                        className={`rounded-[4px] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                          isToday
+                            ? "border border-[var(--today-col-border-soft)] bg-[var(--node-surface)]/85 text-[var(--today-col-accent)]"
+                            : "bg-secondary text-muted-foreground"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {isToday && (
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] bg-[var(--today-col-badge-bg)] px-1.5 py-0.5 text-[9.5px] font-bold tracking-tight text-[var(--today-col-badge-fg)]">
+                          {isId ? "Hari Ini" : "Today"}
+                        </span>
+                      )}
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenBlockDrawer(null, "edit", dayIdx)}
+                          aria-label={`${t("addActivityBtn")} ${dayName}`}
+                          title={`${t("addActivityBtn")} ${dayName}`}
+                          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[5px] border border-border bg-background text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <Plus className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
                     <span
-                      className={`truncate text-xs font-bold ${
-                        isToday ? "text-[var(--phase-0-accent)]" : "text-foreground"
+                      className={`font-mono text-[10px] font-semibold tabular-nums ${
+                        isToday ? "text-[var(--today-col-accent)]" : "text-muted-foreground"
                       }`}
                     >
-                      {dayName}
+                      {shortDate}
                     </span>
-                    <span className="rounded-[4px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
-                      {count}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
-                      <span
-                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.fridaySunsetMin)}`}
-                        className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--cat-finance_biz-accent)]"
-                      >
-                        <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
-                        {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
-                      </span>
-                    )}
-                    {isSabbathDay && (
-                      <span
-                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
-                        className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--cat-sabbath-accent)]"
-                      >
-                        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                        {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
-                      </span>
-                    )}
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenBlockDrawer(null, "edit", dayIdx)}
-                        aria-label={`${t("addActivityBtn")} ${dayName}`}
-                        title={`${t("addActivityBtn")} ${dayName}`}
-                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-[5px] border border-border bg-background text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <Plus className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
+                        <span
+                          title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.fridaySunsetMin)}`}
+                          className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--cat-finance_biz-accent)]"
+                        >
+                          <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
+                          {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
+                        </span>
+                      )}
+                      {isSabbathDay && (
+                        <span
+                          title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                          className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--cat-sabbath-accent)]"
+                        >
+                          <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                          {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -262,7 +295,7 @@ export function ScheduleTimelineView({
               {showNowLine && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-1 z-20 rounded-[4px] bg-[var(--phase-0-accent)] px-1 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-[var(--phase-on-accent)] shadow-xs"
+                  className="pointer-events-none absolute right-1 z-20 rounded-[4px] bg-[var(--today-col-badge-bg)] px-1 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-[var(--today-col-badge-fg)] shadow-xs"
                   style={{ transform: `translate3d(0, ${Math.max(0, nowLineTopPx - 8)}px, 0)` }}
                 >
                   {minutesToHHMM(nowMinOfDay)}
@@ -283,6 +316,8 @@ export function ScheduleTimelineView({
                 <div
                   key={dayName}
                   data-timeline-day={dayIdx}
+                  data-today={isToday ? "true" : undefined}
+                  aria-current={isToday ? "date" : undefined}
                   onDragOver={(e) => {
                     if (!effectiveDrag || !dragBlockId) return;
                     e.preventDefault();
@@ -335,7 +370,7 @@ export function ScheduleTimelineView({
                     isDropDay
                       ? "bg-[var(--phase-0-tint)]/35"
                       : isToday
-                        ? "bg-[var(--phase-0-tint)]/15"
+                        ? "border-x-[var(--today-col-border-soft)] bg-[var(--today-col-bg)]"
                         : isSabbathDay
                           ? "bg-[var(--cat-sabbath-bg)]/20"
                           : ""
@@ -396,8 +431,7 @@ export function ScheduleTimelineView({
                       className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
                       style={{ transform: `translate3d(0, ${nowLineTopPx}px, 0)` }}
                     >
-                      <span className="-ml-1 h-2 w-2 rounded-full bg-[var(--phase-0-accent)]" />
-                      <div className="h-[2px] flex-1 bg-[var(--phase-0-accent)]" />
+                      <div className="h-[2px] flex-1 bg-[var(--today-col-border)]" />
                     </div>
                   )}
 

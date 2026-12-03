@@ -301,3 +301,74 @@ export function minutesFromTimelineOffset(
   const maxStart = Math.max(0, 1440 - Math.max(15, durationMin));
   return Math.max(0, Math.min(maxStart, snapped));
 }
+
+const SHORT_MONTHS_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+] as const;
+
+const SHORT_MONTHS_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/**
+ * Returns local calendar date as `YYYY-MM-DD` (never UTC-shifted).
+ * Prevents WIB/WITA/WIT users from seeing yesterday's date between 00:00 and 08:59 local time.
+ */
+export function getLocalDateIso(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Returns local day-of-week index with Monday = 0 through Sunday = 6.
+ */
+export function getLocalMondayFirstDow(date: Date = new Date()): number {
+  return (date.getDay() + 6) % 7;
+}
+
+/**
+ * Returns the 7 local calendar `Date` objects (Monday..Sunday) for the week containing `date`.
+ */
+export function getWeekDatesForReference(date: Date = new Date()): Date[] {
+  const mondayOffset = getLocalMondayFirstDow(date);
+  const baseYear = date.getFullYear();
+  const baseMonth = date.getMonth();
+  const baseDay = date.getDate() - mondayOffset;
+  return Array.from({ length: 7 }, (_, i) => new Date(baseYear, baseMonth, baseDay + i, 12, 0, 0, 0));
+}
+
+/**
+ * Deterministic short calendar date formatting across SSR/browsers (`3 Des` for ID, `Dec 3` for EN).
+ */
+export function formatShortDayDate(date: Date, locale: string): string {
+  const dayNum = date.getDate();
+  const monthIdx = date.getMonth();
+  if (locale === "id") {
+    return `${dayNum} ${SHORT_MONTHS_ID[monthIdx] ?? ""}`;
+  }
+  return `${SHORT_MONTHS_EN[monthIdx] ?? ""} ${dayNum}`;
+}

@@ -72,4 +72,106 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
       expect(preloadWarnings, `preload warnings on ${route}`).toEqual([]);
     }
   });
+
+  test("Today (Hari H) column has unique Light & Dark colors across Matrix and Timeline on Desktop", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/id", { waitUntil: "networkidle" });
+
+    const todayCol = page.locator('[data-day-col][data-today="true"]');
+    await expect(todayCol).toHaveCount(1);
+    await expect(todayCol).toHaveAttribute("aria-current", "date");
+    await expect(todayCol).toContainText("Hari Ini");
+
+    const regularCol = page.locator('[data-day-col]:not([data-today="true"])').first();
+
+    // Force deterministic Light Mode first so assertion is OS-theme independent
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("dark");
+      document.documentElement.style.colorScheme = "light";
+    });
+    const lightColors = await page.evaluate(() => {
+      const todayEl = document.querySelector('[data-day-col][data-today="true"]');
+      const otherEl = document.querySelector('[data-day-col]:not([data-today="true"])');
+      return {
+        todayBg: todayEl ? getComputedStyle(todayEl).backgroundColor : "",
+        otherBg: otherEl ? getComputedStyle(otherEl).backgroundColor : "",
+        todayBorder: todayEl ? getComputedStyle(todayEl).borderTopColor : "",
+        otherBorder: otherEl ? getComputedStyle(otherEl).borderTopColor : "",
+      };
+    });
+    expect(lightColors.todayBg).not.toBe(lightColors.otherBg);
+    expect(lightColors.todayBorder).not.toBe(lightColors.otherBorder);
+
+    // Toggle Dark Mode and verify Today column keeps a distinct Dark Mode surface
+    await page.evaluate(() => {
+      document.documentElement.classList.add("dark");
+      document.documentElement.style.colorScheme = "dark";
+    });
+    const darkColors = await page.evaluate(() => {
+      const todayEl = document.querySelector('[data-day-col][data-today="true"]');
+      const otherEl = document.querySelector('[data-day-col]:not([data-today="true"])');
+      return {
+        todayBg: todayEl ? getComputedStyle(todayEl).backgroundColor : "",
+        otherBg: otherEl ? getComputedStyle(otherEl).backgroundColor : "",
+        todayBorder: todayEl ? getComputedStyle(todayEl).borderTopColor : "",
+        otherBorder: otherEl ? getComputedStyle(otherEl).borderTopColor : "",
+      };
+    });
+    expect(darkColors.todayBg).not.toBe(darkColors.otherBg);
+    expect(darkColors.todayBorder).not.toBe(darkColors.otherBorder);
+    expect(darkColors.todayBg).not.toBe(lightColors.todayBg);
+    await expect(regularCol).toBeVisible();
+
+    // Verify Timeline Jam Today column & header highlight in Dark Mode too
+    await page.getByRole("button", { name: /Timeline Jam/i }).click();
+    const timelineTodayHeader = page.locator('[data-timeline-header-day][data-today="true"]');
+    const timelineTodayCol = page.locator('[data-timeline-day][data-today="true"]');
+    await expect(timelineTodayHeader).toHaveCount(1);
+    await expect(timelineTodayHeader).toContainText("Hari Ini");
+    await expect(timelineTodayCol).toHaveAttribute("aria-current", "date");
+  });
+
+  test("Mobile activates Today (Hari H) by default and Tablet renders 2-column studio grid", async ({
+    page,
+  }) => {
+    // 1. Mobile (390x844): Today tab active by default + Jump to Today button after switching
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/id", { waitUntil: "networkidle" });
+
+    const todayTab = page.locator('[data-day-tab][data-today="true"]');
+    await expect(todayTab).toHaveCount(1);
+    await expect(todayTab).toHaveAttribute("data-active", "true");
+    await expect(todayTab).toHaveAttribute("aria-current", "date");
+
+    const todayCol = page.locator('[data-day-col][data-today="true"]');
+    await expect(todayCol).toBeVisible();
+
+    // Tap another day tab -> Jump to Today button appears -> tap to return to Today
+    const otherTab = page.locator('[data-day-tab]:not([data-today="true"])').first();
+    await otherTab.click();
+    await expect(otherTab).toHaveAttribute("data-active", "true");
+    const jumpTodayBtn = page.locator("[data-jump-today]");
+    await expect(jumpTodayBtn).toBeVisible();
+    await jumpTodayBtn.click();
+    await expect(todayTab).toHaveAttribute("data-active", "true");
+    await expect(todayCol).toBeVisible();
+
+    // 2. Tablet (820x1180): 7-column studio day strip + 2-column card grid inside active day
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/id", { waitUntil: "networkidle" });
+
+    const tabletTodayTab = page.locator('[data-day-tab][data-today="true"]');
+    await expect(tabletTodayTab).toHaveAttribute("data-active", "true");
+
+    const tabletLayout = await page.evaluate(() => {
+      const grid = document.querySelector('[data-day-col][data-today="true"] [data-day-cards-grid]');
+      const cols = grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0;
+      const overflowX = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+      return { cols, overflowX };
+    });
+    expect(tabletLayout.cols).toBe(2);
+    expect(tabletLayout.overflowX).toBe(false);
+  });
 });

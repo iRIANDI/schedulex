@@ -115,7 +115,9 @@ export function SpotlightGuide() {
   useEffect(() => {
     if (stepIndex === null) return;
     const el = findVisible(STEPS[stepIndex].selector);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (el && !el.closest("header, nav[aria-label='Mobile Navigation']")) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     const raf = window.requestAnimationFrame(measure);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);

@@ -25,7 +25,7 @@ export function NavLinks() {
   const isPricing = pathname === "/pricing";
 
   const linkCls = (active: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 font-medium transition-colors active:scale-[0.98] ${
+    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 py-1.5 font-medium transition-colors active:scale-[0.98] lg:px-2.5 ${
       active
         ? "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
         : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
@@ -38,33 +38,36 @@ export function NavLinks() {
 
   return (
     <>
-      {/* Top Navbar Controls — Uncluttered on Mobile, Full Suite on Tablet/Desktop */}
-      <div className="flex items-center gap-1 text-xs sm:gap-2 sm:text-sm">
+      {/* Top Navbar Controls — Uncluttered on Mobile, Single-Line on Tablet, Full Suite on Desktop */}
+      <div className="flex shrink-0 items-center gap-1 text-xs sm:gap-1.5 lg:gap-2 lg:text-sm">
         <div className="hidden items-center gap-1 md:flex">
           <Link href="/" className={linkCls(isSchedule)}>
-            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("schedule")}</span>
+            <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="lg:hidden">{isId ? "Jadwal" : "Schedule"}</span>
+            <span className="hidden lg:inline">{t("schedule")}</span>
           </Link>
           <Link href="/tree" className={linkCls(isTree)} data-onboarding="nav-tree">
-            <Network className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("skillTree")}</span>
+            <Network className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="lg:hidden">{isId ? "Skill" : "Skills"}</span>
+            <span className="hidden lg:inline">{t("skillTree")}</span>
           </Link>
           <Link href="/leaderboard" className={linkCls(isLeaderboard)}>
-            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+            <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{isId ? "Liga" : t("leaderboard")}</span>
           </Link>
           <Link
             href="/pricing"
-            className={`inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 font-semibold transition-colors active:scale-[0.98] ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-2 py-1.5 font-semibold transition-colors active:scale-[0.98] lg:px-2.5 ${
               isPricing
                 ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)]"
                 : "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/70 text-[var(--phase-0-accent)] hover:bg-[var(--phase-0-tint)]"
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isId ? "Paket Pro" : "Pricing"}</span>
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="lg:hidden">{isId ? "Pro" : "Pro"}</span>
+            <span className="hidden lg:inline">{isId ? "Paket Pro" : "Pricing"}</span>
           </Link>
-          <div className="mx-1 h-4 w-px bg-border" />
+          <div className="mx-0.5 h-4 w-px bg-border lg:mx-1" />
         </div>
 
         <ThemeToggle />

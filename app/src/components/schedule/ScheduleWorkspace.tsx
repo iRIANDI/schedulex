@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   Bot,
+  CalendarCheck,
   ChevronDown,
   Clock,
   Cloud,
@@ -33,6 +34,7 @@ import { minutesToHHMM } from "@/lib/sunset-sabbath";
 import { isSupabaseConfigured } from "@/lib/schedule-sync";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { formatUserGradeLabel, inferExactGradeForAge } from "@/lib/schedule-i18n";
+import { formatShortDayDate } from "@/lib/schedule-timeline";
 import { ScheduleMatrixView } from "./ScheduleMatrixView";
 import { ScheduleTodaysPath } from "./ScheduleTodaysPath";
 import { useScheduleWorkspace } from "./useScheduleWorkspace";
@@ -77,7 +79,28 @@ export function ScheduleWorkspace() {
   const tux = useTranslations("ux");
   const boardRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const dayStripRef = useRef<HTMLElement>(null);
+  const todayTabRef = useRef<HTMLButtonElement>(null);
   const ws = useScheduleWorkspace(boardRef, panelRef);
+
+  const centerTodayTabHorizontally = (behavior: ScrollBehavior = "auto") => {
+    const strip = dayStripRef.current;
+    const tab = todayTabRef.current;
+    if (!strip || !tab) return;
+    if (strip.scrollWidth <= strip.clientWidth) return;
+    const targetLeft = Math.max(0, tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2);
+    strip.scrollTo({ left: targetLeft, behavior });
+  };
+
+  // On mobile initial mount, center Today's (Hari H) tab horizontally inside the strip
+  // WITHOUT moving outer window vertical scrollY.
+  useEffect(() => {
+    if (!ws.workspaceReady || ws.authLoading) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      centerTodayTabHorizontally("auto");
+    }
+  }, [ws.workspaceReady, ws.authLoading, ws.todayDowIdx]);
 
   if (ws.authLoading || !ws.workspaceReady) {
     return (
@@ -655,56 +678,121 @@ export function ScheduleWorkspace() {
           </button>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={ws.canEdit && ws.dragModeEnabled}
-          onClick={ws.handleToggleDragMode}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring ${
-            ws.canEdit && ws.dragModeEnabled
-              ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
-              : "border-border bg-secondary/70 text-foreground hover:bg-accent"
-          }`}
-        >
-          <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>
-            {ws.locale === "id"
-              ? `Geser Jadwal: ${ws.canEdit && ws.dragModeEnabled ? "AKTIF" : "MATI"}`
-              : `Drag & Drop: ${ws.canEdit && ws.dragModeEnabled ? "ON" : "OFF"}`}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {ws.mobileDay !== ws.todayDowIdx && (
+            <button
+              type="button"
+              data-jump-today
+              onClick={() => {
+                ws.jumpToToday();
+                centerTodayTabHorizontally("smooth");
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--today-col-border)] bg-[var(--today-col-header-bg)] px-3 py-1.5 text-xs font-bold text-[var(--today-col-accent)] transition-colors hover:bg-[var(--today-col-bg-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
+            >
+              <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{ws.locale === "id" ? "Kembali ke Hari Ini" : "Jump to Today"}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={ws.canEdit && ws.dragModeEnabled}
+            onClick={ws.handleToggleDragMode}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring ${
+              ws.canEdit && ws.dragModeEnabled
+                ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                : "border-border bg-secondary/70 text-foreground hover:bg-accent"
+            }`}
+          >
+            <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {ws.locale === "id"
+                ? `Geser Jadwal: ${ws.canEdit && ws.dragModeEnabled ? "AKTIF" : "MATI"}`
+                : `Drag & Drop: ${ws.canEdit && ws.dragModeEnabled ? "ON" : "OFF"}`}
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* Sticky Mobile & Tablet Day Selector Strip */}
-      <div className="sticky top-16 z-30 -mx-4 flex gap-1.5 overflow-x-auto border-y border-border/70 bg-background/95 px-4 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:hidden">
+      {/* Sticky Mobile (snap-scroll, Today centered) & Tablet (7-col studio strip) Day Selector */}
+      <nav
+        ref={dayStripRef}
+        aria-label={ws.locale === "id" ? "Pilih hari jadwal" : "Select schedule day"}
+        className="sticky top-16 z-30 -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto border-y border-border/70 bg-background/95 px-4 py-2 backdrop-blur-md md:-mx-6 md:grid md:grid-cols-7 md:gap-2 md:overflow-visible md:px-6 lg:hidden"
+      >
         {ws.days.map((d, idx) => {
           const count = ws.visibleBlocks.filter((b) => b.dayOfWeek === idx).length;
+          const isToday = idx === ws.todayDowIdx;
+          const isSelected = ws.mobileDay === idx;
+          const shortDate = ws.weekDates[idx] ? formatShortDayDate(ws.weekDates[idx], ws.locale) : "";
           return (
-            <ActionButton
+            <button
               key={d}
-              lockMs={100}
-              spinnerClassName="h-3 w-3"
+              ref={isToday ? todayTabRef : undefined}
+              type="button"
+              data-day-tab={idx}
+              data-today={isToday ? "true" : undefined}
+              data-active={isSelected ? "true" : undefined}
+              aria-current={isToday ? "date" : undefined}
+              aria-pressed={isSelected}
               onClick={() => ws.setMobileDay(idx)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors active:scale-95 ${
-                ws.mobileDay === idx
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-[var(--node-surface)] text-foreground"
+              className={`inline-flex shrink-0 cursor-pointer snap-center flex-col items-start justify-between gap-0.5 rounded-[9px] border px-3 py-1.5 text-left transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring md:w-full md:px-2 ${
+                isToday && isSelected
+                  ? "border-[var(--today-col-border)] bg-[var(--today-col-badge-bg)] text-[var(--today-col-badge-fg)] shadow-xs"
+                  : isToday
+                    ? "border-[var(--today-col-border)] bg-[var(--today-col-header-bg)] text-[var(--today-col-accent)] hover:bg-[var(--today-col-bg-hover)]"
+                    : isSelected
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-border bg-[var(--node-surface)] text-foreground hover:border-[var(--phase-0-border)]"
               }`}
             >
-              <span>{d}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
-                  ws.mobileDay === idx
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : "bg-secondary text-muted-foreground"
-                }`}
-              >
-                {count}
+              <span className="flex w-full items-center justify-between gap-1">
+                <span className="truncate text-xs font-bold leading-tight">{d}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums ${
+                    isToday && isSelected
+                      ? "bg-black/15 text-[var(--today-col-badge-fg)] dark:bg-white/25"
+                      : isToday
+                        ? "border border-[var(--today-col-border-soft)] bg-[var(--node-surface)]/85 text-[var(--today-col-accent)]"
+                        : isSelected
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
               </span>
-            </ActionButton>
+              <span className="flex w-full flex-wrap items-center justify-between gap-1">
+                <span
+                  className={`font-mono text-[10px] font-medium tabular-nums ${
+                    isToday && isSelected
+                      ? "text-[var(--today-col-badge-fg)]"
+                      : isToday
+                        ? "text-[var(--today-col-accent)]"
+                        : isSelected
+                          ? "text-primary-foreground/85"
+                          : "text-muted-foreground"
+                  }`}
+                >
+                  {shortDate}
+                </span>
+                {isToday && (
+                  <span
+                    className={`whitespace-nowrap rounded-[4px] px-1 py-0.2 text-[9px] font-bold tracking-tight ${
+                      isSelected
+                        ? "bg-black/15 text-[var(--today-col-badge-fg)] dark:bg-white/25"
+                        : "bg-[var(--today-col-badge-bg)] text-[var(--today-col-badge-fg)]"
+                    }`}
+                  >
+                    {ws.locale === "id" ? "Hari Ini" : "Today"}
+                  </span>
+                )}
+              </span>
+            </button>
           );
         })}
-      </div>
+      </nav>
 
       {/* Empty Week State */}
       {ws.canEdit && ws.visibleBlocks.length === 0 && (
@@ -754,6 +842,7 @@ export function ScheduleWorkspace() {
           mobileDay={ws.mobileDay}
           todayDowIdx={ws.todayDowIdx}
           todayIso={ws.todayIso}
+          weekDates={ws.weekDates}
           nowMinOfDay={ws.nowMinOfDay}
           sabbathWindow={ws.sabbathWindow}
           conflictsMap={ws.conflictsMap}
@@ -775,7 +864,9 @@ export function ScheduleWorkspace() {
           canEdit={ws.canEdit}
           dragModeEnabled={ws.dragModeEnabled}
           mobileDay={ws.mobileDay}
+          todayDowIdx={ws.todayDowIdx}
           todayIso={ws.todayIso}
+          weekDates={ws.weekDates}
           sabbathWindow={ws.sabbathWindow}
           conflictsMap={ws.conflictsMap}
           syllabusMap={ws.syllabusMap}

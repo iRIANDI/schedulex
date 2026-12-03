@@ -27,7 +27,7 @@ import type {
 import { minutesToHHMM } from "@/lib/sunset-sabbath";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
-import { estimateDefaultModuleCount } from "@/lib/schedule-timeline";
+import { estimateDefaultModuleCount, formatShortDayDate } from "@/lib/schedule-timeline";
 import { ActionButton } from "@/components/ui/action-button";
 
 interface ScheduleMatrixViewProps {
@@ -40,7 +40,9 @@ interface ScheduleMatrixViewProps {
   canEdit: boolean;
   dragModeEnabled: boolean;
   mobileDay: number;
+  todayDowIdx: number;
   todayIso: string;
+  weekDates: Date[];
   sabbathWindow: SunsetWindow;
   conflictsMap: Map<string, SabbathConflict>;
   syllabusMap: Record<string, ActivitySyllabusProgress>;
@@ -67,7 +69,9 @@ export function ScheduleMatrixView({
   canEdit,
   dragModeEnabled,
   mobileDay,
+  todayDowIdx,
   todayIso,
+  weekDates,
   sabbathWindow,
   conflictsMap,
   syllabusMap,
@@ -92,13 +96,24 @@ export function ScheduleMatrixView({
         const dayItems = visibleBlocks
           .filter((b) => b.dayOfWeek === dayIdx)
           .sort((a, b) => a.startMin - b.startMin);
+        const isToday = dayIdx === todayDowIdx;
         const isSabbathDay = profile.sabbathEnabled && dayIdx === profile.sabbathEndDow;
         const isDragTarget = effectiveDrag && dragOverDay === dayIdx;
+        const shortDate = weekDates[dayIdx] ? formatShortDayDate(weekDates[dayIdx], locale) : "";
+        const activeNonRestCount = dayItems.filter((b) => b.category !== "rest").length;
+        const doneTodayCount = isToday
+          ? dayItems.filter((b) => b.category !== "rest" && b.completedDates?.includes(todayIso))
+              .length
+          : 0;
 
         return (
           <div
             key={dayName}
             data-day-col
+            data-day-index={dayIdx}
+            data-today={isToday ? "true" : undefined}
+            data-drag-target={isDragTarget ? "true" : undefined}
+            aria-current={isToday ? "date" : undefined}
             onDragOver={(e) => {
               if (effectiveDrag) {
                 e.preventDefault();
@@ -119,38 +134,109 @@ export function ScheduleMatrixView({
             } min-h-[340px] flex-col space-y-2.5 rounded-[12px] border p-3 ${
               isDragTarget
                 ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] ring-2 ring-[var(--phase-0-accent)]/40"
-                : isSabbathDay
-                  ? "border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)]/50"
-                  : "border-[var(--node-border)] bg-[var(--node-surface)]/80"
+                : isToday
+                  ? "border-[var(--today-col-border)] bg-[var(--today-col-bg)]"
+                  : isSabbathDay
+                    ? "border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)]/50"
+                    : "border-[var(--node-border)] bg-[var(--node-surface)]/80"
             }`}
           >
-            <div className="flex items-center justify-between gap-1.5 border-b border-border/80 pb-2 transition-colors group-hover/col:border-[var(--phase-0-border)]">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <h2 className="truncate text-sm font-bold text-foreground transition-colors group-hover/col:text-[var(--phase-0-accent)]">
-                  {dayName}
-                </h2>
-                <span className="rounded-[4px] bg-secondary px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
-                  {dayItems.length}
-                </span>
+            <div
+              className={
+                isToday
+                  ? "-mx-3 -mt-3 mb-0.5 rounded-t-[11px] border-b border-[var(--today-col-border-soft)] bg-[var(--today-col-header-bg)] px-3 pt-2.5 pb-2"
+                  : "border-b border-border/80 pb-2 transition-colors group-hover/col:border-[var(--phase-0-border)]"
+              }
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h2
+                    className={`truncate text-sm font-bold transition-colors ${
+                      isToday
+                        ? "text-[var(--today-col-accent)]"
+                        : "text-foreground group-hover/col:text-[var(--phase-0-accent)]"
+                    }`}
+                  >
+                    {dayName}
+                  </h2>
+                  {!isToday && (
+                    <span className="rounded-[4px] bg-secondary px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                      {dayItems.length}
+                    </span>
+                  )}
+                </div>
+                {isToday ? (
+                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] bg-[var(--today-col-badge-bg)] px-1.5 py-0.5 text-[10px] font-bold tracking-tight text-[var(--today-col-badge-fg)]">
+                    {isId ? "Hari Ini" : "Today"}
+                  </span>
+                ) : (
+                  <>
+                    {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]">
+                        <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
+                        {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
+                      </span>
+                    )}
+                    {isSabbathDay && (
+                      <span
+                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-sabbath-accent)]"
+                      >
+                        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                        {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
-              {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
-                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]">
-                  <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
-                  {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
-                </span>
-              )}
-              {isSabbathDay && (
-                <span
-                  title={`${t("sabbathTag")} · ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-sabbath-accent)]"
-                >
-                  <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                  {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
-                </span>
+
+              {(shortDate ||
+                isToday ||
+                (profile.sabbathEnabled &&
+                  (dayIdx === profile.sabbathStartDow || isSabbathDay))) && (
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
+                  <span
+                    className={`font-mono text-[10.5px] font-semibold tabular-nums ${
+                      isToday ? "text-[var(--today-col-accent)]" : "text-muted-foreground"
+                    }`}
+                  >
+                    {shortDate}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {isToday && (
+                      <span className="rounded-[4px] border border-[var(--today-col-border-soft)] bg-[var(--node-surface)]/85 px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums text-[var(--today-col-accent)]">
+                        {dayItems.length}
+                      </span>
+                    )}
+                    {isToday && activeNonRestCount > 0 && (
+                      <span className="font-mono text-[10px] font-semibold tabular-nums text-[var(--today-col-accent)] lg:hidden">
+                        {doneTodayCount}/{activeNonRestCount} {isId ? "selesai" : "done"}
+                      </span>
+                    )}
+                    {isToday && dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]">
+                        <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
+                        {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
+                      </span>
+                    )}
+                    {isToday && isSabbathDay && (
+                      <span
+                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-sabbath-accent)]"
+                      >
+                        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                        {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
+                      </span>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
 
-            <div className="flex-1 space-y-2">
+            <div
+              data-day-cards-grid
+              className="grid flex-1 grid-cols-1 content-start gap-2 md:grid-cols-2 lg:grid-cols-1"
+            >
               {dayItems.map((b) => {
                 const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
                 const CatIcon = meta.icon;
@@ -368,21 +454,21 @@ export function ScheduleMatrixView({
                                 e.stopPropagation();
                                 onOpenTimePopover(b);
                               }}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                             >
-                              <Clock className="h-2.5 w-2.5" aria-hidden="true" />
+                              <Clock className="h-3 w-3" aria-hidden="true" />
                             </button>
                             <ActionButton
                               title={t("editActivity")}
                               aria-label={`${t("editActivity")}: ${displayTitle}`}
                               lockMs={140}
-                              spinnerClassName="h-2.5 w-2.5"
+                              spinnerClassName="h-3 w-3"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onOpenBlockDrawer(b, "edit");
                               }}
-                              icon={<Pencil className="h-2.5 w-2.5" aria-hidden="true" />}
-                              className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                              icon={<Pencil className="h-3 w-3" aria-hidden="true" />}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             />
                           </div>
                         </div>

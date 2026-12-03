@@ -217,6 +217,17 @@
   --cat-rest-bg-hover: #e2e8f0;
   --cat-rest-border: #94a3b8;
   --cat-rest-glow: 0 6px 18px -4px rgba(51, 65, 85, 0.22);
+
+  /* Today (Hari H) Unique Column Semantic Tokens — Light Mode (Architectural Verdigris Teal) */
+  --today-col-bg: #edf9f6;
+  --today-col-bg-hover: #e2f5f0;
+  --today-col-header-bg: #d7f1ea;
+  --today-col-border: #0f766e;
+  --today-col-border-soft: rgba(15, 118, 110, 0.34);
+  --today-col-accent: #0b5e57;
+  --today-col-badge-bg: #0b5e57;
+  --today-col-badge-fg: #ffffff;
+  --today-col-shadow: 0 10px 28px -12px rgba(11, 94, 87, 0.28), 0 0 0 1px rgba(11, 94, 87, 0.14);
 }
 
 .dark {
@@ -384,6 +395,17 @@
   --cat-rest-bg-hover: rgba(100, 116, 139, 0.29);
   --cat-rest-border: rgba(148, 163, 184, 0.46);
   --cat-rest-glow: 0 8px 22px -4px rgba(100, 116, 139, 0.3);
+
+  /* Today (Hari H) Unique Column Semantic Tokens — Dark Mode (Luminous Verdigris Obsidian) */
+  --today-col-bg: rgba(20, 184, 166, 0.1);
+  --today-col-bg-hover: rgba(20, 184, 166, 0.15);
+  --today-col-header-bg: rgba(20, 184, 166, 0.19);
+  --today-col-border: #2dd4bf;
+  --today-col-border-soft: rgba(45, 212, 191, 0.42);
+  --today-col-accent: #5eead4;
+  --today-col-badge-bg: #2dd4bf;
+  --today-col-badge-fg: #042f2e;
+  --today-col-shadow: 0 12px 32px -12px rgba(20, 184, 166, 0.3), 0 0 0 1px rgba(45, 212, 191, 0.22);
 }
 
 @layer base {
@@ -501,6 +523,22 @@ body {
   background-color: var(--node-surface-hover);
   box-shadow: var(--day-cell-hover-shadow);
 }
+.schedule-day-cell[data-today="true"] {
+  border-color: var(--today-col-border);
+  background-color: var(--today-col-bg);
+  box-shadow: var(--today-col-shadow);
+}
+.schedule-day-cell[data-today="true"]:hover,
+.schedule-day-cell[data-today="true"]:focus-within {
+  border-color: var(--today-col-border);
+  background-color: var(--today-col-bg-hover);
+  box-shadow: var(--today-col-shadow);
+}
+.schedule-day-cell[data-drag-target="true"],
+.schedule-day-cell[data-drag-target="true"]:hover {
+  border-color: var(--phase-0-accent);
+  background-color: var(--phase-0-tint);
+}
 
 .schedule-block-card {
   background-color: var(--card-bg, var(--node-surface));
@@ -574,7 +612,8 @@ body {
     border: 1px solid ButtonText;
     box-shadow: none;
   }
-  .cat-choice-pill[data-selected="true"] {
+  .cat-choice-pill[data-selected="true"],
+  .schedule-day-cell[data-today="true"] {
     outline: 2px solid Highlight;
   }
 }
@@ -792,11 +831,11 @@ body {
 @keyframes spotlight-in {
   from {
     opacity: 0;
-    transform: scale(1.04);
+    scale: 1.04;
   }
   to {
     opacity: 1;
-    transform: none;
+    scale: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

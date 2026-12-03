@@ -71,6 +71,11 @@ import {
   inferExactGradeForAge,
   localizeScheduleBlockTitle,
 } from "@/lib/schedule-i18n";
+import {
+  getLocalDateIso,
+  getLocalMondayFirstDow,
+  getWeekDatesForReference,
+} from "@/lib/schedule-timeline";
 import { generateUlid } from "@/lib/ulid";
 import {
   copyGoogleAppsScriptToClipboard,
@@ -141,7 +146,23 @@ export function useScheduleWorkspace(
     );
   };
 
-  const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
+  const [mobileDay, setMobileDay] = useState(() => getLocalMondayFirstDow());
+  const userPickedMobileDayRef = useRef(false);
+  const handleSelectMobileDay = useCallback((idx: number) => {
+    userPickedMobileDayRef.current = true;
+    setMobileDay(idx);
+  }, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const localNow = new Date();
+      setNowTick(localNow.getTime());
+      if (!userPickedMobileDayRef.current) {
+        setMobileDay(getLocalMondayFirstDow(localNow));
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   useEffect(() => {
     try {
@@ -350,7 +371,14 @@ export function useScheduleWorkspace(
     return map;
   }, [blocks, modePreset, sabbathWindow, profile]);
 
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const nowDate = useMemo(() => new Date(nowTick), [nowTick]);
+  const todayIso = useMemo(() => getLocalDateIso(nowDate), [nowDate]);
+  const todayDowIdx = useMemo(() => getLocalMondayFirstDow(nowDate), [nowDate]);
+  const weekDates = useMemo(() => getWeekDatesForReference(nowDate), [nowDate]);
+  const jumpToToday = useCallback(() => {
+    userPickedMobileDayRef.current = true;
+    setMobileDay(todayDowIdx);
+  }, [todayDowIdx]);
 
   const weeklyMetrics = useMemo(() => {
     const byCat = new Map<ScheduleCategory, number>();
@@ -1701,9 +1729,7 @@ export function useScheduleWorkspace(
       tt,
     });
 
-  // Today's Path calculation
-  const nowDate = new Date(nowTick);
-  const todayDowIdx = (nowDate.getDay() + 6) % 7;
+  // Today's Path calculation (reuses local timezone nowDate & todayDowIdx)
   const nowMinOfDay = nowDate.getHours() * 60 + nowDate.getMinutes();
   const todaysPath = visibleBlocks
     .filter((b) => b.dayOfWeek === todayDowIdx && b.category !== "rest")
@@ -1753,7 +1779,9 @@ export function useScheduleWorkspace(
     motionPref,
     toggleMotionPref,
     mobileDay,
-    setMobileDay,
+    setMobileDay: handleSelectMobileDay,
+    jumpToToday,
+    weekDates,
     mobileToolsOpen,
     toggleTools,
     boardView,

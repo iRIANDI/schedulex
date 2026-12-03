@@ -70,7 +70,7 @@ export function BrandLogo({
   return (
     <Link
       href={`/${locale}`}
-      className="group flex min-w-0 items-center gap-2.5 font-semibold text-foreground transition-opacity hover:opacity-90"
+      className="group flex shrink-0 items-center gap-2 font-semibold text-foreground transition-opacity hover:opacity-90 sm:gap-2.5"
     >
       {brand.logoMode === "image" && brand.logoUrl ? (
         <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--node-border)] bg-[var(--node-surface)]">

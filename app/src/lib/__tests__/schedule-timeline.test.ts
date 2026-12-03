@@ -5,6 +5,10 @@ import {
   computeDayTimelineLayout,
   computeTimelineHourRange,
   findSimilarBlocks,
+  formatShortDayDate,
+  getLocalDateIso,
+  getLocalMondayFirstDow,
+  getWeekDatesForReference,
   minutesFromTimelineOffset,
 } from "@/lib/schedule-timeline";
 
@@ -137,5 +141,24 @@ describe("schedule-timeline domain engine", () => {
     expect(minutesFromTimelineOffset(158, 5, 1, 15, 60)).toBe(465);
     // Clamps near midnight so a 60-min block cannot end past 24:00
     expect(minutesFromTimelineOffset(2000, 5, 1, 15, 60)).toBe(1380);
+  });
+
+  it("computes local date ISO, Monday-first day index, and current week dates without UTC drift", () => {
+    // Local Thursday 2026-12-03 at 00:15 local time (would be Dec 2 in UTC for WIB/WITA!)
+    const localEarlyMorning = new Date(2026, 11, 3, 0, 15, 0);
+    expect(getLocalDateIso(localEarlyMorning)).toBe("2026-12-03");
+    expect(getLocalMondayFirstDow(localEarlyMorning)).toBe(3); // Thursday = 3 (Mon=0)
+
+    const sunday = new Date(2026, 11, 6, 9, 0, 0);
+    expect(getLocalMondayFirstDow(sunday)).toBe(6);
+
+    const week = getWeekDatesForReference(localEarlyMorning);
+    expect(week).toHaveLength(7);
+    expect(getLocalDateIso(week[0])).toBe("2026-11-30"); // Monday (month rollover)
+    expect(getLocalDateIso(week[3])).toBe("2026-12-03"); // Thursday
+    expect(getLocalDateIso(week[6])).toBe("2026-12-06"); // Sunday
+
+    expect(formatShortDayDate(week[3], "id")).toBe("3 Des");
+    expect(formatShortDayDate(week[3], "en")).toBe("Dec 3");
   });
 });
