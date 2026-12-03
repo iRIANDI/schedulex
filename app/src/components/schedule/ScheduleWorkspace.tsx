@@ -34,6 +34,8 @@ import {
   Database,
   Trash2,
   X,
+  Zap,
+  ChevronDown,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -182,7 +184,8 @@ export function ScheduleWorkspace() {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [catalogCount, setCatalogCount] = useState(0);
   const [hideRest, setHideRest] = useState(false);
-  const [mobileDay, setMobileDay] = useState(0);
+  const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dragOverDay, setDragOverDay] = useState<number | null>(null);
   const [spotlightCat, setSpotlightCat] = useState<ScheduleCategory | null>(null);
@@ -195,7 +198,7 @@ export function ScheduleWorkspace() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<
-    "syllabus" | "references" | "mindset" | "ai" | "edit"
+    "syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit"
   >("syllabus");
   const [drawerInitialDay, setDrawerInitialDay] = useState(0);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
@@ -1296,7 +1299,7 @@ export function ScheduleWorkspace() {
 
   const openBlockDrawer = (
     blk: ScheduleBlock | null,
-    tab: "syllabus" | "references" | "mindset" | "ai" | "edit",
+    tab: "syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit",
     dayIdx?: number
   ) => {
     if (!canEdit && (tab === "edit" || tab === "ai" || !blk)) {
@@ -1501,11 +1504,12 @@ export function ScheduleWorkspace() {
         </section>
       )}
 
-      {/* Command Header Surface */}
-      <section className="space-y-4 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+      {/* Command Header Surface — Ultra-Clean on Mobile, Architectural Deck on Tablet/Desktop */}
+      <section className="space-y-3 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-3.5 sm:space-y-4 sm:p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+          <div className="min-w-0 space-y-2">
+            {/* Desktop/Tablet Metadata Strip (collapsed inside Mobile Tools on phones to prevent vertical bloat) */}
+            <div className={`${mobileToolsOpen ? "flex" : "hidden sm:flex"} flex-wrap items-center gap-1.5 text-xs sm:gap-2`}>
               {!canEdit ? (
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-semibold text-[var(--phase-3-accent)]">
                   <Lock className="h-3 w-3" aria-hidden="true" />
@@ -1543,107 +1547,149 @@ export function ScheduleWorkspace() {
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => (canEdit ? setProfileModalOpen(true) : triggerLoginModal())}
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105 active:scale-95"
+                  style={{ backgroundColor: profile.avatarColor || "#6d28d9" }}
+                  title={canEdit ? t("profileModalTitle") : t("guestLoginCta")}
+                >
+                  {canEdit ? (
+                    (profile.displayName || "S")[0].toUpperCase()
+                  ) : (
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h1 className="truncate text-base font-bold tracking-[-0.02em] text-foreground sm:text-xl">
+                      {profile.displayName || t("guestPreviewTitle")}
+                    </h1>
+                    <span className="inline-flex rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--phase-1-accent)] sm:hidden">
+                      {t("ageBadge", {
+                        age: activeAge,
+                        grade:
+                          formatUserGradeLabel(profile.gradeLabel, locale) ||
+                          localizedActiveBand.gradeLabel,
+                      })}
+                    </span>
+                  </div>
+                  <p className="line-clamp-1 text-[11px] text-muted-foreground sm:line-clamp-2 sm:text-xs">
+                    {profile.longTermGoal || t("defaultGoalSubtitle")}
+                  </p>
+                </div>
+              </div>
+
+              {/* Compact Mobile Tools Drawer Toggle (Zero Toolbar Clutter on Phone!) */}
               <button
                 type="button"
-                onClick={() => (canEdit ? setProfileModalOpen(true) : triggerLoginModal())}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105"
-                style={{ backgroundColor: profile.avatarColor || "#6d28d9" }}
-                title={canEdit ? t("profileModalTitle") : t("guestLoginCta")}
+                onClick={() => setMobileToolsOpen((v) => !v)}
+                aria-expanded={mobileToolsOpen}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:hidden ${
+                  mobileToolsOpen
+                    ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                    : "border-border bg-secondary text-foreground"
+                }`}
               >
-                {canEdit ? (
-                  (profile.displayName || "S")[0].toUpperCase()
-                ) : (
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                )}
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{locale === "id" ? "Alat" : "Tools"}</span>
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform duration-200 ${mobileToolsOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
               </button>
-              <div>
-                <h1 className="text-xl font-bold tracking-[-0.02em] text-foreground">
-                  {profile.displayName || t("guestPreviewTitle")}
-                </h1>
-                <p className="text-xs text-muted-foreground">
-                  {profile.longTermGoal || t("defaultGoalSubtitle")}
-                </p>
-              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Primary Actions: Clean 2-Column Hero Pair on Mobile, Full Toolbar on Tablet/Desktop */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {canEdit ? (
               <>
-                <ActionButton
-                  lockMs={140}
-                  onClick={() => openBlockDrawer(null, "ai")}
-                  icon={<Bot className="h-4 w-4" aria-hidden="true" />}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--phase-0-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+                <div className="grid grid-cols-2 gap-2 sm:contents">
+                  <ActionButton
+                    lockMs={140}
+                    onClick={() => openBlockDrawer(null, "ai")}
+                    icon={<Bot className="h-4 w-4" aria-hidden="true" />}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-[var(--phase-0-border)] bg-[var(--phase-0-accent)] px-3 py-2 text-xs font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90 active:scale-[0.98]"
+                  >
+                    {t("aiMentorBtn")}
+                  </ActionButton>
+                  <ActionButton
+                    lockMs={140}
+                    onClick={() => openBlockDrawer(null, "edit")}
+                    icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98]"
+                  >
+                    {t("addActivityBtn")}
+                  </ActionButton>
+                </div>
+
+                {/* Secondary Tools: Always visible on sm+, expandable cleanly via "Alat" on phones */}
+                <div
+                  className={`${
+                    mobileToolsOpen ? "grid grid-cols-2 gap-2" : "hidden"
+                  } sm:contents`}
                 >
-                  {t("aiMentorBtn")}
-                </ActionButton>
-                <ActionButton
-                  lockMs={140}
-                  onClick={() => openBlockDrawer(null, "edit")}
-                  icon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                >
-                  {t("addActivityBtn")}
-                </ActionButton>
-                <ActionButton
-                  lockMs={140}
-                  onClick={() => setProfileModalOpen(true)}
-                  icon={<UserCog className="h-3.5 w-3.5" aria-hidden="true" />}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"
-                >
-                  {t("profilesBtn", { count: profiles.length })}
-                </ActionButton>
-                <ActionButton
-                  lockMs={140}
-                  onClick={() => setOpenPanel((p) => (p === "sheets" ? "none" : "sheets"))}
-                  icon={<FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />}
-                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
-                    openPanel === "sheets"
-                      ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
-                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
-                  }`}
-                >
-                  {t("exportStudioBtn")}
-                </ActionButton>
-                <ActionButton
-                  lockMs={140}
-                  onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
-                  icon={<MapIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
-                    openPanel === "roadmap"
-                      ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
-                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
-                  }`}
-                >
-                  {t("ageMapBtn")}
-                </ActionButton>
-                <ActionButton
-                  lockMs={140}
-                  onClick={() => setOpenPanel((p) => (p === "settings" ? "none" : "settings"))}
-                  icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}
-                  className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
-                    openPanel === "settings"
-                      ? "border-primary bg-accent text-foreground"
-                      : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
-                  }`}
-                >
-                  {t("schoolSabbathBtn")}
-                </ActionButton>
-                <ActionButton
-                  loading={syncBusy}
-                  onClick={() => handleManualSync()}
-                  icon={<Cloud className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
-                >
-                  {syncBusy
-                    ? t("syncing")
-                    : `${t("syncBtn")} (${isSupabaseConfigured() ? pendingSyncCount : t("localLabel")})`}
-                </ActionButton>
+                  <ActionButton
+                    lockMs={140}
+                    onClick={() => setProfileModalOpen(true)}
+                    icon={<UserCog className="h-3.5 w-3.5" aria-hidden="true" />}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                  >
+                    {t("profilesBtn", { count: profiles.length })}
+                  </ActionButton>
+                  <ActionButton
+                    lockMs={140}
+                    onClick={() => setOpenPanel((p) => (p === "sheets" ? "none" : "sheets"))}
+                    icon={<FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                      openPanel === "sheets"
+                        ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                        : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                    }`}
+                  >
+                    {t("exportStudioBtn")}
+                  </ActionButton>
+                  <ActionButton
+                    lockMs={140}
+                    onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
+                    icon={<MapIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                      openPanel === "roadmap"
+                        ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                        : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                    }`}
+                  >
+                    {t("ageMapBtn")}
+                  </ActionButton>
+                  <ActionButton
+                    lockMs={140}
+                    onClick={() => setOpenPanel((p) => (p === "settings" ? "none" : "settings"))}
+                    icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors ${
+                      openPanel === "settings"
+                        ? "border-primary bg-accent text-foreground"
+                        : "border-border bg-secondary text-secondary-foreground hover:bg-accent"
+                    }`}
+                  >
+                    {t("schoolSabbathBtn")}
+                  </ActionButton>
+                  <ActionButton
+                    loading={syncBusy}
+                    onClick={() => handleManualSync()}
+                    icon={<Cloud className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
+                    className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50 sm:col-span-1"
+                  >
+                    {syncBusy
+                      ? t("syncing")
+                      : `${t("syncBtn")} (${isSupabaseConfigured() ? pendingSyncCount : t("localLabel")})`}
+                  </ActionButton>
+                </div>
               </>
             ) : (
-              <>
+              <div className="flex flex-wrap items-center gap-2">
                 <ActionButton
                   lockMs={140}
                   onClick={() => setOpenPanel((p) => (p === "sheets" ? "none" : "sheets"))}
@@ -1676,20 +1722,20 @@ export function ScheduleWorkspace() {
                 >
                   {t("guestCreateOwnBtn")}
                 </ActionButton>
-              </>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Dynamic Age Simulation & Mode Bar */}
+        {/* Dynamic Age Simulation & Mode Bar (Presets always single-line scrollable on phone; slider/toggles inside Tools on mobile) */}
         <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 lg:grid-cols-12 lg:items-center">
-          <div className="flex flex-wrap items-center gap-2 lg:col-span-5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:col-span-5 lg:flex-wrap">
             {(["normal", "exam", "holiday"] as const).map((m) => (
               <ActionButton
                 key={m}
                 lockMs={160}
                 onClick={() => handlePresetSwitch(m)}
-                className={`inline-flex items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                   modePreset === m
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-foreground hover:bg-accent"
@@ -1704,7 +1750,11 @@ export function ScheduleWorkspace() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 lg:col-span-4">
+          <div
+            className={`${
+              mobileToolsOpen ? "flex" : "hidden sm:flex"
+            } flex-wrap items-center gap-3 lg:col-span-4`}
+          >
             <div className="flex-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-foreground">
@@ -1741,7 +1791,11 @@ export function ScheduleWorkspace() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-4 text-xs lg:col-span-3">
+          <div
+            className={`${
+              mobileToolsOpen ? "flex" : "hidden sm:flex"
+            } flex-wrap items-center gap-4 text-xs sm:justify-end lg:col-span-3`}
+          >
             {canEdit && (
               <label className="inline-flex cursor-pointer items-center gap-1.5 text-foreground">
                 <input
@@ -2424,23 +2478,33 @@ export function ScheduleWorkspace() {
         )}
       </section>
 
-      {/* Mobile Day Selector */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
-        {days.map((d, idx) => (
-          <ActionButton
-            key={d}
-            lockMs={100}
-            spinnerClassName="h-3 w-3"
-            onClick={() => setMobileDay(idx)}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-3 py-2 text-xs font-semibold ${
-              mobileDay === idx
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-[var(--node-surface)] text-foreground"
-            }`}
-          >
-            {d}
-          </ActionButton>
-        ))}
+      {/* Sticky Mobile & Tablet Day Selector Strip */}
+      <div className="sticky top-16 z-30 -mx-4 flex gap-1.5 overflow-x-auto border-y border-border/70 bg-background/95 px-4 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:hidden">
+        {days.map((d, idx) => {
+          const count = visibleBlocks.filter((b) => b.dayOfWeek === idx).length;
+          return (
+            <ActionButton
+              key={d}
+              lockMs={100}
+              spinnerClassName="h-3 w-3"
+              onClick={() => setMobileDay(idx)}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors active:scale-95 ${
+                mobileDay === idx
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-[var(--node-surface)] text-foreground"
+              }`}
+            >
+              <span>{d}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
+                  mobileDay === idx ? "bg-primary-foreground/20 text-primary-foreground" : "bg-secondary text-muted-foreground"
+                }`}
+              >
+                {count}
+              </span>
+            </ActionButton>
+          );
+        })}
       </div>
 
       {/* Clean Empty-Schedule State Banner (when cleared/reset) */}
@@ -2640,32 +2704,48 @@ export function ScheduleWorkspace() {
                             {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
                           </button>
 
-                          {canEdit ? (
-                            <ActionButton
-                              title={t("markDone")}
-                              aria-label={`${t("markDone")}: ${displayTitle}`}
-                              spinnerClassName="h-3 w-3"
-                              lockMs={200}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const card = (e.currentTarget as HTMLElement).closest("[draggable]") as HTMLElement | null;
-                                return handleToggleDoneToday(b, card);
-                              }}
-                              icon={<Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />}
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
-                                doneToday
-                                  ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
-                                  : "border-border/80 bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
-                              }`}
-                            />
-                          ) : (
-                            <span
-                              title={t("guestReadOnlyBadge")}
-                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-background/75 text-muted-foreground"
-                            >
-                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1">
+                            {b.category !== "rest" && (
+                              <button
+                                type="button"
+                                title={locale === "id" ? "Main Kuis & Arena Skill Ini" : "Play Quiz & Arena"}
+                                aria-label={`Quiz: ${displayTitle}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openBlockDrawer(b, "quiz");
+                                }}
+                                className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105 active:scale-95"
+                              >
+                                <Zap className="h-2.5 w-2.5" aria-hidden="true" />
+                              </button>
+                            )}
+                            {canEdit ? (
+                              <ActionButton
+                                title={t("markDone")}
+                                aria-label={`${t("markDone")}: ${displayTitle}`}
+                                spinnerClassName="h-3 w-3"
+                                lockMs={200}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const card = (e.currentTarget as HTMLElement).closest("[draggable]") as HTMLElement | null;
+                                  return handleToggleDoneToday(b, card);
+                                }}
+                                icon={<Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />}
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                                  doneToday
+                                    ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                                    : "border-border/80 bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
+                                }`}
+                              />
+                            ) : (
+                              <span
+                                title={t("guestReadOnlyBadge")}
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-border/70 bg-background/75 text-muted-foreground"
+                              >
+                                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Bold Domain Badge + Title */}

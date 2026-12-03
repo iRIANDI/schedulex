@@ -1,13 +1,16 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
+import { loadBrandSettings } from "@/lib/brand-settings-store";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const title = (searchParams.get("title") || "Human Skill Tree · ScheduleX").slice(0, 90);
+  const brand = await loadBrandSettings();
+  const title = (searchParams.get("title") || brand.brandTitle || "Human Skill Tree").slice(0, 90);
   const subtitle = (
     searchParams.get("subtitle") ||
+    brand.brandTaglineId ||
     "37-Discipline Lifelong Learning OS · Dynamic Schedule · Multi-Model AI Mentor"
   ).slice(0, 150);
   const badge = (searchParams.get("badge") || "SEO & GEO · Offline-First PWA").slice(0, 48);
@@ -49,7 +52,7 @@ export async function GET(request: NextRequest) {
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: "20px", fontWeight: 700, letterSpacing: "-0.02em" }}>
-                Human Skill Tree
+                {brand.brandTitle || "Human Skill Tree"}
               </span>
               <span style={{ fontSize: "14px", color: "#94a3b8" }}>schedulex-seven.vercel.app</span>
             </div>

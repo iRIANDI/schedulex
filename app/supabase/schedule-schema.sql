@@ -598,6 +598,187 @@ create table if not exists public.seo_geo_settings (
 
 alter table public.seo_geo_settings enable row level security;
 
+-- 10D. Enterprise RBAC Role Column on Profiles (Backward-compatible with existing `plan`)
+alter table public.profiles
+  add column if not exists rbac_role text not null default 'member';
+
+alter table public.profiles
+  drop constraint if exists profiles_rbac_role_check;
+alter table public.profiles
+  add constraint profiles_rbac_role_check
+  check (rbac_role in ('member', 'mentor', 'moderator', 'super_admin'));
+
+update public.profiles
+set rbac_role = 'super_admin'
+where plan = 'admin' and rbac_role = 'member';
+
+-- 10E. Editable Brand Identity Settings (Logo & Site Title managed in /admin) — ULID PK
+create table if not exists public.site_brand_settings (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  config_key text unique not null default 'default',
+  brand_title text not null default 'Human Skill Tree',
+  brand_tagline_id text not null default 'OS Jadwal Dinamis, Pohon Skill 37-Disiplin & Arena AI',
+  brand_tagline_en text not null default 'Dynamic Schedule OS, 37-Discipline Skill Tree & AI Arena',
+  logo_mode text not null default 'icon' check (logo_mode in ('icon', 'image')),
+  logo_icon text not null default 'network',
+  logo_url text not null default '',
+  updated_by_email text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_brand_settings enable row level security;
+
+-- 10F. SaaS Payment Gateway Config (Neriah Pro Midtrans Production Proxy + Direct Midtrans Fallback) — ULID PK, Service-Role Only
+create table if not exists public.payment_gateway_settings (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  config_key text unique not null default 'default',
+  mode text not null default 'neriahpro_proxy' check (mode in ('neriahpro_proxy', 'midtrans_direct')),
+  merchant_display_name text not null default 'Neriah Pro',
+  neriahpro_proxy_url text not null default 'https://neriahpro.com/api/midtrans/proxy/qris',
+  neriahpro_status_url text not null default 'https://neriahpro.com/api/midtrans/proxy/status',
+  neriahpro_api_key text not null default '',
+  neriahpro_webhook_secret text not null default '',
+  midtrans_is_production boolean not null default true,
+  midtrans_server_key text not null default '',
+  midtrans_client_key text not null default '',
+  basic_monthly_idr integer not null default 49000 check (basic_monthly_idr >= 1000),
+  basic_annual_idr integer not null default 470000 check (basic_annual_idr >= 1000),
+  pro_monthly_idr integer not null default 129000 check (pro_monthly_idr >= 1000),
+  pro_annual_idr integer not null default 1190000 check (pro_annual_idr >= 1000),
+  updated_by_email text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.payment_gateway_settings enable row level security;
+
+-- 10G. SaaS Payment Orders Ledger (ULID PK + O(1) Cursor Index)
+create table if not exists public.saas_payment_orders (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  order_code text unique not null,
+  user_id uuid references auth.users(id) on delete set null,
+  user_email text not null,
+  plan_tier text not null check (plan_tier in ('basic', 'pro')),
+  billing_cycle text not null default 'monthly' check (billing_cycle in ('monthly', 'annual')),
+  amount_idr integer not null check (amount_idr > 0),
+  currency text not null default 'IDR',
+  payment_method text not null default 'qris_neriahpro',
+  merchant_display_name text not null default 'Neriah Pro',
+  status text not null default 'pending' check (status in ('pending', 'paid', 'expired', 'failed', 'cancelled')),
+  proxy_provider text not null default 'neriahpro_midtrans',
+  proxy_transaction_id text,
+  qris_image_url text,
+  qris_string text,
+  checkout_url text,
+  expires_at timestamptz,
+  paid_at timestamptz,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_saas_payment_orders_cursor
+  on public.saas_payment_orders (created_at desc, id asc);
+create index if not exists idx_saas_payment_orders_user
+  on public.saas_payment_orders (user_id, created_at desc);
+
+alter table public.saas_payment_orders enable row level security;
+drop policy if exists "Users read own saas_payment_orders" on public.saas_payment_orders;
+create policy "Users read own saas_payment_orders"
+  on public.saas_payment_orders for select
+  using (auth.uid() = user_id);
+
+-- 10H. Skill Tree Question Bank (TK -> Kuliah -> Kerja, Level 1-10, Lazy AI Generated) — ULID PK
+create table if not exists public.skill_quiz_questions (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  skill_slug text not null,
+  catalog_object_id text,
+  category text not null default 'learning_meta',
+  education_stage text not null default 'sd_awal'
+    check (education_stage in ('tk', 'sd_awal', 'sd_atas', 'smp', 'sma', 'kuliah', 'kerja')),
+  min_age integer not null default 6,
+  max_age integer not null default 99,
+  difficulty_level integer not null default 1 check (difficulty_level between 1 and 10),
+  required_plan text not null default 'free' check (required_plan in ('free', 'basic', 'pro')),
+  locale text not null default 'id',
+  question_text text not null,
+  options jsonb not null default '[]'::jsonb,
+  correct_index integer not null check (correct_index between 0 and 3),
+  explanation text not null default '',
+  time_limit_sec integer not null default 20 check (time_limit_sec between 5 and 120),
+  points_base integer not null default 1000 check (points_base between 100 and 5000),
+  curriculum_tag text not null default '',
+  source text not null default 'ai' check (source in ('ai', 'admin', 'seed')),
+  is_active boolean not null default true,
+  created_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_skill_quiz_questions_cursor
+  on public.skill_quiz_questions (skill_slug, education_stage, difficulty_level, id asc)
+  where is_active = true;
+create index if not exists idx_skill_quiz_questions_all_cursor
+  on public.skill_quiz_questions (created_at desc, id asc);
+
+alter table public.skill_quiz_questions enable row level security;
+
+-- 10I. Quiz Attempts (Arena Countdown + Solo Mastery Scoreboard) — ULID PK
+create table if not exists public.quiz_attempts (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  user_id uuid references auth.users(id) on delete cascade,
+  user_display_name text not null default 'Learner',
+  profile_id text,
+  skill_slug text not null,
+  mode text not null check (mode in ('arena_timed', 'solo_mastery')),
+  education_stage text not null default 'sd_awal',
+  difficulty_level integer not null default 1,
+  total_questions integer not null default 0,
+  correct_count integer not null default 0,
+  score integer not null default 0,
+  xp_earned integer not null default 0,
+  max_streak integer not null default 0,
+  avg_response_ms integer not null default 0,
+  league_week text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_quiz_attempts_user_cursor
+  on public.quiz_attempts (user_id, created_at desc, id asc);
+create index if not exists idx_quiz_attempts_arena_board
+  on public.quiz_attempts (skill_slug, mode, score desc, id asc);
+
+alter table public.quiz_attempts enable row level security;
+drop policy if exists "Users read own quiz_attempts" on public.quiz_attempts;
+create policy "Users read own quiz_attempts"
+  on public.quiz_attempts for select
+  using (auth.uid() = user_id);
+
+-- 10J. Weekly Competitive League Standings (Bronze -> Grandmaster) — ULID PK
+create table if not exists public.league_standings (
+  id text primary key default public.generate_ulid() check (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
+  league_week text not null,
+  league_tier text not null default 'bronze'
+    check (league_tier in ('bronze', 'silver', 'gold', 'sapphire', 'emerald', 'diamond', 'master', 'grandmaster')),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  display_name text not null default 'Learner',
+  avatar_url text not null default '',
+  weekly_xp integer not null default 0,
+  arena_wins integer not null default 0,
+  quizzes_completed integer not null default 0,
+  best_streak integer not null default 0,
+  updated_at timestamptz not null default now(),
+  unique (league_week, user_id)
+);
+
+create index if not exists idx_league_standings_rank
+  on public.league_standings (league_week, league_tier, weekly_xp desc, id asc);
+
+alter table public.league_standings enable row level security;
+drop policy if exists "Public read league_standings" on public.league_standings;
+create policy "Public read league_standings"
+  on public.league_standings for select
+  using (true);
+
 -- 11. Explicit Least-Privilege Grants for Supabase Data API (PostgreSQL 17 + RLS)
 grant usage on schema public to anon, authenticated, service_role;
 
@@ -628,10 +809,12 @@ grant select, insert, update, delete on
   public.slides,
   public.pbl_projects,
   public.uploaded_documents,
-  public.user_sync_data
+  public.user_sync_data,
+  public.saas_payment_orders,
+  public.quiz_attempts
 to authenticated;
 
-grant select on public.leaderboard to anon, authenticated;
+grant select on public.leaderboard, public.league_standings to anon, authenticated;
 grant all privileges on all tables in schema public to service_role;
 
 grant execute on function public.generate_ulid() to anon, authenticated, service_role;

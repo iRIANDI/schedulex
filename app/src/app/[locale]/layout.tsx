@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { routing } from "@/i18n/routing";
 import { NavLinks } from "@/components/nav-links";
+import { BrandLogo } from "@/components/brand-logo";
 import { SpotlightGuide } from "@/components/onboarding/spotlight-guide";
 import { ToastProvider } from "@/components/ui/toast";
 import { ProfileSetupDialog } from "@/components/auth/profile-setup-dialog";
 import { AuthCallbackHandler } from "@/components/auth/auth-callback-handler";
 import { CnTipBanner } from "@/components/cn-tip-banner";
 import { buildSiteJsonLdGraph, loadSeoGeoSettings } from "@/lib/seo-geo-store";
+import { loadBrandSettings } from "@/lib/brand-settings-store";
 import { Suspense } from "react";
-import { Network } from "lucide-react";
 
 type Props = {
   children: React.ReactNode;
@@ -24,8 +24,9 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const seo = await loadSeoGeoSettings();
+  const [seo, brand] = await Promise.all([loadSeoGeoSettings(), loadBrandSettings()]);
   const isId = locale === "id";
+  const effectiveTitle = brand.brandTitle || seo.siteName;
   const description = isId ? seo.metaDescriptionId : seo.metaDescriptionEn;
   const keywords = isId ? seo.keywordsId : seo.keywordsEn;
   const base = seo.canonicalUrl;
@@ -33,8 +34,8 @@ export async function generateMetadata({
   return {
     metadataBase: new URL(base),
     title: {
-      default: seo.siteName,
-      template: seo.titleTemplate || `%s | ${seo.siteName}`,
+      default: effectiveTitle,
+      template: seo.titleTemplate || `%s | ${effectiveTitle}`,
     },
     description,
     keywords,
@@ -89,8 +90,11 @@ export default async function LocaleLayout({ children, params }: Props) {
     notFound();
   }
 
-  const seo = await loadSeoGeoSettings();
-  const jsonLd = buildSiteJsonLdGraph(seo, locale);
+  const [seo, brand] = await Promise.all([loadSeoGeoSettings(), loadBrandSettings()]);
+  const jsonLd = buildSiteJsonLdGraph(
+    { ...seo, siteName: brand.brandTitle || seo.siteName },
+    locale
+  );
 
   return (
     <NextIntlClientProvider>
@@ -101,19 +105,11 @@ export default async function LocaleLayout({ children, params }: Props) {
         }}
       />
       <CnTipBanner />
-      <nav className="sticky top-0 z-50 flex h-16 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-xl sm:px-6">
-        <Link href={`/${locale}`} className="flex items-center gap-2.5 font-semibold text-foreground">
-          <span
-            aria-hidden="true"
-            className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
-          >
-            <Network className="h-4 w-4" strokeWidth={2} />
-          </span>
-          <span className="wordmark hidden sm:inline">Human Skill Tree</span>
-        </Link>
+      <nav className="sticky top-0 z-50 flex h-16 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-6">
+        <BrandLogo locale={locale} initialBrand={brand} />
         <NavLinks />
       </nav>
-      {children}
+      <div className="pb-20 md:pb-0">{children}</div>
       <SpotlightGuide />
       <ProfileSetupDialog />
       <Suspense>

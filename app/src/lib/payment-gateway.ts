@@ -1,0 +1,629 @@
+/**
+ * SaaS Payment Gateway Engine — Neriah Pro Midtrans Production Proxy + Direct Midtrans Core QRIS.
+ * All orders are recorded locally in `public.saas_payment_orders` (ULID PK, O(1) cursor)
+ * while actual QRIS settlement runs through `neriahpro.com` (Midtrans Official Production Merchant: "Neriah Pro").
+ */
+
+import crypto from "node:crypto";
+import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
+import { generateUlid } from "./ulid";
+
+export type PaymentGatewayMode = "neriahpro_proxy" | "midtrans_direct";
+
+export interface PaymentGatewayConfig {
+  id: string | null;
+  mode: PaymentGatewayMode;
+  merchantDisplayName: string;
+  neriahproProxyUrl: string;
+  neriahproStatusUrl: string;
+  neriahproApiKey: string;
+  neriahproWebhookSecret: string;
+  midtransIsProduction: boolean;
+  midtransServerKey: string;
+  midtransClientKey: string;
+  basicMonthlyIdr: number;
+  basicAnnualIdr: number;
+  proMonthlyIdr: number;
+  proAnnualIdr: number;
+  updatedByEmail: string | null;
+  updatedAt: string | null;
+}
+
+export interface SanitizedPaymentGatewayConfig
+  extends Omit<
+    PaymentGatewayConfig,
+    "neriahproApiKey" | "neriahproWebhookSecret" | "midtransServerKey"
+  > {
+  hasNeriahproApiKey: boolean;
+  hasNeriahproWebhookSecret: boolean;
+  hasMidtransServerKey: boolean;
+  maskedNeriahproApiKey: string;
+  maskedMidtransServerKey: string;
+  proxyReady: boolean;
+  directReady: boolean;
+}
+
+export const DEFAULT_PAYMENT_GATEWAY_CONFIG: PaymentGatewayConfig = {
+  id: null,
+  mode: "neriahpro_proxy",
+  merchantDisplayName: "Neriah Pro",
+  neriahproProxyUrl:
+    process.env.NERIAHPRO_PAYMENT_PROXY_URL ||
+    "https://neriahpro.com/api/midtrans/proxy/qris",
+  neriahproStatusUrl:
+    process.env.NERIAHPRO_PAYMENT_STATUS_URL ||
+    "https://neriahpro.com/api/midtrans/proxy/status",
+  neriahproApiKey: process.env.NERIAHPRO_PAYMENT_API_KEY || "",
+  neriahproWebhookSecret: process.env.NERIAHPRO_WEBHOOK_SECRET || "",
+  midtransIsProduction: process.env.MIDTRANS_IS_PRODUCTION !== "false",
+  midtransServerKey: process.env.MIDTRANS_SERVER_KEY || "",
+  midtransClientKey: process.env.MIDTRANS_CLIENT_KEY || "",
+  basicMonthlyIdr: 49000,
+  basicAnnualIdr: 470000,
+  proMonthlyIdr: 129000,
+  proAnnualIdr: 1190000,
+  updatedByEmail: null,
+  updatedAt: null,
+};
+
+function getServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+  return createSupabaseAdmin(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+function maskSecret(val: string): string {
+  const s = val.trim();
+  if (!s) return "";
+  if (s.length <= 8) return "••••••••";
+  return `${s.slice(0, 4)}••••${s.slice(-4)}`;
+}
+
+let cachedGateway: { value: PaymentGatewayConfig; expiresAt: number } | null = null;
+const CACHE_TTL_MS = 45_000;
+
+export function clearPaymentGatewayCache() {
+  cachedGateway = null;
+}
+
+export async function loadPaymentGatewayConfig(
+  bypassCache = false
+): Promise<PaymentGatewayConfig> {
+  if (!bypassCache && cachedGateway && Date.now() < cachedGateway.expiresAt) {
+    return cachedGateway.value;
+  }
+  const db = getServiceClient();
+  if (!db) return DEFAULT_PAYMENT_GATEWAY_CONFIG;
+
+  try {
+    const { data, error } = await db
+      .from("payment_gateway_settings")
+      .select("*")
+      .eq("config_key", "default")
+      .maybeSingle();
+
+    if (error || !data) {
+      cachedGateway = {
+        value: DEFAULT_PAYMENT_GATEWAY_CONFIG,
+        expiresAt: Date.now() + CACHE_TTL_MS,
+      };
+      return DEFAULT_PAYMENT_GATEWAY_CONFIG;
+    }
+
+    const row = data as Record<string, unknown>;
+    const cfg: PaymentGatewayConfig = {
+      id: typeof row.id === "string" ? row.id : null,
+      mode: row.mode === "midtrans_direct" ? "midtrans_direct" : "neriahpro_proxy",
+      merchantDisplayName:
+        String(row.merchant_display_name || "Neriah Pro").trim() || "Neriah Pro",
+      neriahproProxyUrl:
+        String(row.neriahpro_proxy_url || DEFAULT_PAYMENT_GATEWAY_CONFIG.neriahproProxyUrl).trim(),
+      neriahproStatusUrl:
+        String(row.neriahpro_status_url || DEFAULT_PAYMENT_GATEWAY_CONFIG.neriahproStatusUrl).trim(),
+      neriahproApiKey:
+        String(row.neriahpro_api_key || "").trim() ||
+        process.env.NERIAHPRO_PAYMENT_API_KEY ||
+        "",
+      neriahproWebhookSecret:
+        String(row.neriahpro_webhook_secret || "").trim() ||
+        process.env.NERIAHPRO_WEBHOOK_SECRET ||
+        "",
+      midtransIsProduction: row.midtrans_is_production !== false,
+      midtransServerKey:
+        String(row.midtrans_server_key || "").trim() || process.env.MIDTRANS_SERVER_KEY || "",
+      midtransClientKey:
+        String(row.midtrans_client_key || "").trim() || process.env.MIDTRANS_CLIENT_KEY || "",
+      basicMonthlyIdr: Math.max(1000, Number(row.basic_monthly_idr || 49000)),
+      basicAnnualIdr: Math.max(1000, Number(row.basic_annual_idr || 470000)),
+      proMonthlyIdr: Math.max(1000, Number(row.pro_monthly_idr || 129000)),
+      proAnnualIdr: Math.max(1000, Number(row.pro_annual_idr || 1190000)),
+      updatedByEmail: typeof row.updated_by_email === "string" ? row.updated_by_email : null,
+      updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+    };
+    cachedGateway = { value: cfg, expiresAt: Date.now() + CACHE_TTL_MS };
+    return cfg;
+  } catch {
+    return DEFAULT_PAYMENT_GATEWAY_CONFIG;
+  }
+}
+
+export function sanitizePaymentGatewayConfig(
+  cfg: PaymentGatewayConfig
+): SanitizedPaymentGatewayConfig {
+  return {
+    id: cfg.id,
+    mode: cfg.mode,
+    merchantDisplayName: cfg.merchantDisplayName,
+    neriahproProxyUrl: cfg.neriahproProxyUrl,
+    neriahproStatusUrl: cfg.neriahproStatusUrl,
+    midtransIsProduction: cfg.midtransIsProduction,
+    midtransClientKey: cfg.midtransClientKey,
+    basicMonthlyIdr: cfg.basicMonthlyIdr,
+    basicAnnualIdr: cfg.basicAnnualIdr,
+    proMonthlyIdr: cfg.proMonthlyIdr,
+    proAnnualIdr: cfg.proAnnualIdr,
+    updatedByEmail: cfg.updatedByEmail,
+    updatedAt: cfg.updatedAt,
+    hasNeriahproApiKey: Boolean(cfg.neriahproApiKey),
+    hasNeriahproWebhookSecret: Boolean(cfg.neriahproWebhookSecret),
+    hasMidtransServerKey: Boolean(cfg.midtransServerKey),
+    maskedNeriahproApiKey: maskSecret(cfg.neriahproApiKey),
+    maskedMidtransServerKey: maskSecret(cfg.midtransServerKey),
+    proxyReady: Boolean(cfg.neriahproProxyUrl && cfg.neriahproApiKey),
+    directReady: Boolean(cfg.midtransServerKey),
+  };
+}
+
+export async function savePaymentGatewayConfig(
+  patch: Partial<PaymentGatewayConfig>,
+  updatedByEmail: string
+): Promise<SanitizedPaymentGatewayConfig> {
+  const db = getServiceClient();
+  if (!db) throw new Error("SUPABASE_SERVICE_ROLE_KEY is missing on server");
+
+  const current = await loadPaymentGatewayConfig(true);
+  const { data: existing } = await db
+    .from("payment_gateway_settings")
+    .select("id")
+    .eq("config_key", "default")
+    .maybeSingle();
+
+  const rowId = (existing?.id as string | undefined) || generateUlid();
+  const next: PaymentGatewayConfig = {
+    ...current,
+    mode: patch.mode ?? current.mode,
+    merchantDisplayName: (patch.merchantDisplayName ?? current.merchantDisplayName).trim() || "Neriah Pro",
+    neriahproProxyUrl: (patch.neriahproProxyUrl ?? current.neriahproProxyUrl).trim(),
+    neriahproStatusUrl: (patch.neriahproStatusUrl ?? current.neriahproStatusUrl).trim(),
+    neriahproApiKey:
+      patch.neriahproApiKey !== undefined && patch.neriahproApiKey.trim() !== ""
+        ? patch.neriahproApiKey.trim()
+        : current.neriahproApiKey,
+    neriahproWebhookSecret:
+      patch.neriahproWebhookSecret !== undefined && patch.neriahproWebhookSecret.trim() !== ""
+        ? patch.neriahproWebhookSecret.trim()
+        : current.neriahproWebhookSecret,
+    midtransIsProduction: patch.midtransIsProduction ?? current.midtransIsProduction,
+    midtransServerKey:
+      patch.midtransServerKey !== undefined && patch.midtransServerKey.trim() !== ""
+        ? patch.midtransServerKey.trim()
+        : current.midtransServerKey,
+    midtransClientKey: (patch.midtransClientKey ?? current.midtransClientKey).trim(),
+    basicMonthlyIdr: Math.max(1000, Math.round(patch.basicMonthlyIdr ?? current.basicMonthlyIdr)),
+    basicAnnualIdr: Math.max(1000, Math.round(patch.basicAnnualIdr ?? current.basicAnnualIdr)),
+    proMonthlyIdr: Math.max(1000, Math.round(patch.proMonthlyIdr ?? current.proMonthlyIdr)),
+    proAnnualIdr: Math.max(1000, Math.round(patch.proAnnualIdr ?? current.proAnnualIdr)),
+    updatedByEmail,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const { error } = await db.from("payment_gateway_settings").upsert(
+    {
+      id: rowId,
+      config_key: "default",
+      mode: next.mode,
+      merchant_display_name: next.merchantDisplayName,
+      neriahpro_proxy_url: next.neriahproProxyUrl,
+      neriahpro_status_url: next.neriahproStatusUrl,
+      neriahpro_api_key: next.neriahproApiKey,
+      neriahpro_webhook_secret: next.neriahproWebhookSecret,
+      midtrans_is_production: next.midtransIsProduction,
+      midtrans_server_key: next.midtransServerKey,
+      midtrans_client_key: next.midtransClientKey,
+      basic_monthly_idr: next.basicMonthlyIdr,
+      basic_annual_idr: next.basicAnnualIdr,
+      pro_monthly_idr: next.proMonthlyIdr,
+      pro_annual_idr: next.proAnnualIdr,
+      updated_by_email: updatedByEmail,
+      updated_at: next.updatedAt,
+    },
+    { onConflict: "config_key" }
+  );
+
+  if (error) throw new Error(error.message);
+  clearPaymentGatewayCache();
+  return sanitizePaymentGatewayConfig(await loadPaymentGatewayConfig(true));
+}
+
+export function computePriceIdr(
+  cfg: PaymentGatewayConfig,
+  planTier: "basic" | "pro",
+  billingCycle: "monthly" | "annual"
+): number {
+  if (planTier === "basic") {
+    return billingCycle === "annual" ? cfg.basicAnnualIdr : cfg.basicMonthlyIdr;
+  }
+  return billingCycle === "annual" ? cfg.proAnnualIdr : cfg.proMonthlyIdr;
+}
+
+export function signHmacSha256(payload: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+export function timingSafeHexEquals(a: string, b: string): boolean {
+  const cleanA = a.trim().toLowerCase();
+  const cleanB = b.trim().toLowerCase();
+  if (!cleanA || cleanA.length !== cleanB.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(cleanA, "utf8"), Buffer.from(cleanB, "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+export function verifyMidtransDirectSignature(
+  orderId: string,
+  statusCode: string,
+  grossAmount: string,
+  serverKey: string,
+  providedSignature: string
+): boolean {
+  if (!serverKey || !providedSignature) return false;
+  const expected = crypto
+    .createHash("sha512")
+    .update(`${orderId}${statusCode}${grossAmount}${serverKey}`)
+    .digest("hex");
+  return timingSafeHexEquals(expected, providedSignature);
+}
+
+export interface ChargeQrisResult {
+  connected: boolean;
+  proxyProvider: string;
+  proxyTransactionId: string | null;
+  qrisImageUrl: string | null;
+  qrisString: string | null;
+  checkoutUrl: string | null;
+  expiresAt: string;
+  warning?: string;
+}
+
+/**
+ * Initiates QRIS payment via Neriah Pro Midtrans Production Proxy (preferred)
+ * or falls back to Midtrans Core API Direct QRIS if configured.
+ */
+export async function chargeQrisViaGateway(params: {
+  cfg: PaymentGatewayConfig;
+  orderCode: string;
+  amountIdr: number;
+  planTier: "basic" | "pro";
+  billingCycle: "monthly" | "annual";
+  customerEmail: string;
+  customerName: string;
+  callbackUrl: string;
+}): Promise<ChargeQrisResult> {
+  const { cfg, orderCode, amountIdr, planTier, billingCycle, customerEmail, customerName, callbackUrl } = params;
+  const defaultExpiry = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+  // Mode 1: Neriah Pro Official Midtrans Production Proxy
+  if (cfg.mode === "neriahpro_proxy" && cfg.neriahproProxyUrl && cfg.neriahproApiKey) {
+    try {
+      const bodyObj = {
+        order_code: orderCode,
+        gross_amount: amountIdr,
+        currency: "IDR",
+        payment_type: "qris",
+        merchant_name: cfg.merchantDisplayName || "Neriah Pro",
+        source_app: "schedulex",
+        plan_tier: planTier,
+        billing_cycle: billingCycle,
+        customer: { email: customerEmail, name: customerName },
+        callback_url: callbackUrl,
+      };
+      const rawBody = JSON.stringify(bodyObj);
+      const signature = cfg.neriahproWebhookSecret
+        ? signHmacSha256(rawBody, cfg.neriahproWebhookSecret)
+        : "";
+
+      const res = await fetch(cfg.neriahproProxyUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cfg.neriahproApiKey}`,
+          ...(signature ? { "X-NeriahPro-Signature": signature } : {}),
+        },
+        body: rawBody,
+        signal: AbortSignal.timeout(12_000),
+      });
+
+      if (res.ok) {
+        const json = (await res.json()) as {
+          transaction_id?: string;
+          qris_image_url?: string;
+          qris_url?: string;
+          qr_string?: string;
+          qris_string?: string;
+          checkout_url?: string;
+          redirect_url?: string;
+          expires_at?: string;
+          actions?: Array<{ name?: string; url?: string }>;
+        };
+        const qrAction = json.actions?.find((a) => a.name === "generate-qr-code")?.url;
+        return {
+          connected: true,
+          proxyProvider: "neriahpro_midtrans",
+          proxyTransactionId: json.transaction_id || orderCode,
+          qrisImageUrl: json.qris_image_url || json.qris_url || qrAction || null,
+          qrisString: json.qris_string || json.qr_string || null,
+          checkoutUrl: json.checkout_url || json.redirect_url || null,
+          expiresAt: json.expires_at || defaultExpiry,
+        };
+      }
+
+      const errText = (await res.text()).slice(0, 200);
+      return {
+        connected: false,
+        proxyProvider: "neriahpro_midtrans",
+        proxyTransactionId: null,
+        qrisImageUrl: null,
+        qrisString: null,
+        checkoutUrl: null,
+        expiresAt: defaultExpiry,
+        warning: `Neriah Pro Proxy merespons HTTP ${res.status}: ${errText}`,
+      };
+    } catch (err) {
+      return {
+        connected: false,
+        proxyProvider: "neriahpro_midtrans",
+        proxyTransactionId: null,
+        qrisImageUrl: null,
+        qrisString: null,
+        checkoutUrl: null,
+        expiresAt: defaultExpiry,
+        warning: `Gagal menghubungi Neriah Pro Proxy (${err instanceof Error ? err.message : "network error"}).`,
+      };
+    }
+  }
+
+  // Mode 2: Direct Midtrans Core API QRIS (when Midtrans Server Key is set directly)
+  if (cfg.midtransServerKey) {
+    try {
+      const baseUrl = cfg.midtransIsProduction
+        ? "https://api.midtrans.com/v2/charge"
+        : "https://api.sandbox.midtrans.com/v2/charge";
+      const authHeader = Buffer.from(`${cfg.midtransServerKey}:`).toString("base64");
+      const res = await fetch(baseUrl, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Basic ${authHeader}`,
+          "X-Override-Notification": callbackUrl,
+        },
+        body: JSON.stringify({
+          payment_type: "qris",
+          transaction_details: {
+            order_id: orderCode,
+            gross_amount: amountIdr,
+          },
+          qris: { acquirer: "gopay" },
+          customer_details: {
+            first_name: customerName,
+            email: customerEmail,
+          },
+          item_details: [
+            {
+              id: `${planTier}-${billingCycle}`,
+              price: amountIdr,
+              quantity: 1,
+              name: `ScheduleX ${planTier.toUpperCase()} (${billingCycle})`,
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+
+      const json = (await res.json()) as {
+        status_code?: string;
+        status_message?: string;
+        transaction_id?: string;
+        qr_string?: string;
+        expiry_time?: string;
+        actions?: Array<{ name?: string; url?: string }>;
+      };
+
+      const qrUrl = json.actions?.find((a) => a.name === "generate-qr-code")?.url || null;
+      if (res.ok && (qrUrl || json.qr_string)) {
+        return {
+          connected: true,
+          proxyProvider: cfg.midtransIsProduction ? "midtrans_prod_direct" : "midtrans_sandbox_direct",
+          proxyTransactionId: json.transaction_id || orderCode,
+          qrisImageUrl: qrUrl,
+          qrisString: json.qr_string || null,
+          checkoutUrl: null,
+          expiresAt: json.expiry_time || defaultExpiry,
+        };
+      }
+      return {
+        connected: false,
+        proxyProvider: "midtrans_direct",
+        proxyTransactionId: null,
+        qrisImageUrl: null,
+        qrisString: null,
+        checkoutUrl: null,
+        expiresAt: defaultExpiry,
+        warning: json.status_message || `Midtrans HTTP ${res.status}`,
+      };
+    } catch (err) {
+      return {
+        connected: false,
+        proxyProvider: "midtrans_direct",
+        proxyTransactionId: null,
+        qrisImageUrl: null,
+        qrisString: null,
+        checkoutUrl: null,
+        expiresAt: defaultExpiry,
+        warning: err instanceof Error ? err.message : "Midtrans error",
+      };
+    }
+  }
+
+  return {
+    connected: false,
+    proxyProvider: "neriahpro_midtrans",
+    proxyTransactionId: null,
+    qrisImageUrl: null,
+    qrisString: null,
+    checkoutUrl: null,
+    expiresAt: defaultExpiry,
+    warning:
+      "API Key Proxy Neriah Pro (atau Midtrans Server Key) belum diisi di /admin -> SaaS & Pembayaran. Order tetap tercatat di database admin.",
+  };
+}
+
+/**
+ * Idempotently marks an order PAID and upgrades the buyer's Supabase profile plan.
+ */
+export async function settleOrderAndUpgradeUser(params: {
+  orderCode: string;
+  proxyTransactionId?: string | null;
+  verifiedBy: string;
+  rawPayload?: Record<string, unknown>;
+}): Promise<{ ok: boolean; order?: Record<string, unknown>; error?: string }> {
+  const db = getServiceClient();
+  if (!db) return { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY missing" };
+
+  const { data: order, error: fetchErr } = await db
+    .from("saas_payment_orders")
+    .select("*")
+    .eq("order_code", params.orderCode)
+    .maybeSingle();
+
+  if (fetchErr || !order) {
+    return { ok: false, error: "Order not found" };
+  }
+
+  const nowIso = new Date().toISOString();
+  const billingCycle = order.billing_cycle === "annual" ? "annual" : "monthly";
+  const planTier = order.plan_tier === "pro" ? "pro" : "basic";
+
+  // Idempotent: if already paid, still ensure profile is upgraded
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + (billingCycle === "annual" ? 366 : 31));
+
+  const nextMeta = {
+    ...(typeof order.metadata === "object" && order.metadata ? order.metadata : {}),
+    verifiedBy: params.verifiedBy,
+    settledAt: nowIso,
+    ...(params.rawPayload ? { webhookPayload: params.rawPayload } : {}),
+  };
+
+  await db
+    .from("saas_payment_orders")
+    .update({
+      status: "paid",
+      paid_at: order.paid_at || nowIso,
+      proxy_transaction_id: params.proxyTransactionId || order.proxy_transaction_id,
+      metadata: nextMeta,
+      updated_at: nowIso,
+    })
+    .eq("id", order.id);
+
+  // Upgrade user's SaaS tier in `profiles`
+  if (order.user_id) {
+    await db
+      .from("profiles")
+      .update({
+        plan: planTier,
+        plan_expires_at: expiresAt.toISOString(),
+      })
+      .eq("id", order.user_id);
+  } else if (order.user_email) {
+    await db
+      .from("profiles")
+      .update({
+        plan: planTier,
+        plan_expires_at: expiresAt.toISOString(),
+      })
+      .eq("email", order.user_email);
+  }
+
+  return { ok: true, order: { ...order, status: "paid", paid_at: order.paid_at || nowIso } };
+}
+
+export const NERIAHPRO_LARAVEL_PROXY_SNIPPET = `<?php
+// Letakkan di neriahpro.com -> app/Http/Controllers/Api/MidtransProxyController.php
+// Route (routes/api.php):
+// Route::post('/midtrans/proxy/qris', [MidtransProxyController::class, 'createQris']);
+// Di webhook Midtrans existing neriahpro.com: bila order_id diawali "NPRO-SCH-", forward ke callback_url ScheduleX!
+
+namespace App\\Http\\Controllers\\Api;
+
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Http;
+use App\\Http\\Controllers\\Controller;
+
+class MidtransProxyController extends Controller
+{
+    public function createQris(Request $request)
+    {
+        $token = $request->bearerToken();
+        if (!$token || !hash_equals((string) env('SCHEDULEX_PROXY_API_KEY'), $token)) {
+            return response()->json(['error' => 'Unauthorized proxy token'], 401);
+        }
+
+        $data = $request->validate([
+            'order_code'   => 'required|string|max:64',
+            'gross_amount' => 'required|integer|min:1000',
+            'plan_tier'    => 'required|in:basic,pro',
+            'customer'     => 'required|array',
+            'callback_url' => 'required|url',
+        ]);
+
+        // Memakai Midtrans Production Server Key resmi milik neriahpro.com -> QRIS atas nama "Neriah Pro"
+        $serverKey = config('services.midtrans.server_key', env('MIDTRANS_SERVER_KEY'));
+        $isProd = (bool) config('services.midtrans.is_production', env('MIDTRANS_IS_PRODUCTION', true));
+        $endpoint = $isProd
+            ? 'https://api.midtrans.com/v2/charge'
+            : 'https://api.sandbox.midtrans.com/v2/charge';
+
+        $resp = Http::withBasicAuth($serverKey, '')
+            ->withHeaders(['X-Override-Notification' => $data['callback_url']])
+            ->post($endpoint, [
+                'payment_type' => 'qris',
+                'transaction_details' => [
+                    'order_id' => $data['order_code'],
+                    'gross_amount' => $data['gross_amount'],
+                ],
+                'qris' => ['acquirer' => 'gopay'],
+                'customer_details' => [
+                    'first_name' => $data['customer']['name'] ?? 'ScheduleX Member',
+                    'email' => $data['customer']['email'] ?? '',
+                ],
+            ]);
+
+        $json = $resp->json();
+        $qrUrl = collect($json['actions'] ?? [])->firstWhere('name', 'generate-qr-code')['url'] ?? null;
+
+        return response()->json([
+            'ok' => $resp->successful(),
+            'transaction_id' => $json['transaction_id'] ?? $data['order_code'],
+            'qris_image_url' => $qrUrl,
+            'qris_string' => $json['qr_string'] ?? null,
+            'expires_at' => $json['expiry_time'] ?? now()->addMinutes(15)->toIso8601String(),
+        ], $resp->status());
+    }
+}
+`;

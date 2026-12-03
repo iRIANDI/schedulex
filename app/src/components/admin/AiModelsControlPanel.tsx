@@ -338,6 +338,10 @@ export function AiModelsControlPanel({ onConfigUpdated }: AiModelsControlPanelPr
 
       {/* SECTION 1: AI Control Center Header + Primary Actions */}
       <section className="rounded-[12px] border border-[var(--phase-0-border)] bg-[var(--node-surface)] p-5">
+        <div className="mb-4 rounded-[9px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/55 px-3.5 py-2.5 text-xs text-foreground">
+          <strong className="text-[var(--phase-2-accent)]">Cukup isi 1 provider saja!</strong>{" "}
+          Anda <strong>tidak perlu</strong> mengisi ke-7 API key lainnya. Jika Free LLMAPI Anda sudah aktif & lolos tes, sistem sudah 100% jalan — 7 baris lain bersifat opsional dan otomatis dilewati selama API key-nya kosong (hanya digunakan jika nanti Anda ingin menambah cadangan fallback).
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]">

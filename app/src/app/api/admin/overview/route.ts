@@ -54,7 +54,8 @@ async function verifySuperAdmin() {
 
 const UpdatePlanSchema = z.object({
   userId: z.string().uuid(),
-  plan: z.enum(["free", "basic", "pro", "admin"]),
+  plan: z.enum(["free", "basic", "pro", "admin"]).optional(),
+  rbacRole: z.enum(["member", "mentor", "moderator", "super_admin"]).optional(),
 });
 
 const VALID_CATEGORIES = [
@@ -146,7 +147,7 @@ export async function GET(request: NextRequest) {
     // O(1) Keyset Cursor Pagination for Accounts (id asc — ZERO OFFSET!)
     let usersQuery = adminDb
       .from("profiles")
-      .select("id, username, email, avatar_url, plan, plan_expires_at, created_at, last_active_at")
+      .select("id, username, email, avatar_url, plan, rbac_role, plan_expires_at, created_at, last_active_at")
       .order("id", { ascending: true })
       .limit(limit + 1);
     if (userCursor) {
@@ -261,16 +262,34 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
+  const patchPayload: Record<string, string> = {};
+  if (parsed.data.plan) patchPayload.plan = parsed.data.plan;
+  if (parsed.data.rbacRole) patchPayload.rbac_role = parsed.data.rbacRole;
+  if (parsed.data.plan === "admin" && !parsed.data.rbacRole) {
+    patchPayload.rbac_role = "super_admin";
+  }
+  if (parsed.data.rbacRole === "super_admin" && !parsed.data.plan) {
+    patchPayload.plan = "admin";
+  }
+  if (Object.keys(patchPayload).length === 0) {
+    return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+  }
+
   const { error } = await adminDb
     .from("profiles")
-    .update({ plan: parsed.data.plan })
+    .update(patchPayload)
     .eq("id", parsed.data.userId);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, userId: parsed.data.userId, plan: parsed.data.plan });
+  return NextResponse.json({
+    ok: true,
+    userId: parsed.data.userId,
+    plan: patchPayload.plan,
+    rbacRole: patchPayload.rbac_role,
+  });
 }
 
 export async function POST(request: NextRequest) {

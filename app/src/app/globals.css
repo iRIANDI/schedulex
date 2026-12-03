@@ -513,13 +513,32 @@ body {
 }
 .schedule-block-card:hover,
 .schedule-block-card:focus-within {
-  transform: translateY(-2px);
   background-color: var(--card-bg-hover, var(--node-surface-hover));
   border-color: var(--card-accent, var(--ring));
   box-shadow: var(--card-glow, var(--card-fallback-glow));
 }
+@media (hover: hover) {
+  .schedule-block-card:hover,
+  .schedule-block-card:focus-within {
+    transform: translateY(-2px);
+  }
+}
 .schedule-block-card:active {
   transform: translateY(0px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-block-card,
+  .cat-choice-pill,
+  .schedule-day-cell {
+    transition-duration: 0.01ms !important;
+  }
+  .schedule-block-card:hover,
+  .schedule-block-card:active,
+  .cat-choice-pill:hover,
+  .cat-choice-pill:active {
+    transform: none !important;
+  }
 }
 
 .cat-choice-pill {

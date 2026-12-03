@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const slugs = getAllSlugs();
 
-  const coreRoutes = ["", "/schedule", "/tree", "/leaderboard"];
+  const coreRoutes = ["", "/schedule", "/tree", "/leaderboard", "/pricing"];
   const entries: MetadataRoute.Sitemap = [];
 
   for (const route of coreRoutes) {

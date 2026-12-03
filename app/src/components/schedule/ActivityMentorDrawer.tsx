@@ -28,6 +28,7 @@ import {
   Lock,
   AlertTriangle,
   Wand2,
+  Zap,
 } from "lucide-react";
 import type {
   ActivitySyllabusProgress,
@@ -50,6 +51,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { animateSurfaceEntrance } from "@/lib/motion";
 import { ScheduleObjectSearch } from "./ScheduleObjectSearch";
+import { SkillQuizArenaPanel } from "./SkillQuizArenaPanel";
 
 const QUICK_DURATIONS = [15, 30, 45, 60, 90, 120];
 const CATEGORIES: ScheduleCategory[] = [
@@ -76,7 +78,7 @@ interface ChatMsg {
 interface ActivityMentorDrawerProps {
   open: boolean;
   readOnly?: boolean;
-  initialTab: "syllabus" | "references" | "mindset" | "ai" | "edit";
+  initialTab: "syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit";
   initialDay?: number;
   block: ScheduleBlock | null;
   profile: LearnerProfile;
@@ -145,7 +147,7 @@ export function ActivityMentorDrawer({
     [t]
   );
 
-  const [tab, setTab] = useState<"syllabus" | "references" | "mindset" | "ai" | "edit">(
+  const [tab, setTab] = useState<"syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit">(
     initialTab
   );
 
@@ -622,12 +624,20 @@ export function ActivityMentorDrawer({
   ).padStart(2, "0")}`;
 
   const tabs: Array<{
-    key: "syllabus" | "references" | "mindset" | "ai" | "edit";
+    key: "syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit";
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     disabled?: boolean;
+    highlight?: boolean;
   }> = [
     { key: "syllabus", label: t("tabSyllabus"), icon: ListChecks, disabled: !block },
+    {
+      key: "quiz",
+      label: locale === "id" ? "Kuis & Arena" : "Quiz & Arena",
+      icon: Zap,
+      disabled: !block,
+      highlight: true,
+    },
     { key: "references", label: t("tabReferences"), icon: PlayCircle, disabled: !block },
     { key: "mindset", label: t("tabMindset"), icon: Flame, disabled: !block },
     { key: "ai", label: t("tabAi"), icon: Bot, disabled: readOnly },
@@ -636,7 +646,7 @@ export function ActivityMentorDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-end bg-black/55 backdrop-blur-xs sm:items-stretch"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -644,11 +654,15 @@ export function ActivityMentorDrawer({
     >
       <div
         ref={drawerPanelRef}
-        className="flex h-full w-full max-w-2xl flex-col border-l border-[var(--node-border)] bg-[var(--node-surface)]"
+        className="flex h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[18px] border-t border-[var(--node-border)] bg-[var(--node-surface)] shadow-2xl sm:h-full sm:rounded-none sm:border-l sm:border-t-0"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile drag affordance */}
+        <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-border" />
+        </div>
         {/* Header with Direct 1-Click Time Controls */}
-        <div className="space-y-2 border-b border-border px-5 py-4">
+        <div className="space-y-2 border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -742,7 +756,7 @@ export function ActivityMentorDrawer({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex overflow-x-auto border-b border-border bg-secondary/40 px-3 pt-2">
+        <div className="flex gap-1 overflow-x-auto border-b border-border bg-secondary/40 px-3 py-2">
           {tabs
             .filter((tb) => !tb.disabled)
             .map((tb) => {
@@ -753,10 +767,12 @@ export function ActivityMentorDrawer({
                   key={tb.key}
                   type="button"
                   onClick={() => setTab(tb.key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? "border-[var(--phase-0-accent)] text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
+                      ? "bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] shadow-xs"
+                      : tb.highlight
+                        ? "border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/70 text-[var(--phase-0-accent)] hover:bg-[var(--phase-0-tint)]"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -767,7 +783,15 @@ export function ActivityMentorDrawer({
         </div>
 
         {/* Tab Body */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          {tab === "quiz" && block && (
+            <SkillQuizArenaPanel
+              block={block}
+              activeAge={activeAge}
+              locale={locale}
+              profileId={profile.id}
+            />
+          )}
           {tab === "syllabus" && blueprint && currentProgress && (
             <div className="space-y-5">
               <div className="space-y-3 rounded-[10px] border border-border bg-secondary/40 p-4">

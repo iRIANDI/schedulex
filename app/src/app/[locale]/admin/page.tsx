@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ShieldCheck,
   Users,
@@ -26,11 +26,15 @@ import {
   Cpu,
   Globe,
   ShieldAlert,
+  Palette,
+  Brain,
+  QrCode,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { ActionButton } from "@/components/ui/action-button";
+import { ROLE_DEFINITIONS, SAAS_TIERS, formatIdr, type RbacRole } from "@/lib/rbac";
 
 const AiModelsControlPanel = dynamic(
   () => import("@/components/admin/AiModelsControlPanel").then((m) => m.AiModelsControlPanel),
@@ -44,6 +48,18 @@ const SeoGeoControlPanel = dynamic(
   () => import("@/components/admin/SeoGeoControlPanel").then((m) => m.SeoGeoControlPanel),
   { ssr: false }
 );
+const BrandControlPanel = dynamic(
+  () => import("@/components/admin/BrandControlPanel").then((m) => m.BrandControlPanel),
+  { ssr: false }
+);
+const QuizBankControlPanel = dynamic(
+  () => import("@/components/admin/QuizBankControlPanel").then((m) => m.QuizBankControlPanel),
+  { ssr: false }
+);
+const PaymentsControlPanel = dynamic(
+  () => import("@/components/admin/PaymentsControlPanel").then((m) => m.PaymentsControlPanel),
+  { ssr: false }
+);
 import { animateCountUp, animateSurfaceEntrance, useStaggerEntrance } from "@/lib/motion";
 import { ultimateGlobalCatalogSeed } from "@/lib/ultimate-global-catalog-seed";
 import { autoTranslateTier1, registerBilingualTitle } from "@/lib/bilingual-translate";
@@ -55,6 +71,7 @@ interface AdminUserRow {
   username: string | null;
   email: string | null;
   plan: string;
+  rbac_role?: RbacRole | null;
   created_at: string;
   last_active_at: string;
 }
@@ -164,6 +181,8 @@ function AnimatedKpiNumber({ value }: { value: number }) {
 
 export default function AdminConsolePage() {
   const { user, isAdmin, loading: authLoading } = useAuth();
+  const locale = useLocale();
+  const isId = locale === "id";
   const t = useTranslations("admin");
   const tSched = useTranslations("schedule");
   const tAuth = useTranslations("auth");
@@ -173,8 +192,17 @@ export default function AdminConsolePage() {
   const seedResultRef = useRef<HTMLDivElement>(null);
 
   const [tab, setTab] = useState<
-    "ai" | "security" | "seo" | "catalog" | "users" | "learners" | "reset"
-  >("catalog");
+    | "ai"
+    | "branding"
+    | "quiz"
+    | "payments"
+    | "security"
+    | "seo"
+    | "catalog"
+    | "users"
+    | "learners"
+    | "reset"
+  >("ai");
 
   // Schedule Reset & Wipe Studio state
   const [resetMode, setResetMode] = useState<"blocks_only" | "full_reset">("full_reset");
@@ -335,7 +363,10 @@ export default function AdminConsolePage() {
     }
   }, [authLoading, user, isAdmin, loadOverview]);
 
-  const handlePlanChange = async (userId: string, plan: string) => {
+  const handleUserAccessChange = async (
+    userId: string,
+    patch: { plan?: string; rbacRole?: RbacRole }
+  ) => {
     if (updatingUserId === userId) return;
     setUpdatingUserId(userId);
     setErrorMsg("");
@@ -343,14 +374,25 @@ export default function AdminConsolePage() {
       const res = await fetch("/api/admin/overview", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, plan }),
+        body: JSON.stringify({ userId, ...patch }),
       });
       if (res.ok) {
-        setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, plan } : u)));
+        const json = (await res.json()) as { plan?: string; rbacRole?: RbacRole };
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === userId
+              ? {
+                  ...u,
+                  plan: json.plan ?? patch.plan ?? u.plan,
+                  rbac_role: json.rbacRole ?? patch.rbacRole ?? u.rbac_role,
+                }
+              : u
+          )
+        );
         setNotice(t("planUpdated"));
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        setErrorMsg(err.error || "Failed updating plan");
+        setErrorMsg(err.error || "Failed updating user access");
       }
     } finally {
       setUpdatingUserId(null);
@@ -745,7 +787,20 @@ export default function AdminConsolePage() {
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2">
-        {(["ai", "security", "seo", "catalog", "users", "learners", "reset"] as const).map((k) => (
+        {(
+          [
+            "ai",
+            "branding",
+            "quiz",
+            "payments",
+            "users",
+            "security",
+            "seo",
+            "catalog",
+            "learners",
+            "reset",
+          ] as const
+        ).map((k) => (
           <ActionButton
             key={k}
             lockMs={140}
@@ -753,6 +808,12 @@ export default function AdminConsolePage() {
             icon={
               k === "ai" ? (
                 <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : k === "branding" ? (
+                <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : k === "quiz" ? (
+                <Brain className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : k === "payments" ? (
+                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
               ) : k === "security" ? (
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               ) : k === "seo" ? (
@@ -761,16 +822,16 @@ export default function AdminConsolePage() {
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               ) : undefined
             }
-            className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors ${
               tab === k
                 ? k === "reset"
                   ? "border-destructive bg-destructive text-destructive-foreground"
                   : "border-primary bg-primary text-primary-foreground"
                 : k === "reset"
                   ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
-                  : k === "ai"
+                  : k === "ai" || k === "branding" || k === "quiz"
                     ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] hover:opacity-90"
-                    : k === "security"
+                    : k === "security" || k === "payments"
                       ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)] hover:opacity-90"
                       : k === "seo"
                         ? "border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)] hover:opacity-90"
@@ -779,17 +840,31 @@ export default function AdminConsolePage() {
           >
             {k === "ai"
               ? t("tabAiModels")
-              : k === "security"
-                ? t("tabSecurity")
-                : k === "seo"
-                  ? t("tabSeoGeo")
-                  : k === "users"
-                    ? t("tabUsers")
-                    : k === "learners"
-                      ? t("tabLearners")
-                      : k === "reset"
-                        ? t("tabReset")
-                        : t("tabCatalog")}
+              : k === "branding"
+                ? isId
+                  ? "Brand & Logo"
+                  : "Brand & Logo"
+                : k === "quiz"
+                  ? isId
+                    ? "Bank Soal AI"
+                    : "AI Quiz Bank"
+                  : k === "payments"
+                    ? isId
+                      ? "SaaS & QRIS Neriah Pro"
+                      : "SaaS & QRIS"
+                    : k === "security"
+                      ? t("tabSecurity")
+                      : k === "seo"
+                        ? t("tabSeoGeo")
+                        : k === "users"
+                          ? isId
+                            ? "Akun & RBAC"
+                            : "Users & RBAC"
+                          : k === "learners"
+                            ? t("tabLearners")
+                            : k === "reset"
+                              ? t("tabReset")
+                              : t("tabCatalog")}
           </ActionButton>
         ))}
       </div>
@@ -800,81 +875,168 @@ export default function AdminConsolePage() {
           <AiModelsControlPanel onConfigUpdated={() => void loadOverview()} />
         )}
 
-        {/* TAB 0B: Malware & AI-Malware Security Shield Control Panel */}
+        {/* TAB 0A: Brand Identity Studio (Editable Logo & Site Title) */}
+        {tab === "branding" && <BrandControlPanel locale={locale} />}
+
+        {/* TAB 0B: AI Skill Tree Question Bank Studio (TK -> Kerja, Lv 1-10) */}
+        {tab === "quiz" && <QuizBankControlPanel locale={locale} />}
+
+        {/* TAB 0C: SaaS & Neriah Pro Midtrans QRIS Payment Ledger */}
+        {tab === "payments" && <PaymentsControlPanel locale={locale} />}
+
+        {/* TAB 0D: Malware & AI-Malware Security Shield Control Panel */}
         {tab === "security" && <SecurityControlPanel />}
 
-        {/* TAB 0C: SEO & GEO (Generative Engine Optimization) Studio */}
+        {/* TAB 0E: SEO & GEO (Generative Engine Optimization) Studio */}
         {tab === "seo" && <SeoGeoControlPanel />}
 
-        {/* TAB 1: Multi-User Accounts (O(1) Keyset Cursor) */}
+        {/* TAB 1: Multi-User Accounts & Enterprise RBAC Matrix (O(1) Keyset Cursor) */}
         {tab === "users" && (
-          <section className="overflow-hidden rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-secondary/40 text-muted-foreground">
-                    <th className="px-4 py-3 font-semibold">{t("colEmail")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("colUsername")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("colPlan")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("colCreated")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {users.map((u) => {
-                    const rowBusy = updatingUserId === u.id;
-                    return (
-                      <tr key={u.id} className="hover:bg-accent/30">
-                        <td className="px-4 py-2.5 font-medium text-foreground">{u.email || "—"}</td>
-                        <td className="px-4 py-2.5 text-muted-foreground">{u.username || "—"}</td>
-                        <td className="px-4 py-2.5">
-                          <div className="inline-flex items-center gap-1.5">
-                            <select
-                              value={u.plan}
-                              disabled={rowBusy}
-                              onChange={(e) => void handlePlanChange(u.id, e.target.value)}
-                              className="rounded-[6px] border border-border bg-background px-2 py-1 font-mono text-[11px] text-foreground disabled:opacity-50"
-                            >
-                              <option value="free">free</option>
-                              <option value="basic">basic</option>
-                              <option value="pro">pro</option>
-                              <option value="admin">admin</option>
-                            </select>
-                            {rowBusy && (
-                              <Loader2
-                                className="h-3.5 w-3.5 animate-spin text-[var(--phase-0-accent)]"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
-                          {u.created_at?.slice(0, 10)}
+          <div className="space-y-5">
+            {/* RBAC & SaaS Tier Policy Summary */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="space-y-2.5 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  {isId ? "Matriks Role RBAC Sistem" : "System RBAC Roles"}
+                </h3>
+                <div className="space-y-2">
+                  {(Object.values(ROLE_DEFINITIONS)).map((r) => (
+                    <div key={r.role} className="rounded-[8px] border border-border bg-background p-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold" style={{ color: r.badgeColor }}>
+                          {isId ? r.labelId : r.labelEn}
+                        </span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {r.permissions.length} izin
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {isId ? r.descriptionId : r.descriptionEn}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  {isId ? "Batasan Paket SaaS (Anak · Remaja · Dewasa Muda)" : "SaaS Package Limits"}
+                </h3>
+                <div className="space-y-2">
+                  {SAAS_TIERS.map((tier) => (
+                    <div key={tier.id} className="rounded-[8px] border border-border bg-background p-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-foreground">
+                          {isId ? tier.nameId : tier.nameEn}
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold text-[var(--phase-2-accent)]">
+                          {formatIdr(tier.defaultMonthlyIdr)}/bln
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Profil: <strong>{tier.maxProfiles >= 99 ? "Unlimited" : tier.maxProfiles}</strong> ·
+                        AI/hari: <strong>{tier.dailyAiMessages === Infinity ? "Unlimited" : tier.dailyAiMessages}</strong> ·
+                        Bank Soal: <strong>Lv.1–{tier.maxQuizLevel}</strong> ·
+                        Liga: <strong>{isId ? tier.maxLeagueDivisionId : tier.maxLeagueDivisionEn}</strong>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <section className="overflow-hidden rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border bg-secondary/40 text-muted-foreground">
+                      <th className="px-4 py-3 font-semibold">{t("colEmail")}</th>
+                      <th className="px-4 py-3 font-semibold">{t("colUsername")}</th>
+                      <th className="px-4 py-3 font-semibold">Paket SaaS</th>
+                      <th className="px-4 py-3 font-semibold">Role RBAC</th>
+                      <th className="px-4 py-3 font-semibold">{t("colCreated")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {users.map((u) => {
+                      const rowBusy = updatingUserId === u.id;
+                      const currentRole: RbacRole =
+                        u.rbac_role || (u.plan === "admin" ? "super_admin" : "member");
+                      return (
+                        <tr key={u.id} className="hover:bg-accent/30">
+                          <td className="px-4 py-2.5 font-medium text-foreground">{u.email || "—"}</td>
+                          <td className="px-4 py-2.5 text-muted-foreground">{u.username || "—"}</td>
+                          <td className="px-4 py-2.5">
+                            <div className="inline-flex items-center gap-1.5">
+                              <select
+                                value={u.plan}
+                                disabled={rowBusy}
+                                onChange={(e) =>
+                                  void handleUserAccessChange(u.id, { plan: e.target.value })
+                                }
+                                className="rounded-[6px] border border-border bg-background px-2 py-1 font-mono text-[11px] text-foreground disabled:opacity-50"
+                              >
+                                <option value="free">free (Explorer)</option>
+                                <option value="basic">basic (Scholar)</option>
+                                <option value="pro">pro (Mastery Pro)</option>
+                                <option value="admin">admin (Full)</option>
+                              </select>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <div className="inline-flex items-center gap-1.5">
+                              <select
+                                value={currentRole}
+                                disabled={rowBusy}
+                                onChange={(e) =>
+                                  void handleUserAccessChange(u.id, {
+                                    rbacRole: e.target.value as RbacRole,
+                                  })
+                                }
+                                className="rounded-[6px] border border-border bg-background px-2 py-1 font-mono text-[11px] text-foreground disabled:opacity-50"
+                              >
+                                <option value="member">member</option>
+                                <option value="mentor">mentor</option>
+                                <option value="moderator">moderator</option>
+                                <option value="super_admin">super_admin</option>
+                              </select>
+                              {rowBusy && (
+                                <Loader2
+                                  className="h-3.5 w-3.5 animate-spin text-[var(--phase-0-accent)]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
+                            {u.created_at?.slice(0, 10)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {users.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                          {t("noRows")}
                         </td>
                       </tr>
-                    );
-                  })}
-                  {users.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
-                        {t("noRows")}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {usersHasMore && usersNextCursor && (
-              <div className="border-t border-border p-3 text-center">
-                <ActionButton
-                  loading={busy}
-                  onClick={() => loadOverview({ userCursor: usersNextCursor, append: true })}
-                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-secondary px-4 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
-                >
-                  {t("loadMoreCursor")}
-                </ActionButton>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </section>
+              {usersHasMore && usersNextCursor && (
+                <div className="border-t border-border p-3 text-center">
+                  <ActionButton
+                    loading={busy}
+                    onClick={() => loadOverview({ userCursor: usersNextCursor, append: true })}
+                    className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-secondary px-4 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                  >
+                    {t("loadMoreCursor")}
+                  </ActionButton>
+                </div>
+              )}
+            </section>
+          </div>
         )}
 
         {/* TAB 2: Learner Profiles (O(1) Keyset Cursor) */}
