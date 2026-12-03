@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarDays, Network, Trophy, Sparkles } from "lucide-react";
@@ -8,7 +10,10 @@ import { LanguageSwitcher } from "./language-switcher";
 import { HelpButton } from "./help-button";
 import { LoginButton } from "./auth/login-button";
 
+const subscribeNoop = () => () => {};
+
 export function NavLinks() {
+  const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const t = useTranslations("nav");
   const locale = useLocale();
   const isId = locale === "id";
@@ -40,7 +45,7 @@ export function NavLinks() {
             <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t("schedule")}</span>
           </Link>
-          <Link href="/tree" className={linkCls(isTree)}>
+          <Link href="/tree" className={linkCls(isTree)} data-onboarding="nav-tree">
             <Network className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t("skillTree")}</span>
           </Link>
@@ -71,7 +76,11 @@ export function NavLinks() {
         <LoginButton />
       </div>
 
-      {/* Tactile Mobile Bottom Navigation Bar (44px+ WCAG touch targets, safe-area aware) */}
+      {/* Tactile Mobile Bottom Navigation Bar (44px+ WCAG touch targets, safe-area aware).
+          Portaled to <body>: the header's backdrop-filter would otherwise become the containing
+          block for this fixed element and pin it over the header instead of the screen bottom. */}
+      {isClient &&
+        createPortal(
       <nav
         aria-label="Mobile Navigation"
         className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-background/95 px-2 backdrop-blur-xl md:hidden"
@@ -81,7 +90,7 @@ export function NavLinks() {
           <CalendarDays className="h-5 w-5" aria-hidden="true" />
           <span>{isId ? "Jadwal" : "Schedule"}</span>
         </Link>
-        <Link href="/tree" className={mobileTabCls(isTree)}>
+        <Link href="/tree" className={mobileTabCls(isTree)} data-onboarding="nav-tree">
           <Network className="h-5 w-5" aria-hidden="true" />
           <span>{isId ? "Skill" : "Skills"}</span>
         </Link>
@@ -93,7 +102,9 @@ export function NavLinks() {
           <Sparkles className="h-5 w-5" aria-hidden="true" />
           <span>{isId ? "Paket Pro" : "Pro"}</span>
         </Link>
-      </nav>
+      </nav>,
+          document.body
+        )}
     </>
   );
 }
