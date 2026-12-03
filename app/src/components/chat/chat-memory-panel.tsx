@@ -102,7 +102,7 @@ export function ChatMemoryPanel({
           <circle cx="12" cy="12" r="10" />
         </svg>
         {totalCount > 0 && (
-          <span className="rounded-full bg-purple-500/20 px-1.5 text-[10px] text-purple-400">
+          <span className="rounded-full bg-[var(--phase-0-tint)] px-1.5 text-[10px] font-medium text-[var(--phase-0-accent)]">
             {totalCount}
           </span>
         )}
@@ -130,7 +130,7 @@ export function ChatMemoryPanel({
               onClick={() => setTab("history")}
               className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
                 tab === "history"
-                  ? "border-b-2 border-purple-500 text-foreground"
+                  ? "border-b-2 border-[var(--phase-0-accent)] text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -140,7 +140,7 @@ export function ChatMemoryPanel({
               onClick={() => setTab("notes")}
               className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
                 tab === "notes"
-                  ? "border-b-2 border-purple-500 text-foreground"
+                  ? "border-b-2 border-[var(--phase-0-accent)] text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -231,7 +231,7 @@ export function ChatMemoryPanel({
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
                       placeholder={t("notePlaceholder")}
-                      className="w-full rounded-md border border-border bg-secondary p-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500"
+                      className="w-full rounded-md border border-border bg-secondary p-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)]"
                       rows={3}
                       autoFocus
                     />
@@ -245,7 +245,7 @@ export function ChatMemoryPanel({
                       <button
                         onClick={handleAddNote}
                         disabled={!noteText.trim()}
-                        className="rounded-md bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-700 disabled:opacity-50"
+                        className="cursor-pointer rounded-md bg-[var(--phase-0-accent)] px-2 py-1 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
                       >
                         {t("save")}
                       </button>
@@ -281,8 +281,8 @@ export function ChatMemoryPanel({
                         <div className="mt-1 flex items-center gap-2">
                           <span className={`rounded px-1 py-0.5 text-[10px] ${
                             entry.source === "user"
-                              ? "bg-blue-500/15 text-blue-400"
-                              : "bg-purple-500/15 text-purple-400"
+                              ? "bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]"
+                              : "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
                           }`}>
                             {entry.source === "user" ? t("manual") : t("auto")}
                           </span>

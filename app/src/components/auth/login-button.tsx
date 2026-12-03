@@ -14,15 +14,25 @@ import {
   ArrowRight,
   ChevronDown,
   Lock,
+  KeyRound,
+  Sparkles,
 } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "./auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale, useTranslations } from "next-intl";
 import { PricingModal } from "@/components/pricing-modal";
+import { TwoFactorPanel } from "@/components/auth/two-factor-panel";
+import { ChangePasswordPanel } from "@/components/auth/change-password-panel";
 import { ActionButton } from "@/components/ui/action-button";
-import { animateSurfaceEntrance } from "@/lib/motion";
+import {
+  animateSurfaceEntrance,
+  getMotionMode,
+  setMotionMode,
+  type MotionMode,
+} from "@/lib/motion";
 import { useRouteTransition } from "@/components/route-transition-loader";
+import { notify } from "@/components/ui/toast";
 
 export const OPEN_LOGIN_EVENT = "schedulex:open-login";
 
@@ -37,6 +47,9 @@ export function LoginButton() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
+  const [showTwoFactor, setShowTwoFactor] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const { brand } = useRouteTransition();
   const t = useTranslations("auth");
 
   // Global listener so Read-Only Guest buttons can open the Login Modal immediately
@@ -130,6 +143,14 @@ export function LoginButton() {
             setShowAccountModal(false);
             setShowPricing(true);
           }}
+          onOpenSecurity={() => {
+            setShowAccountModal(false);
+            setShowTwoFactor(true);
+          }}
+          onOpenChangePassword={() => {
+            setShowAccountModal(false);
+            setShowChangePassword(true);
+          }}
           onSignOut={async () => {
             await signOut();
             setShowAccountModal(false);
@@ -138,6 +159,18 @@ export function LoginButton() {
       )}
 
       {showPricing && <PricingModal onClose={() => setShowPricing(false)} />}
+      {showTwoFactor && (
+        <TwoFactorPanel
+          issuer={brand?.brandTitle}
+          onClose={() => setShowTwoFactor(false)}
+        />
+      )}
+      {showChangePassword && (
+        <ChangePasswordPanel
+          email={user.email || ""}
+          onClose={() => setShowChangePassword(false)}
+        />
+      )}
     </>
   );
 }
@@ -154,6 +187,8 @@ function AccountCommandDialog({
   planInfo,
   onClose,
   onOpenPricing,
+  onOpenSecurity,
+  onOpenChangePassword,
   onSignOut,
 }: {
   name: string;
@@ -163,6 +198,8 @@ function AccountCommandDialog({
   planInfo: { plan: string; dailyLimit: number; todayUsed: number } | null;
   onClose: () => void;
   onOpenPricing: () => void;
+  onOpenSecurity: () => void;
+  onOpenChangePassword: () => void;
   onSignOut: () => Promise<void>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -172,6 +209,38 @@ function AccountCommandDialog({
   const { startRouteTransition } = useRouteTransition();
   const t = useTranslations("auth");
   const tNav = useTranslations("nav");
+  const isIdLocale = useLocale() === "id";
+  const [mfaEnabled, setMfaEnabled] = useState<boolean | null>(null);
+  const [motionPref, setMotionPref] = useState<MotionMode>(() => getMotionMode());
+
+  useEffect(() => {
+    let active = true;
+    createClient()
+      .auth.mfa.listFactors()
+      .then(({ data }) => {
+        if (!active) return;
+        const verified = Boolean(data?.totp?.some((f) => f.status === "verified"));
+        setMfaEnabled(verified);
+      })
+      .catch(() => {
+        if (active) setMfaEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const toggleMotionPref = () => {
+    const next: MotionMode = motionPref === "dynamic" ? "calm" : "dynamic";
+    setMotionMode(next);
+    setMotionPref(next);
+    notify.updated(
+      next === "dynamic"
+        ? isIdLocale ? "Animasi UI: Dinamis" : "UI Motion: Dynamic"
+        : isIdLocale ? "Animasi UI: Tenang" : "UI Motion: Calm",
+      { id: "motion-mode" }
+    );
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -334,6 +403,58 @@ function AccountCommandDialog({
               <span className="flex-1">{tNav("leaderboard")}</span>
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             </ActionButton>
+          </div>
+
+          {/* Account security: Two-step verification, Change Password & Dynamic Motion */}
+          <div className="space-y-1.5 pt-2">
+            <ActionButton
+              onClick={onOpenSecurity}
+              icon={<ShieldCheck className="h-4 w-4 text-[var(--phase-2-accent)]" aria-hidden="true" />}
+              className="flex w-full items-center justify-between gap-2 rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              <span className="flex-1">
+                {isIdLocale ? "Verifikasi 2 Langkah (2FA)" : "Two-step verification"}
+              </span>
+              {mfaEnabled !== null && (
+                <span
+                  className={`rounded-[5px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                    mfaEnabled
+                      ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                      : "border-border bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {mfaEnabled
+                    ? isIdLocale ? "Aktif" : "On"
+                    : isIdLocale ? "Opsional" : "Optional"}
+                </span>
+              )}
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            </ActionButton>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <ActionButton
+                onClick={onOpenChangePassword}
+                icon={<KeyRound className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />}
+                className="flex items-center justify-center gap-1.5 rounded-[9px] border border-border bg-background px-2.5 py-2 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-accent"
+              >
+                <span className="truncate">
+                  {isIdLocale ? "Ubah Sandi" : "Password"}
+                </span>
+              </ActionButton>
+
+              <button
+                type="button"
+                onClick={toggleMotionPref}
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] border border-border bg-background px-2.5 py-2 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--phase-1-accent)]" aria-hidden="true" />
+                <span className="truncate">
+                  {motionPref === "dynamic"
+                    ? isIdLocale ? "Animasi: Dinamis" : "Motion: Dynamic"
+                    : isIdLocale ? "Animasi: Tenang" : "Motion: Calm"}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* STRICT ADMIN-ONLY MENU: Completely absent from DOM when !isAdmin */}

@@ -211,7 +211,7 @@ export function PBLPanel({
         {chatMessages.map((msg, i) => (
           <div key={i} className={`rounded-xl px-3 py-2 ${
             msg.role === "user"
-              ? "bg-purple-600/10 border border-purple-500/20 ml-4"
+              ? "bg-[var(--phase-0-accent)]/10 border border-[var(--phase-0-border)] ml-4"
               : "bg-card border border-border/50 mr-4"
           }`}>
             <p className="text-[10px] font-medium text-muted-foreground mb-0.5">
@@ -224,9 +224,9 @@ export function PBLPanel({
         ))}
         {loading && (
           <div className="flex gap-1 py-2 px-3">
-            <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-bounce" />
-            <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.15s]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.3s]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--phase-0-accent)] animate-bounce" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--phase-0-accent)] animate-bounce [animation-delay:0.15s]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--phase-0-accent)] animate-bounce [animation-delay:0.3s]" />
           </div>
         )}
       </div>
@@ -238,10 +238,10 @@ export function PBLPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("askMentor")}
-            className="flex-1 rounded-lg border border-border bg-secondary px-2 py-1.5 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500"
+            className="flex-1 rounded-lg border border-border bg-secondary px-2 py-1.5 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)]"
             disabled={loading}
           />
-          <button type="submit" disabled={!input.trim() || loading} className="shrink-0 rounded-lg bg-purple-600 px-2.5 py-1.5 text-[10px] text-white disabled:opacity-40">
+          <button type="submit" disabled={!input.trim() || loading} className="shrink-0 rounded-lg bg-[var(--phase-0-accent)] px-2.5 py-1.5 text-[10px] text-white disabled:opacity-40">
             {t("send")}
           </button>
         </form>

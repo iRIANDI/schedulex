@@ -96,7 +96,7 @@ export function UploadPanel({
               onDrop={handleDrop}
               onClick={() => inputRef.current?.click()}
               className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 cursor-pointer transition-colors ${
-                dragging ? "border-purple-500 bg-purple-500/10" : "border-border hover:border-purple-500/50"
+                dragging ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)]" : "border-border hover:border-[var(--phase-0-border)]"
               }`}
             >
               <svg className="h-8 w-8 text-muted-foreground mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -123,7 +123,7 @@ export function UploadPanel({
             {loading && (
               <div className="mt-4">
                 <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div className="h-2 rounded-full bg-purple-500 transition-[width,opacity,background-color] duration-500" style={{ width: `${progress}%` }} />
+                  <div className="h-2 rounded-full bg-[var(--phase-0-accent)] transition-[width,opacity,background-color] duration-500" style={{ width: `${progress}%` }} />
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 text-center">{t("parsing")}</p>
               </div>
@@ -161,7 +161,7 @@ export function UploadPanel({
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">{t("keyPoints")}</p>
                 <div className="flex flex-wrap gap-1">
                   {result.suggestedKPs.map((kp, i) => (
-                    <span key={i} className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] text-purple-400">
+                    <span key={i} className="rounded-full bg-[var(--phase-0-tint)] px-2 py-0.5 text-[10px] text-[var(--phase-0-accent)]">
                       {kp}
                     </span>
                   ))}
@@ -175,7 +175,7 @@ export function UploadPanel({
               </button>
               <button
                 onClick={onClose}
-                className="flex-1 rounded-xl bg-purple-600 py-2 text-xs text-white hover:bg-purple-700"
+                className="flex-1 rounded-xl bg-[var(--phase-0-accent)] py-2 text-xs text-[var(--phase-on-accent)] hover:opacity-90"
               >
                 {t("generateSlides")}
               </button>

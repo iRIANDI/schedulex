@@ -39,7 +39,7 @@ export function SkillSections({ skill }: { skill: Skill }) {
       </TabsList>
       {available.map((s) => (
         <TabsContent key={s.key} value={s.key} className="mt-4">
-          <div className="prose dark:prose-invert prose-sm max-w-none prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground prose-code:text-purple-500 dark:prose-code:text-purple-400 prose-a:text-blue-500 dark:prose-a:text-blue-400">
+          <div className="prose dark:prose-invert prose-sm max-w-none prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground prose-code:text-[var(--phase-0-accent)] prose-a:text-[var(--phase-1-accent)]">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {skill[s.key] as string}
             </ReactMarkdown>

@@ -40,8 +40,8 @@ export function CompareTutorPicker({
               onClick={() => toggle(tutor.key)}
               className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 selected.has(tutor.key)
-                  ? "border-purple-500 bg-purple-500/10"
-                  : "border-border/50 hover:border-purple-500/30"
+                  ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)]"
+                  : "border-border/50 hover:border-[var(--phase-0-border)]"
               }`}
             >
               <span className="text-lg">{tutor.emoji}</span>
@@ -50,7 +50,7 @@ export function CompareTutorPicker({
                 <p className="text-[9px] text-muted-foreground truncate">{tutor.nameZh}</p>
               </div>
               {selected.has(tutor.key) && (
-                <span className="ml-auto text-purple-400 text-xs">✓</span>
+                <span className="ml-auto text-[var(--phase-0-accent)] text-xs">✓</span>
               )}
             </button>
           ))}
@@ -70,7 +70,7 @@ export function CompareTutorPicker({
             <button
               onClick={() => onConfirm(Array.from(selected))}
               disabled={selected.size < 2}
-              className="rounded-lg bg-purple-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-40 transition-colors"
+              className="rounded-lg bg-[var(--phase-0-accent)] px-4 py-1.5 text-xs font-medium text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-40 transition-colors"
             >
               {t("confirm")}
             </button>

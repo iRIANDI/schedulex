@@ -6,7 +6,7 @@ import { getLearningEvents, type LearningEvent } from "@/lib/learning-events";
 const EVENT_CONFIG: Record<LearningEvent["type"], { color: string; icon: string }> = {
   kp_learned: { color: "border-green-500 bg-green-500/10", icon: "\uD83E\uDDE0" },
   stuck: { color: "border-orange-500 bg-orange-500/10", icon: "\u26A0\uFE0F" },
-  tutor_switch: { color: "border-purple-500 bg-purple-500/10", icon: "\uD83D\uDD04" },
+  tutor_switch: { color: "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)]", icon: "\uD83D\uDD04" },
   exercise_completed: { color: "border-blue-500 bg-blue-500/10", icon: "\u2705" },
   milestone: { color: "border-amber-500 bg-amber-500/10", icon: "\u2B50" },
   session_start: { color: "border-gray-500 bg-gray-500/10", icon: "\uD83D\uDE80" },

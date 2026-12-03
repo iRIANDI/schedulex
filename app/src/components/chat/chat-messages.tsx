@@ -102,7 +102,7 @@ export function ChatMessages({
     return (
       <div className="flex flex-1 items-center justify-center p-8">
         <div className="text-center space-y-2">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-purple-500/10 text-purple-400">
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]">
             <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
@@ -133,7 +133,7 @@ export function ChatMessages({
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                   msg.role === "user"
-                    ? "bg-gradient-to-br from-purple-600 to-purple-700 text-white shadow-lg shadow-purple-600/20"
+                    ? "bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] shadow-sm"
                     : "bg-card text-card-foreground border border-border/50 backdrop-blur-sm"
                 }`}
               >
@@ -159,7 +159,7 @@ export function ChatMessages({
                   </div>
                 )}
                 {msg.role === "assistant" ? (
-                  <div className="prose dark:prose-invert prose-sm max-w-none prose-p:my-1 prose-li:my-0 prose-headings:my-2 prose-pre:my-2 prose-code:text-purple-500 dark:prose-code:text-purple-400">
+                  <div className="prose dark:prose-invert prose-sm max-w-none prose-p:my-1 prose-li:my-0 prose-headings:my-2 prose-pre:my-2 prose-code:text-[var(--phase-0-accent)]">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {text || "..."}
                     </ReactMarkdown>
@@ -206,16 +206,16 @@ export function ChatMessages({
             <div className="flex justify-start">
               <div className="bg-card border border-border/50 rounded-2xl px-4 py-3">
                 <div className="flex gap-1">
-                  <span className="h-2 w-2 rounded-full bg-purple-400 animate-bounce" />
-                  <span className="h-2 w-2 rounded-full bg-purple-400 animate-bounce [animation-delay:0.15s]" />
-                  <span className="h-2 w-2 rounded-full bg-purple-400 animate-bounce [animation-delay:0.3s]" />
+                  <span className="h-2 w-2 rounded-full bg-[var(--phase-0-accent)] animate-bounce" />
+                  <span className="h-2 w-2 rounded-full bg-[var(--phase-0-accent)] animate-bounce [animation-delay:0.15s]" />
+                  <span className="h-2 w-2 rounded-full bg-[var(--phase-0-accent)] animate-bounce [animation-delay:0.3s]" />
                 </div>
               </div>
             </div>
           )}
         {error && (
           <div className="flex justify-start">
-            <div className="bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3 text-sm text-red-400">
+            <div className="bg-destructive/10 border border-destructive/30 rounded-2xl px-4 py-3 text-sm text-destructive">
               {t("errorHint")}
             </div>
           </div>

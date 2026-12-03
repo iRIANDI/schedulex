@@ -1,8 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import type { UIMessage } from "ai";
+import { ClipboardList } from "lucide-react";
 import { Skill } from "@/types/skill";
 import { ChatHeader } from "./chat-header";
 import { ChatMessages } from "./chat-messages";
@@ -11,23 +13,24 @@ import { ChatSidebar } from "./chat-sidebar";
 import { PersonaSelector } from "./persona-selector";
 import { ModelSelector } from "./model-selector";
 import { TutorSelector } from "./tutor-selector";
-import { ShareCard } from "./share-card";
 import { TeachingProgress, type TeachingStage } from "./teaching-progress";
 import { KpLiveMap } from "./kp-live-map";
-import { WorkspacePanel } from "./workspace-panel";
-import { KpKnowledgeGraph } from "./kp-knowledge-graph";
-import { TutorProfileCard } from "./tutor-profile-card";
-import { ComparisonCard } from "./comparison-card";
-import { CompareTutorPicker } from "./compare-tutor-picker";
-import { ClassroomMode } from "./classroom-mode";
-import { WhiteboardPanel } from "./whiteboard-panel";
-import { SlidePanel } from "./slide-panel";
-import { SimulationPanel } from "./simulation-panel";
-import { PBLPanel } from "./pbl-panel";
-import { UploadPanel } from "./upload-panel";
-import { ExportButton } from "./export-button";
 import { StreakBar } from "@/components/ui/streak-bar";
-import { showToast } from "@/components/ui/toast";
+import { notify, showToast } from "@/components/ui/toast";
+
+const ShareCard = dynamic(() => import("./share-card").then((m) => m.ShareCard), { ssr: false });
+const WorkspacePanel = dynamic(() => import("./workspace-panel").then((m) => m.WorkspacePanel), { ssr: false });
+const KpKnowledgeGraph = dynamic(() => import("./kp-knowledge-graph").then((m) => m.KpKnowledgeGraph), { ssr: false });
+const TutorProfileCard = dynamic(() => import("./tutor-profile-card").then((m) => m.TutorProfileCard), { ssr: false });
+const ComparisonCard = dynamic(() => import("./comparison-card").then((m) => m.ComparisonCard), { ssr: false });
+const CompareTutorPicker = dynamic(() => import("./compare-tutor-picker").then((m) => m.CompareTutorPicker), { ssr: false });
+const ClassroomMode = dynamic(() => import("./classroom-mode").then((m) => m.ClassroomMode), { ssr: false });
+const WhiteboardPanel = dynamic(() => import("./whiteboard-panel").then((m) => m.WhiteboardPanel), { ssr: false });
+const SlidePanel = dynamic(() => import("./slide-panel").then((m) => m.SlidePanel), { ssr: false });
+const SimulationPanel = dynamic(() => import("./simulation-panel").then((m) => m.SimulationPanel), { ssr: false });
+const PBLPanel = dynamic(() => import("./pbl-panel").then((m) => m.PBLPanel), { ssr: false });
+const UploadPanel = dynamic(() => import("./upload-panel").then((m) => m.UploadPanel), { ssr: false });
+const ExportButton = dynamic(() => import("./export-button").then((m) => m.ExportButton), { ssr: false });
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { autoReadMessage } from "./tts-button";
 import { AutoReadToggle } from "./tts-button";
@@ -604,8 +607,8 @@ export function ChatContainer({ skill }: { skill: Skill }) {
         {/* Compare mode banner */}
         {compareMode && !compareLoading && compareResponses.length === 0 && (
           <div className="px-4 pb-2">
-            <div className="mx-auto max-w-2xl flex items-center justify-between rounded-lg border border-purple-500/30 bg-purple-500/5 px-3 py-2">
-              <span className="text-xs text-purple-400">
+            <div className="mx-auto flex max-w-2xl items-center justify-between rounded-[9px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-3 py-2">
+              <span className="text-xs font-medium text-[var(--phase-0-accent)]">
                 {tCompare("comparePlaceholder")}
               </span>
               <button
@@ -713,10 +716,10 @@ export function ChatContainer({ skill }: { skill: Skill }) {
         activeTab={workspaceTab}
         onTabChange={setWorkspaceTab}
         tabs={[
-          { key: "graph", label: "Graph", icon: "🔮" },
-          { key: "tutors", label: "Tutors", icon: "👥" },
-          { key: "slides", label: "Slides", icon: "📊" },
-          { key: "project", label: "Project", icon: "📋" },
+          { key: "graph", label: "Graph" },
+          { key: "tutors", label: "Tutors" },
+          { key: "slides", label: "Slides" },
+          { key: "project", label: "Project" },
         ]}
       >
         {workspaceTab === "graph" ? (
@@ -757,7 +760,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
                       }
                     } catch { /* silently fail */ }
                   }}
-                  className="rounded-xl bg-purple-600 px-3 py-1.5 text-[10px] text-white hover:bg-purple-700"
+                  className="cursor-pointer rounded-[9px] bg-[var(--phase-0-accent)] px-3 py-1.5 text-[11px] font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
                 >
                   Generate Slides
                 </button>
@@ -770,7 +773,9 @@ export function ChatContainer({ skill }: { skill: Skill }) {
               onClick={() => setPblOpen(true)}
               className="w-full rounded-xl border border-dashed border-border p-4 text-center hover:bg-accent transition-colors"
             >
-              <p className="text-sm mb-1">📋</p>
+              <p className="mb-1.5 flex justify-center text-[var(--phase-0-accent)]">
+                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+              </p>
               <p className="text-xs text-foreground font-medium">Start a Project</p>
               <p className="text-[10px] text-muted-foreground mt-0.5">Learn by doing with AI guidance</p>
             </button>
@@ -781,10 +786,10 @@ export function ChatContainer({ skill }: { skill: Skill }) {
               <button
                 key={tutor.key}
                 onClick={() => setProfileTutor(tutor.key)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                   activeTutor === tutor.key
-                    ? "border-purple-500/50 bg-purple-500/10"
-                    : "border-border/50 hover:border-purple-500/30"
+                    ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]"
+                    : "border-border/50 hover:border-[var(--phase-0-border)]"
                 }`}
               >
                 <span className="text-lg">{tutor.emoji}</span>
@@ -846,7 +851,7 @@ export function ChatContainer({ skill }: { skill: Skill }) {
                   setSlideItems(slides);
                   setSlideTitle(result.title);
                   setSlideOpen(true);
-                  showToast({ message: `Generated ${slides.length} slides from "${result.fileName}"`, emoji: "📊", duration: 4000 });
+                  notify.created(`Generated ${slides.length} slides from "${result.fileName}"`);
                 }
               });
             }

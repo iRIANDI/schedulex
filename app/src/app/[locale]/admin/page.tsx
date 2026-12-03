@@ -627,24 +627,28 @@ export default function AdminConsolePage() {
   }
 
   if (!user || !isAdmin) {
+    const isIdGate = locale === "id";
     return (
-      <div className="mx-auto max-w-xl px-4 py-14">
+      <div className="mx-auto max-w-md px-4 py-14">
         <div className="space-y-4 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-6">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-[9px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] text-[var(--phase-3-accent)]">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-lg font-bold text-foreground">{t("accessDeniedTitle")}</h1>
-              <p className="text-xs text-muted-foreground">{t("accessDeniedDesc")}</p>
+              <h1 className="text-lg font-bold text-foreground">
+                {isIdGate ? "Halaman khusus admin" : "Admins only"}
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                {!user
+                  ? isIdGate
+                    ? "Masuk dengan akun admin untuk membuka panel ini."
+                    : "Sign in with an admin account to open this panel."
+                  : isIdGate
+                    ? `Akun ${user.email ?? ""} tidak punya akses admin. Hubungi pemilik sistem bila ini keliru.`
+                    : `${user.email ?? "This account"} has no admin access. Contact the owner if this is a mistake.`}
+              </p>
             </div>
-          </div>
-
-          <div className="rounded-[9px] border border-border bg-secondary/40 p-3.5 text-xs leading-relaxed text-foreground">
-            <p className="font-semibold">{t("howToEnableAdmin")}</p>
-            <code className="mt-1.5 block rounded bg-background px-2.5 py-1.5 font-mono text-[11px]">
-              ADMIN_EMAILS={user?.email || "your.email@gmail.com"}
-            </code>
           </div>
 
           <div className="flex flex-wrap gap-2">

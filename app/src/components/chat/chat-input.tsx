@@ -38,7 +38,7 @@ export function ChatInput({
             onClick={onToggleCompare}
             className={`shrink-0 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
               compareMode
-                ? "border-purple-500 bg-purple-500/15 text-purple-400"
+                ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
                 : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-accent"
             }`}
             title={tCompare("compareBtn")}
@@ -52,7 +52,7 @@ export function ChatInput({
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder={compareMode ? tCompare("comparePlaceholder") : t("placeholder")}
-          className="flex-1 bg-secondary border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-purple-500"
+          className="flex-1 bg-secondary border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-[var(--phase-0-accent)]"
           disabled={disabled || isLoading}
         />
         {isLoading ? (
@@ -68,7 +68,7 @@ export function ChatInput({
           <Button
             type="submit"
             disabled={disabled || !input.trim()}
-            className="bg-purple-600 hover:bg-purple-700 text-white"
+            className="bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] hover:opacity-90"
           >
             {compareMode ? tCompare("compareBtn") : t("send")}
           </Button>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { PenTool } from "lucide-react";
 import type { WhiteboardItem } from "@/lib/whiteboard-parser";
 
 export function WhiteboardPanel({
@@ -31,7 +32,7 @@ export function WhiteboardPanel({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="text-sm">🎨</span>
+          <PenTool className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
           <span className="text-xs font-semibold text-foreground">{t("title")}</span>
           <span className="text-[10px] text-muted-foreground">
             {currentIndex + 1}/{items.length}

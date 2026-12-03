@@ -138,7 +138,7 @@ export function ChatSidebar({
         {/* Floating toggle button */}
         <button
           onClick={() => setMobileOpen(true)}
-          className="fixed bottom-20 left-3 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg shadow-purple-600/30 hover:bg-purple-700 transition-colors"
+          className="fixed bottom-20 left-3 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--phase-0-accent)] text-[var(--phase-on-accent)] shadow-lg hover:opacity-90 transition-opacity"
           title={t("title")}
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -175,27 +175,27 @@ export function ChatSidebar({
                   <span className="font-medium text-foreground">{mastery}%</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-muted">
-                  <div className={`h-1.5 rounded-full transition-[width,opacity,background-color] duration-500 ${mastery >= 80 ? "bg-green-500" : mastery >= 50 ? "bg-blue-500" : mastery > 0 ? "bg-purple-500" : "bg-muted-foreground/30"}`} style={{ width: `${Math.max(mastery, 2)}%` }} />
+                  <div className={`h-1.5 rounded-full transition-[width,opacity,background-color] duration-500 ${mastery >= 80 ? "bg-[var(--phase-2-accent)]" : mastery >= 50 ? "bg-[var(--phase-1-accent)]" : mastery > 0 ? "bg-[var(--phase-0-accent)]" : "bg-muted-foreground/30"}`} style={{ width: `${Math.max(mastery, 2)}%` }} />
                 </div>
               </div>
               {/* Tabs */}
               <div className="flex border-b border-border">
-                <button onClick={() => setTab("history")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "history" ? "border-b-2 border-purple-500 text-foreground" : "text-muted-foreground"}`}>
+                <button onClick={() => setTab("history")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "history" ? "border-b-2 border-[var(--phase-0-accent)] text-foreground" : "text-muted-foreground"}`}>
                   {t("history")}
                 </button>
-                <button onClick={() => setTab("notes")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "notes" ? "border-b-2 border-purple-500 text-foreground" : "text-muted-foreground"}`}>
+                <button onClick={() => setTab("notes")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "notes" ? "border-b-2 border-[var(--phase-0-accent)] text-foreground" : "text-muted-foreground"}`}>
                   {t("notes")}
                 </button>
-                <button onClick={() => { setTab("group"); setGroupUnread(0); }} className={`relative flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "group" ? "border-b-2 border-amber-500 text-foreground" : "text-muted-foreground"}`}>
+                <button onClick={() => { setTab("group"); setGroupUnread(0); }} className={`relative flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "group" ? "border-b-2 border-[var(--phase-3-accent)] text-foreground" : "text-muted-foreground"}`}>
                   {tSocial("groupTab")}
                   {groupUnread > 0 && tab !== "group" && (
-                    <span className="absolute top-1 right-0.5 flex h-3 min-w-[12px] items-center justify-center rounded-full bg-red-500 px-0.5 text-[7px] text-white">{groupUnread}</span>
+                    <span className="absolute top-1 right-0.5 flex h-3 min-w-[12px] items-center justify-center rounded-full bg-destructive px-0.5 text-[7px] text-white">{groupUnread}</span>
                   )}
                 </button>
-                <button onClick={() => setTab("diary")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "diary" ? "border-b-2 border-amber-500 text-foreground" : "text-muted-foreground"}`}>
+                <button onClick={() => setTab("diary")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "diary" ? "border-b-2 border-[var(--phase-3-accent)] text-foreground" : "text-muted-foreground"}`}>
                   {tSocial("diaryTab")}
                 </button>
-                <button onClick={() => setTab("journey")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "journey" ? "border-b-2 border-emerald-500 text-foreground" : "text-muted-foreground"}`}>
+                <button onClick={() => setTab("journey")} className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${tab === "journey" ? "border-b-2 border-[var(--phase-2-accent)] text-foreground" : "text-muted-foreground"}`}>
                   {tJourney("title")}
                 </button>
               </div>
@@ -265,7 +265,7 @@ export function ChatSidebar({
                           <div key={`${entry.timestamp}-${i}`} className="rounded-lg border border-border/50 bg-card p-2">
                             <p className="text-[11px] text-foreground leading-relaxed">{entry.content}</p>
                             <div className="mt-1 flex items-center gap-1.5">
-                              <span className={`rounded px-1 py-0.5 text-[9px] ${entry.source === "user" ? "bg-blue-500/15 text-blue-400" : "bg-purple-500/15 text-purple-400"}`}>
+                              <span className={`rounded px-1 py-0.5 text-[9px] ${entry.source === "user" ? "bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]" : "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"}`}>
                                 {entry.source === "user" ? t("manual") : t("auto")}
                               </span>
                             </div>
@@ -297,7 +297,7 @@ export function ChatSidebar({
           </svg>
         </button>
         {sessionCount > 0 && (
-          <span className="mt-2 rounded-full bg-purple-500/20 px-1.5 py-0.5 text-[9px] text-purple-400">
+          <span className="mt-2 rounded-full bg-[var(--phase-0-tint)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--phase-0-accent)]">
             {sessionCount}
           </span>
         )}
@@ -331,7 +331,7 @@ export function ChatSidebar({
           <div className="mt-1 h-1.5 rounded-full bg-muted">
             <div
               className={`h-1.5 rounded-full transition-[width,opacity,background-color] duration-500 ${
-                mastery >= 80 ? "bg-green-500" : mastery >= 50 ? "bg-blue-500" : mastery > 0 ? "bg-purple-500" : "bg-muted-foreground/30"
+                mastery >= 80 ? "bg-[var(--phase-2-accent)]" : mastery >= 50 ? "bg-[var(--phase-1-accent)]" : mastery > 0 ? "bg-[var(--phase-0-accent)]" : "bg-muted-foreground/30"
               }`}
               style={{ width: `${Math.max(mastery, 2)}%` }}
             />
@@ -350,7 +350,7 @@ export function ChatSidebar({
           onClick={() => setTab("history")}
           className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${
             tab === "history"
-              ? "border-b-2 border-purple-500 text-foreground"
+              ? "border-b-2 border-[var(--phase-0-accent)] text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -360,7 +360,7 @@ export function ChatSidebar({
           onClick={() => setTab("notes")}
           className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${
             tab === "notes"
-              ? "border-b-2 border-purple-500 text-foreground"
+              ? "border-b-2 border-[var(--phase-0-accent)] text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -395,7 +395,7 @@ export function ChatSidebar({
           onClick={() => setTab("journey")}
           className={`flex-1 px-2 py-2 text-[10px] font-medium transition-colors ${
             tab === "journey"
-              ? "border-b-2 border-emerald-500 text-foreground"
+              ? "border-b-2 border-[var(--phase-2-accent)] text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -531,7 +531,7 @@ export function ChatSidebar({
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   placeholder={t("notePlaceholder")}
-                  className="w-full rounded-md border border-border bg-secondary p-2 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full rounded-md border border-border bg-secondary p-2 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)]"
                   rows={3}
                   autoFocus
                 />
@@ -539,7 +539,7 @@ export function ChatSidebar({
                   <button onClick={() => { setAddingNote(false); setNoteText(""); }} className="rounded px-2 py-1 text-[10px] text-muted-foreground hover:bg-accent">
                     {t("cancel")}
                   </button>
-                  <button onClick={handleAddNote} disabled={!noteText.trim()} className="rounded bg-purple-600 px-2 py-1 text-[10px] text-white hover:bg-purple-700 disabled:opacity-50">
+                  <button onClick={handleAddNote} disabled={!noteText.trim()} className="cursor-pointer rounded bg-[var(--phase-0-accent)] px-2 py-1 text-[10px] font-semibold text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50">
                     {t("save")}
                   </button>
                 </div>
@@ -568,7 +568,7 @@ export function ChatSidebar({
                     </div>
                     <div className="mt-1 flex items-center gap-1.5">
                       <span className={`rounded px-1 py-0.5 text-[9px] ${
-                        entry.source === "user" ? "bg-blue-500/15 text-blue-400" : "bg-purple-500/15 text-purple-400"
+                        entry.source === "user" ? "bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]" : "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
                       }`}>
                         {entry.source === "user" ? t("manual") : t("auto")}
                       </span>

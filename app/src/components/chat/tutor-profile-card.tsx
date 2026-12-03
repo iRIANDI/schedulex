@@ -147,8 +147,8 @@ export function TutorProfileCard({
 
         {/* Stats Panel */}
         <div className="mb-3 grid grid-cols-3 gap-2">
-          <div className="rounded-lg bg-purple-500/10 px-2 py-1.5 text-center">
-            <p className="text-sm font-bold text-purple-400">{topicCount}</p>
+          <div className="rounded-lg bg-[var(--phase-0-tint)] px-2 py-1.5 text-center">
+            <p className="text-sm font-bold text-[var(--phase-0-accent)]">{topicCount}</p>
             <p className="text-[9px] text-muted-foreground">{t("statTopics")}</p>
           </div>
           <div className="rounded-lg bg-blue-500/10 px-2 py-1.5 text-center">
@@ -205,7 +205,7 @@ export function TutorProfileCard({
               {memory.taughtTopics.slice(-8).map((topic, i) => (
                 <span
                   key={i}
-                  className="rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] text-purple-400"
+                  className="rounded-full bg-[var(--phase-0-tint)] px-2 py-0.5 text-[10px] text-[var(--phase-0-accent)]"
                 >
                   {topic}
                 </span>

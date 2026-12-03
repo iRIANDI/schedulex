@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { showToast } from "@/components/ui/toast";
+import { notify } from "@/components/ui/toast";
 import { useTranslations } from "next-intl";
 
 /**
@@ -26,7 +26,7 @@ export function AuthCallbackHandler() {
     if (!authType) return;
 
     if (authType === "confirmed") {
-      showToast({ message: t("emailConfirmed"), emoji: "✅", duration: 6000 });
+      notify.created(t("emailConfirmed"), { id: "email-confirmed" });
       // Clean up URL
       const url = new URL(window.location.href);
       url.searchParams.delete("auth");
@@ -65,7 +65,7 @@ export function AuthCallbackHandler() {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-background/80 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           setShowResetModal(false);
@@ -75,8 +75,8 @@ export function AuthCallbackHandler() {
         }
       }}
     >
-      <div className="relative mx-4 w-full max-w-sm rounded-xl border border-border bg-popover p-6 shadow-2xl">
-        <h2 className="mb-4 text-center text-lg font-semibold">
+      <div className="relative mx-4 w-full max-w-sm rounded-[14px] border border-[var(--node-border)] bg-[var(--node-surface)] p-6 shadow-2xl">
+        <h2 className="mb-4 text-center text-lg font-semibold text-foreground">
           {t("resetPassword")}
         </h2>
         <form onSubmit={handleUpdatePassword} className="space-y-3">
@@ -87,14 +87,14 @@ export function AuthCallbackHandler() {
             placeholder={t("newPassword")}
             required
             minLength={6}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-purple-500/50 focus:ring-1 focus:ring-purple-500/25"
+            className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-[var(--phase-0-accent)] focus:ring-1 focus:ring-[var(--phase-0-accent)]"
           />
-          {error && <p className="text-xs text-red-400">{error}</p>}
-          {message && <p className="text-xs text-green-400">{message}</p>}
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          {message && <p className="text-xs text-[var(--phase-2-accent)]">{message}</p>}
           <button
             type="submit"
             disabled={submitting || !!message}
-            className="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700 disabled:opacity-50"
+            className="w-full cursor-pointer rounded-[8px] bg-[var(--phase-0-accent)] px-4 py-2 text-sm font-semibold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {submitting ? t("submitting") : t("updatePassword")}
           </button>

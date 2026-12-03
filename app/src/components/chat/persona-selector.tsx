@@ -99,7 +99,7 @@ export function PersonaSelector({
                 value={customText}
                 onChange={(e) => setCustomText(e.target.value)}
                 placeholder={t("customPlaceholder")}
-                className="w-full rounded-lg border border-border bg-secondary p-2 text-xs text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-purple-500"
+                className="w-full rounded-lg border border-border bg-secondary p-2 text-xs text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)]"
                 rows={3}
                 autoFocus
               />
@@ -113,7 +113,7 @@ export function PersonaSelector({
                 <button
                   onClick={handleCustomSubmit}
                   disabled={!customText.trim()}
-                  className="flex-1 rounded-lg bg-purple-600 px-2 py-1.5 text-xs text-white hover:bg-purple-700 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-[var(--phase-0-accent)] px-2 py-1.5 text-xs text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-50"
                 >
                   {t("apply")}
                 </button>

@@ -51,16 +51,16 @@ export function TeachingProgress({
               {i > 0 && (
                 <div
                   className={`h-px w-3 sm:w-5 transition-colors ${
-                    isPast ? "bg-purple-400" : "bg-border"
+                    isPast ? "bg-[var(--phase-0-accent)]" : "bg-border"
                   }`}
                 />
               )}
               <div
                 className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] sm:text-xs transition-[width,opacity,background-color] whitespace-nowrap ${
                   isActive
-                    ? "bg-purple-500/20 text-purple-400 font-medium ring-1 ring-purple-500/30"
+                    ? "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] font-medium ring-1 ring-[var(--phase-0-border)]"
                     : isPast
-                      ? "text-purple-400/60"
+                      ? "text-[var(--phase-0-accent)]/70"
                       : "text-muted-foreground/40"
                 }`}
                 title={t(s.key)}

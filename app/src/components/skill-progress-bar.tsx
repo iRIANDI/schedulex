@@ -32,12 +32,12 @@ export function SkillProgressBar({
 
   const color =
     mastery >= 80
-      ? "bg-green-500"
+      ? "bg-[var(--phase-2-accent)]"
       : mastery >= 50
-      ? "bg-blue-500"
+      ? "bg-[var(--phase-1-accent)]"
       : mastery >= 20
-      ? "bg-purple-500"
-      : "bg-zinc-600";
+      ? "bg-[var(--phase-0-accent)]"
+      : "bg-muted-foreground/40";
 
   if (compact) {
     // Tiny progress indicator for skill tree nodes

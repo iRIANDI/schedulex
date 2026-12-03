@@ -119,7 +119,7 @@ export function KpKnowledgeGraph({
   if (kps.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full py-12">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-purple-500/10 text-purple-400 mb-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] mb-3">
           <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <circle cx="12" cy="12" r="3" />
             <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />

@@ -79,10 +79,10 @@ export function ExerciseCard({
   };
 
   return (
-    <div className="mt-3 rounded-2xl border border-purple-500/20 bg-purple-500/5 p-4">
+    <div className="mt-3 rounded-2xl border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] p-4">
       <div className="flex items-center gap-2 mb-3">
         <span className="text-sm">📝</span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-400">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--phase-0-accent)]">
           {t("title")}
         </span>
       </div>
@@ -104,8 +104,8 @@ export function ExerciseCard({
                       ? "border-red-500 bg-red-500/15 text-red-400"
                       : "border-border/30 text-muted-foreground"
                   : selected === i
-                    ? "border-purple-500 bg-purple-500/15 text-purple-400"
-                    : "border-border/50 hover:border-purple-500/50 hover:bg-purple-500/5 text-foreground"
+                    ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                    : "border-border/50 hover:border-[var(--phase-0-border)] hover:bg-[var(--phase-0-tint)] text-foreground"
               }`}
             >
               <span className="font-medium mr-2 text-xs">{String.fromCharCode(65 + i)}</span>
@@ -130,8 +130,8 @@ export function ExerciseCard({
                       ? "border-red-500 bg-red-500/15 text-red-400"
                       : "border-border/30 text-muted-foreground"
                   : selected === val
-                    ? "border-purple-500 bg-purple-500/15 text-purple-400"
-                    : "border-border/50 hover:border-purple-500/50 text-foreground"
+                    ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                    : "border-border/50 hover:border-[var(--phase-0-border)] text-foreground"
               }`}
             >
               {label}
@@ -148,7 +148,7 @@ export function ExerciseCard({
             onChange={(e) => !submitted && setFillText(e.target.value)}
             disabled={submitted}
             placeholder={t("fillPlaceholder")}
-            className="flex-1 rounded-xl border border-border/50 bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500 disabled:opacity-60"
+            className="flex-1 rounded-xl border border-border/50 bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)] disabled:opacity-60"
             onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           />
         </div>
@@ -162,7 +162,7 @@ export function ExerciseCard({
             disabled={submitted || grading}
             placeholder={t("shortAnswerPlaceholder")}
             rows={3}
-            className="w-full rounded-xl border border-border/50 bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500 disabled:opacity-60 resize-none"
+            className="w-full rounded-xl border border-border/50 bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)] disabled:opacity-60 resize-none"
           />
           {gradeFeedback && (
             <p className="mt-1.5 text-xs text-muted-foreground">{gradeFeedback}</p>
@@ -184,7 +184,7 @@ export function ExerciseCard({
           <button
             onClick={handleSubmit}
             disabled={grading || (exercise.type === "fillBlank" || exercise.type === "shortAnswer" ? !fillText.trim() : selected === null)}
-            className="rounded-xl bg-purple-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-40 transition-colors"
+            className="rounded-xl bg-[var(--phase-0-accent)] px-4 py-1.5 text-xs font-medium text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-40 transition-colors"
           >
             {grading ? t("grading") : t("submit")}
           </button>

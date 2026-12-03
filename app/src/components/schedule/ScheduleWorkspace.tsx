@@ -46,7 +46,10 @@ import { HairlineFigureHost } from "@/components/hairline-figure";
 import {
   animateSurfaceEntrance,
   animateTactilePop,
+  getMotionMode,
+  setMotionMode,
   useStaggerEntrance,
+  type MotionMode,
 } from "@/lib/motion";
 import type {
   ActivitySyllabusProgress,
@@ -188,6 +191,22 @@ export function ScheduleWorkspace() {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [catalogCount, setCatalogCount] = useState(0);
   const [hideRest, setHideRest] = useState(false);
+  const [motionPref, setMotionPref] = useState<MotionMode>("dynamic");
+  useEffect(() => {
+    const id = window.setTimeout(() => setMotionPref(getMotionMode()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  const toggleMotionPref = () => {
+    const next: MotionMode = motionPref === "dynamic" ? "calm" : "dynamic";
+    setMotionMode(next);
+    setMotionPref(next);
+    notify.updated(
+      next === "dynamic"
+        ? locale === "id" ? "Animasi UI: Dinamis" : "UI Motion: Dynamic"
+        : locale === "id" ? "Animasi UI: Tenang" : "UI Motion: Calm",
+      { id: "motion-mode" }
+    );
+  };
   const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   // Focus mode (default): advanced tools tucked away so first-time learners see one clear path.
@@ -2043,6 +2062,18 @@ export function ScheduleWorkspace() {
               />
               {t("hideRest")}
             </label>
+            <button
+              type="button"
+              onClick={toggleMotionPref}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-border bg-secondary px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <Sparkles className="h-3 w-3 text-[var(--phase-0-accent)]" aria-hidden="true" />
+              <span>
+                {motionPref === "dynamic"
+                  ? locale === "id" ? "Animasi: Dinamis" : "Motion: Dynamic"
+                  : locale === "id" ? "Animasi: Tenang" : "Motion: Calm"}
+              </span>
+            </button>
           </div>
         </div>
 

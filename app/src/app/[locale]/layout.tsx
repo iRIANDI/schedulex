@@ -12,6 +12,7 @@ import { AuthCallbackHandler } from "@/components/auth/auth-callback-handler";
 import { CnTipBanner } from "@/components/cn-tip-banner";
 import { RouteTransitionProvider } from "@/components/route-transition-loader";
 import { HtmlLangSync } from "@/components/html-lang-sync";
+import { MfaGate } from "@/components/auth/mfa-gate";
 import { buildSiteJsonLdGraph, loadSeoGeoSettings } from "@/lib/seo-geo-store";
 import { loadBrandSettings } from "@/lib/brand-settings-store";
 import { Suspense } from "react";
@@ -126,6 +127,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <div className="pb-20 md:pb-0">{children}</div>
         <SpotlightGuide />
         <ProfileSetupDialog />
+        <MfaGate />
         <Suspense>
           <AuthCallbackHandler />
         </Suspense>

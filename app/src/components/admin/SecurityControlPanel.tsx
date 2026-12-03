@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { notify } from "@/components/ui/toast";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   AlertTriangle,
+  KeyRound,
   Loader2,
   Play,
   RefreshCw,
@@ -14,6 +15,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-button";
+import { TwoFactorPanel } from "@/components/auth/two-factor-panel";
+import { createClient } from "@/lib/supabase/client";
 import { animateSurfaceEntrance } from "@/lib/motion";
 import type {
   SecurityEnforcementMode,
@@ -36,8 +39,24 @@ interface SelfTestResult {
 
 export function SecurityControlPanel() {
   const t = useTranslations("admin");
+  const isId = useLocale() === "id";
   const uid = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const [mfaEnabled, setMfaEnabled] = useState<boolean | null>(null);
+  const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
+
+  const refreshMfaStatus = useCallback(async () => {
+    try {
+      const { data } = await createClient().auth.mfa.listFactors();
+      setMfaEnabled(Boolean(data?.totp?.some((f) => f.status === "verified")));
+    } catch {
+      setMfaEnabled(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshMfaStatus();
+  }, [refreshMfaStatus]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -333,6 +352,53 @@ export function SecurityControlPanel() {
 
       {/* Policy Form */}
       <form onSubmit={handleSave} className="space-y-5">
+        {/* Two-Step Verification (2FA TOTP) Control Card */}
+        <section className="rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]">
+                <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {isId ? "Verifikasi 2 Langkah (2FA TOTP Authenticator)" : "Two-Step Verification (2FA TOTP)"}
+                  </h3>
+                  {mfaEnabled !== null && (
+                    <span
+                      className={`rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                        mfaEnabled
+                          ? "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] text-[var(--phase-2-accent)]"
+                          : "border-border bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      {mfaEnabled
+                        ? isId ? "Aktif (AAL2 Terkunci)" : "Active (AAL2 Locked)"
+                        : isId ? "Opsional · Belum Aktif" : "Optional · Off"}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+                  {isId
+                    ? "Setiap akun (User maupun Admin) dapat mengaktifkan kode 6 digit Authenticator dari Menu Akun. Bila akun Admin mengaktifkan 2FA, seluruh API Backend Admin otomatis mewajibkan sesi AAL2 terverifikasi."
+                    : "Any user or admin can turn on 6-digit TOTP verification in Account Settings. When an admin enables 2FA, all Admin API routes enforce an AAL2 verified session."}
+                </p>
+              </div>
+            </div>
+
+            <ActionButton
+              type="button"
+              onClick={() => setShowTwoFactorModal(true)}
+              icon={<KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-3.5 py-2 text-xs font-semibold text-[var(--phase-2-accent)] transition-opacity hover:opacity-90"
+            >
+              {isId
+                ? mfaEnabled ? "Kelola 2FA Akun Ini" : "Aktifkan 2FA Akun Ini"
+                : mfaEnabled ? "Manage 2FA" : "Enable 2FA"}
+            </ActionButton>
+          </div>
+        </section>
+
         <section className="rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -577,6 +643,14 @@ export function SecurityControlPanel() {
           </div>
         )}
       </section>
+      {showTwoFactorModal && (
+        <TwoFactorPanel
+          onClose={() => {
+            setShowTwoFactorModal(false);
+            void refreshMfaStatus();
+          }}
+        />
+      )}
     </div>
   );
 }

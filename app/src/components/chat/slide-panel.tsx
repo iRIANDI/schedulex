@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Presentation } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Slide } from "@/lib/slide-generator";
@@ -27,7 +28,7 @@ export function SlidePanel({
 
   const slideContent = (
     <div className={`flex flex-col ${slide.layout === "title" ? "items-center justify-center text-center" : ""} h-full p-6`}>
-      <h2 className={`font-bold text-purple-400 mb-4 ${slide.layout === "title" ? "text-2xl" : "text-lg"}`}>
+      <h2 className={`font-bold text-[var(--phase-0-accent)] mb-4 ${slide.layout === "title" ? "text-2xl" : "text-lg"}`}>
         {slide.title}
       </h2>
 
@@ -79,7 +80,7 @@ export function SlidePanel({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="text-sm">📊</span>
+          <Presentation className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
           <span className="text-xs font-semibold text-foreground truncate">{title}</span>
         </div>
         <div className="flex items-center gap-1">
@@ -119,8 +120,8 @@ export function SlidePanel({
               onClick={() => setCurrentIndex(i)}
               className={`rounded-lg border p-1.5 text-left text-[8px] transition-colors ${
                 i === currentIndex
-                  ? "border-purple-500 bg-purple-500/10"
-                  : "border-border/50 hover:border-purple-500/30"
+                  ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)]"
+                  : "border-border/50 hover:border-[var(--phase-0-border)]"
               }`}
             >
               <p className="font-medium text-foreground truncate">{s.title}</p>

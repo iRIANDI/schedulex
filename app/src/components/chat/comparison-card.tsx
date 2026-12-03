@@ -32,7 +32,7 @@ export function ComparisonCard({
         {/* Close bar */}
         {onClose && (
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-400/70">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--phase-0-accent)]">
               Tutor Comparison
             </span>
             <button
@@ -57,7 +57,7 @@ export function ComparisonCard({
                 <span>{resp.tutorEmoji}</span>
                 <span>{resp.tutorName}</span>
               </div>
-              <div className="prose dark:prose-invert prose-sm max-w-none prose-p:my-1 prose-li:my-0 prose-headings:my-2 prose-code:text-purple-500 dark:prose-code:text-purple-400">
+              <div className="prose dark:prose-invert prose-sm max-w-none prose-p:my-1 prose-li:my-0 prose-headings:my-2 prose-code:text-[var(--phase-0-accent)]">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {resp.content || "..."}
                 </ReactMarkdown>

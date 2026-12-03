@@ -204,7 +204,7 @@ export function TTSButton({
       disabled={loading}
       className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
         playing
-          ? "bg-purple-500/20 text-purple-400"
+          ? "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
           : "text-muted-foreground hover:text-foreground hover:bg-accent"
       } ${loading ? "animate-pulse" : ""}`}
       title={playing ? t("stop") : t("play")}
@@ -259,7 +259,7 @@ export function AutoReadToggle() {
       onClick={toggle}
       className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
         enabled
-          ? "border-purple-500/50 bg-purple-500/10 text-purple-400"
+          ? "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
           : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-accent"
       }`}
       title={enabled ? t("autoReadOn") : t("autoReadOff")}

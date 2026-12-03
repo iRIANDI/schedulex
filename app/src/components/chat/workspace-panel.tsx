@@ -16,7 +16,7 @@ export function WorkspacePanel({
   children: React.ReactNode;
   activeTab: string;
   onTabChange: (tab: string) => void;
-  tabs: { key: string; label: string; icon: string }[];
+  tabs: { key: string; label: string; icon?: React.ReactNode }[];
 }) {
   const t = useTranslations("teaching");
   const [isMobile, setIsMobile] = useState(false);
@@ -41,13 +41,13 @@ export function WorkspacePanel({
               <button
                 key={tab.key}
                 onClick={() => onTabChange(tab.key)}
-                className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
                   activeTab === tab.key
-                    ? "bg-purple-500/15 text-purple-400"
+                    ? "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span className="text-sm">{tab.icon}</span>
+                {tab.icon && <span className="text-sm">{tab.icon}</span>}
                 {tab.label}
               </button>
             ))}
@@ -79,13 +79,13 @@ export function WorkspacePanel({
             <button
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
-              className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors ${
+              className={`flex items-center gap-1 rounded-[7px] px-2 py-1 text-[10px] font-medium transition-colors ${
                 activeTab === tab.key
-                  ? "bg-purple-500/15 text-purple-400"
+                  ? "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <span className="text-xs">{tab.icon}</span>
+              {tab.icon && <span className="text-xs">{tab.icon}</span>}
               {tab.label}
             </button>
           ))}

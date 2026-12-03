@@ -804,3 +804,15 @@ body {
     animation: none;
   }
 }
+
+html[data-motion="calm"] .spotlight-ring,
+html[data-motion="calm"] .today-path-fill {
+  animation: none;
+  transition: none;
+}
+html[data-motion="calm"] .route-loader-sweep {
+  animation: none;
+  transform: translateX(0%);
+  width: 100%;
+  opacity: 0.45;
+}

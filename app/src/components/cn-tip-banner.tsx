@@ -11,8 +11,8 @@ export function CnTipBanner() {
   if (!isCN || dismissed) return null;
 
   return (
-    <div className="relative flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500/10 to-blue-500/10 px-4 py-2.5 text-sm text-muted-foreground border-b border-border/50">
-      <svg className="h-4 w-4 shrink-0 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <div className="relative flex items-center justify-center gap-2 bg-[var(--phase-0-tint)] px-4 py-2.5 text-sm text-muted-foreground border-b border-border/50">
+      <svg className="h-4 w-4 shrink-0 text-[var(--phase-0-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
         <path d="M12 16v-4" />
         <path d="M12 8h.01" />

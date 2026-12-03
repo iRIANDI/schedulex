@@ -14,19 +14,19 @@ interface ClassroomMessage {
 }
 
 const ROLE_COLORS: Record<string, string> = {
-  teacher: "border-amber-500/30 bg-amber-500/5",
-  assistant: "border-blue-500/30 bg-blue-500/5",
-  studentA: "border-green-500/30 bg-green-500/5",
-  studentB: "border-orange-500/30 bg-orange-500/5",
-  user: "border-purple-500/30 bg-purple-600/10",
+  teacher: "border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]",
+  assistant: "border-[var(--phase-1-border)] bg-[var(--phase-1-tint)]",
+  studentA: "border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]",
+  studentB: "border-[var(--phase-4-border)] bg-[var(--phase-4-tint)]",
+  user: "border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]",
 };
 
 const ROLE_NAME_COLORS: Record<string, string> = {
-  teacher: "text-amber-400",
-  assistant: "text-blue-400",
-  studentA: "text-green-400",
-  studentB: "text-orange-400",
-  user: "text-purple-400",
+  teacher: "text-[var(--phase-3-accent)]",
+  assistant: "text-[var(--phase-1-accent)]",
+  studentA: "text-[var(--phase-2-accent)]",
+  studentB: "text-[var(--phase-4-accent)]",
+  user: "text-[var(--phase-0-accent)]",
 };
 
 export function ClassroomMode({
@@ -136,9 +136,9 @@ export function ClassroomMode({
           {loading && (
             <div className="flex items-center gap-2 text-muted-foreground text-xs py-2">
               <span className="flex gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-bounce" />
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.15s]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.3s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--phase-0-accent)] animate-bounce" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--phase-0-accent)] animate-bounce [animation-delay:0.15s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--phase-0-accent)] animate-bounce [animation-delay:0.3s]" />
               </span>
               {t("thinking")}
             </div>
@@ -160,13 +160,13 @@ export function ClassroomMode({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t("placeholder")}
-              className="flex-1 rounded-xl border border-border bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500"
+              className="flex-1 rounded-xl border border-border bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[var(--phase-0-accent)]"
               disabled={loading}
             />
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="shrink-0 rounded-xl bg-purple-600 px-4 py-2 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-40"
+              className="shrink-0 rounded-xl bg-[var(--phase-0-accent)] px-4 py-2 text-xs font-medium text-[var(--phase-on-accent)] hover:opacity-90 disabled:opacity-40"
             >
               {t("send")}
             </button>

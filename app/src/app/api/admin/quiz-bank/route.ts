@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { isMfaSatisfied, MFA_REQUIRED_ERROR } from "@/lib/supabase/mfa-guard";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
 import { hasPermission, getRequiredPlanForLevel, normalizePlanTier, normalizeRbacRole } from "@/lib/rbac";
 
@@ -27,6 +28,9 @@ async function verifyQuizBankAdmin() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false as const, status: 401, error: "Authentication required" };
+  if (!(await isMfaSatisfied(supabase, user))) {
+    return { ok: false as const, status: 403, error: MFA_REQUIRED_ERROR };
+  }
 
   const isEnvAdmin = getAdminEmails().includes((user.email || "").toLowerCase());
   const { data: prof } = await supabase

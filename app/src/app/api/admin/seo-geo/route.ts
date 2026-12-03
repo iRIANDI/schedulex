@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { isMfaSatisfied, MFA_REQUIRED_ERROR } from "@/lib/supabase/mfa-guard";
 import {
   computeSeoGeoReadinessScore,
   loadSeoGeoSettings,
@@ -24,6 +25,9 @@ async function verifySuperAdmin() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false as const, status: 401, error: "Authentication required" };
+  if (!(await isMfaSatisfied(supabase, user))) {
+    return { ok: false as const, status: 403, error: MFA_REQUIRED_ERROR };
+  }
 
   const email = (user.email || "").toLowerCase();
   const isListedAdmin = getAdminEmails().includes(email);

@@ -4,10 +4,40 @@ import { useEffect } from "react";
 import type { RefObject } from "react";
 import { animate, createScope, stagger } from "animejs";
 
+export type MotionMode = "dynamic" | "calm";
+const MOTION_STORAGE_KEY = "schedulex:motion-mode";
+export const MOTION_MODE_EVENT = "schedulex:motion-mode-changed";
+
+export function getMotionMode(): MotionMode {
+  if (typeof window === "undefined") return "dynamic";
+  try {
+    return localStorage.getItem(MOTION_STORAGE_KEY) === "calm" ? "calm" : "dynamic";
+  } catch {
+    return "dynamic";
+  }
+}
+
+export function setMotionMode(mode: MotionMode) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(MOTION_STORAGE_KEY, mode);
+    document.documentElement.dataset.motion = mode;
+    window.dispatchEvent(new CustomEvent(MOTION_MODE_EVENT, { detail: mode }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function shouldReduceMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+  return getMotionMode() === "calm";
+}
+
 /**
  * Hallmark Floor #2 & #7 compliant Anime.js v4 staggered entrance hook.
  * Animates ONLY GPU-composited `transform` and `opacity`, scopes to `rootRef`,
- * auto-reverts on unmount, and respects `(prefers-reduced-motion: reduce)`.
+ * auto-reverts on unmount, and respects `(prefers-reduced-motion: reduce)` + Calm Motion mode.
  */
 export function useStaggerEntrance(
   rootRef: RefObject<HTMLElement | null>,
@@ -22,6 +52,7 @@ export function useStaggerEntrance(
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    if (getMotionMode() === "calm") return;
 
     const scope = createScope({
       root,
@@ -50,11 +81,10 @@ export function useStaggerEntrance(
 
 /**
  * Imperative crisp entrance for newly opened modals, drawers, or panels.
- * Respects `prefers-reduced-motion`.
+ * Respects `prefers-reduced-motion` and Calm Motion mode.
  */
 export function animateSurfaceEntrance(el: HTMLElement | null) {
-  if (!el || typeof window === "undefined") return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!el || shouldReduceMotion()) return;
   animate(el, {
     opacity: [0, 1],
     scale: [0.97, 1],
@@ -68,8 +98,7 @@ export function animateSurfaceEntrance(el: HTMLElement | null) {
  * Subtle tactile micro-pop when toggling completion or applying bulk updates.
  */
 export function animateTactilePop(el: HTMLElement | null) {
-  if (!el || typeof window === "undefined") return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!el || shouldReduceMotion()) return;
   animate(el, {
     scale: [0.96, 1.02, 1],
     duration: 280,
@@ -85,9 +114,8 @@ export function animateCountUp(
   targetValue: number,
   duration = 560
 ) {
-  if (!el || typeof window === "undefined") return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el.textContent = String(targetValue);
+  if (!el || shouldReduceMotion()) {
+    if (el) el.textContent = String(targetValue);
     return;
   }
   const obj = { val: 0 };

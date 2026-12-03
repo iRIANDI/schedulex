@@ -23,7 +23,7 @@ export function KpLiveMap({
   const stageColor = (kp: KnowledgePoint) => {
     if (kp.stage >= 5) return "bg-green-500/20 text-green-400 border-green-500/30";
     if (kp.stage >= 3) return "bg-blue-500/15 text-blue-400 border-blue-500/30";
-    if (kp.stage >= 1) return "bg-purple-500/15 text-purple-400 border-purple-500/30";
+    if (kp.stage >= 1) return "bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] border-[var(--phase-0-border)]";
     return "bg-amber-500/15 text-amber-400 border-amber-500/30";
   };
 
@@ -45,13 +45,13 @@ export function KpLiveMap({
         </span>
         <div className="flex items-center gap-2 text-[9px] text-muted-foreground/40">
           <span className="flex items-center gap-0.5"><span className="text-amber-400">•</span> {t("kpNew")}</span>
-          <span className="flex items-center gap-0.5"><span className="text-purple-400">○</span> {t("kpLearning")}</span>
+          <span className="flex items-center gap-0.5"><span className="text-[var(--phase-0-accent)]">○</span> {t("kpLearning")}</span>
           <span className="flex items-center gap-0.5"><span className="text-blue-400">◆</span> {t("kpReviewing")}</span>
           <span className="flex items-center gap-0.5"><span className="text-green-400">✓</span> {t("kpMastered")}</span>
           {onOpenWorkspace && (
             <button
               onClick={onOpenWorkspace}
-              className="ml-1 text-purple-400 hover:text-purple-300 transition-colors"
+              className="ml-1 text-[var(--phase-0-accent)] hover:opacity-80 transition-colors"
               title="View Graph"
             >
               <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
