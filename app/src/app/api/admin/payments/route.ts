@@ -6,6 +6,7 @@ import {
 } from "@/lib/admin-auth";
 import { isValidUlid } from "@/lib/ulid";
 import {
+  expireStalePendingOrders,
   loadPaymentGatewayConfig,
   NERIAHPRO_LARAVEL_PROXY_SNIPPET,
   sanitizePaymentGatewayConfig,
@@ -46,6 +47,9 @@ export async function GET(request: NextRequest) {
 
   const cursor = request.nextUrl.searchParams.get("cursor");
   const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get("limit") || 20), 1), 100);
+
+  // Sweep overdue pending orders before reading stats so Admin never sees ghost pending holds
+  await expireStalePendingOrders();
 
   const [cfg, ordersRes, paidRes, pendingRes] = await Promise.all([
     loadPaymentGatewayConfig(true),

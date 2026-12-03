@@ -25,12 +25,41 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     const draggableCards = await page.locator('.schedule-block-card[draggable="true"]').count();
     expect(draggableCards).toBe(0);
 
-    // 3. Switch to Hourly Timeline Jam view and verify proportional hour ruler
+    // 3. Switch to Hourly Timeline Jam view, verify proportional hour ruler, zoom density, and readable card titles
     const timelineBtn = page.getByRole("button", { name: /Timeline Jam/i });
     await timelineBtn.click();
     await expect(timelineBtn).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/Garis Waktu Proporsional/i)).toBeVisible();
     await expect(page.getByText("07:00", { exact: true })).toBeVisible();
+
+    // Verify every visible Timeline card has >= 36px readable height and visible non-empty title
+    const cardAudit = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-timeline-card]"));
+      const visible = cards.filter((c) => c.offsetWidth > 0 && c.offsetHeight > 0);
+      return {
+        count: visible.length,
+        minHeight: visible.reduce((m, c) => Math.min(m, c.offsetHeight), 999),
+        missingTitle: visible.filter((c) => {
+          const t = c.querySelector<HTMLElement>("[data-timeline-card-title]");
+          return !t || !t.textContent?.trim() || t.offsetHeight < 10;
+        }).length,
+      };
+    });
+    expect(cardAudit.count).toBeGreaterThan(5);
+    expect(cardAudit.minHeight).toBeGreaterThanOrEqual(36);
+    expect(cardAudit.missingTitle).toBe(0);
+
+    // Verify Timeline density zoom controls toggle cleanly
+    const spaciousBtn = page.getByRole("button", { name: /Lega|Spacious/i });
+    await spaciousBtn.click();
+    await expect(spaciousBtn).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /Nyaman|Comfort/i }).click();
+
+    // Verify fail-closed auth on cancel payment endpoint
+    const cancelRes = await page.request.post("/api/payments/cancel", {
+      data: { orderCode: "NPRO-SCH-TEST000001" },
+    });
+    expect(cancelRes.status()).toBe(401);
 
     // Switch back to Weekly Cards
     const matrixBtn = page.getByRole("button", { name: /Kartu Mingguan/i });

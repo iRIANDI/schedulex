@@ -44,7 +44,13 @@ export interface TimeAdjustmentPreview {
 
 export const DEFAULT_TIMELINE_START_HOUR = 5;
 export const DEFAULT_TIMELINE_END_HOUR = 22;
-export const DEFAULT_TIMELINE_PX_PER_MIN = 0.95; // ~57px per hour — scannable 17h day without cramping
+export const TIMELINE_DENSITY_PRESETS = {
+  compact: 1.0,
+  comfortable: 1.4,
+  spacious: 1.85,
+} as const;
+export type TimelineDensity = keyof typeof TIMELINE_DENSITY_PRESETS;
+export const DEFAULT_TIMELINE_PX_PER_MIN = TIMELINE_DENSITY_PRESETS.comfortable; // 84px/hour — short 30m cards stay crisp & readable
 
 /** O(1) default syllabus module count — avoids importing heavy markdown parser into board renders. */
 export function estimateDefaultModuleCount(
@@ -209,6 +215,218 @@ export function computeTimelineHourRange(blocks: ScheduleBlock[]): {
   return { startHour, endHour };
 }
 
+export interface AutoSequenceResult {
+  movedBlocks: ScheduleBlock[];
+  resolvedBlocks: ScheduleBlock[];
+  resolvedDayCount: number;
+}
+
+const FIXED_ANCHOR_CATEGORIES = new Set<ScheduleCategory>(["school", "sabbath"]);
+
+const CATEGORY_SEQUENCE_ORDER: Record<ScheduleCategory, number> = {
+  school: 0,
+  sabbath: 1,
+  rest: 2,
+  math: 3,
+  ai_tech: 4,
+  learning_meta: 5,
+  finance_biz: 6,
+  communication: 7,
+  music: 8,
+  sports: 9,
+  wellness: 10,
+  play: 11,
+};
+
+function hasIntervalOverlap(
+  startMin: number,
+  endMin: number,
+  occupied: Array<{ start: number; end: number }>
+): boolean {
+  return occupied.some((iv) => iv.start < endMin && iv.end > startMin);
+}
+
+function findNearestOpenSlotSameDay(
+  desiredStart: number,
+  durationMin: number,
+  occupied: Array<{ start: number; end: number }>,
+  earliestMin: number,
+  latestMin: number,
+  gapMin: number
+): number | null {
+  const safeDur = Math.max(15, durationMin);
+  const clampedDesired = Math.max(earliestMin, Math.min(latestMin - safeDur, desiredStart));
+
+  // If desired position has zero conflict, keep it untouched
+  if (!hasIntervalOverlap(clampedDesired, clampedDesired + safeDur, occupied)) {
+    return clampedDesired;
+  }
+
+  // Build candidate start points: exact consecutive edges after/before placed intervals + 5m grid
+  const forwardCandidates = new Set<number>();
+  const backwardCandidates = new Set<number>();
+
+  for (const iv of occupied) {
+    const afterEdge = Math.ceil((iv.end + gapMin) / 5) * 5;
+    if (afterEdge >= clampedDesired && afterEdge + safeDur <= latestMin) {
+      forwardCandidates.add(afterEdge);
+    }
+    const beforeEdge = Math.floor((iv.start - gapMin - safeDur) / 5) * 5;
+    if (beforeEdge >= earliestMin && beforeEdge <= clampedDesired) {
+      backwardCandidates.add(beforeEdge);
+    }
+  }
+
+  for (let t = Math.ceil(clampedDesired / 5) * 5; t + safeDur <= latestMin; t += 5) {
+    forwardCandidates.add(t);
+  }
+  for (let t = Math.floor(clampedDesired / 5) * 5; t >= earliestMin; t -= 5) {
+    backwardCandidates.add(t);
+  }
+
+  // 1. Prefer the earliest consecutive slot AFTER the colliding block (e.g. 15:00-15:30 -> 15:30-16:00)
+  const sortedForward = Array.from(forwardCandidates).sort((a, b) => a - b);
+  for (const cand of sortedForward) {
+    if (!hasIntervalOverlap(cand, cand + safeDur, occupied)) {
+      return cand;
+    }
+  }
+
+  // 2. Fallback: nearest conflict-free slot EARLIER on the same day (e.g. before Friday Sabbath sunset)
+  const sortedBackward = Array.from(backwardCandidates).sort((a, b) => b - a);
+  for (const cand of sortedBackward) {
+    if (!hasIntervalOverlap(cand, cand + safeDur, occupied)) {
+      return cand;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Counts how many active blocks on the same day currently overlap another block within `modePreset`.
+ */
+export function countSameDayOverlaps(blocks: ScheduleBlock[], modePreset: string): number {
+  let colliding = 0;
+  for (let d = 0; d < 7; d++) {
+    const dayItems = blocks
+      .filter((b) => !b.deletedAt && b.modePreset === modePreset && b.dayOfWeek === d)
+      .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+    for (let i = 0; i < dayItems.length; i++) {
+      const a = dayItems[i];
+      const overlapsAny = dayItems.some(
+        (other, j) => j !== i && other.startMin < a.endMin && other.endMin > a.startMin
+      );
+      if (overlapsAny) colliding++;
+    }
+  }
+  return colliding;
+}
+
+/**
+ * Automatically sequences colliding same-day activities into consecutive conflict-free time slots
+ * while preserving exact durations, keeping School & Sabbath anchors immovable, and leaving
+ * non-overlapping days completely untouched.
+ */
+export function autoSequenceSameDayOverlaps(
+  blocks: ScheduleBlock[],
+  modePreset: string,
+  options?: {
+    gapMin?: number;
+    earliestMin?: number;
+    latestMin?: number;
+    sabbathEndLimitByDay?: Record<number, number>;
+    nowIso?: string;
+  }
+): AutoSequenceResult {
+  const gapMin = options?.gapMin ?? 0;
+  const earliestMin = options?.earliestMin ?? 5 * 60 + 30;
+  const latestMin = options?.latestMin ?? 22 * 60 + 30;
+  const sabbathEndLimitByDay = options?.sabbathEndLimitByDay ?? {};
+  const nowIso = options?.nowIso ?? new Date().toISOString();
+
+  const movedMap = new Map<string, ScheduleBlock>();
+  let resolvedDayCount = 0;
+
+  for (let d = 0; d < 7; d++) {
+    const dayItems = blocks.filter(
+      (b) => !b.deletedAt && b.modePreset === modePreset && b.dayOfWeek === d
+    );
+    if (dayItems.length < 2) continue;
+
+    // Fast skip when the day already has zero overlaps
+    const sortedCheck = [...dayItems].sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+    let dayHasOverlap = false;
+    for (let i = 1; i < sortedCheck.length; i++) {
+      if (sortedCheck[i].startMin < sortedCheck[i - 1].endMin) {
+        dayHasOverlap = true;
+        break;
+      }
+    }
+    if (!dayHasOverlap) continue;
+
+    const anchors = dayItems.filter((b) => FIXED_ANCHOR_CATEGORIES.has(b.category));
+    const movable = dayItems
+      .filter((b) => !FIXED_ANCHOR_CATEGORIES.has(b.category))
+      .sort(
+        (a, b) =>
+          a.startMin - b.startMin ||
+          (a.endMin - a.startMin) - (b.endMin - b.startMin) ||
+          (CATEGORY_SEQUENCE_ORDER[a.category] ?? 99) -
+            (CATEGORY_SEQUENCE_ORDER[b.category] ?? 99) ||
+          a.id.localeCompare(b.id)
+      );
+
+    const occupied: Array<{ start: number; end: number }> = anchors.map((a) => ({
+      start: a.startMin,
+      end: a.endMin,
+    }));
+
+    let dayChanged = false;
+    for (const blk of movable) {
+      const durationMin = Math.max(15, blk.endMin - blk.startMin);
+      const sabbathCap =
+        blk.sabbathPolicy === "protect" && typeof sabbathEndLimitByDay[d] === "number"
+          ? sabbathEndLimitByDay[d]
+          : latestMin;
+      const effectiveLatest = Math.min(latestMin, Math.max(earliestMin + durationMin, sabbathCap));
+
+      const nextStart = findNearestOpenSlotSameDay(
+        blk.startMin,
+        durationMin,
+        occupied,
+        earliestMin,
+        effectiveLatest,
+        gapMin
+      );
+
+      if (nextStart !== null && nextStart !== blk.startMin) {
+        const updated: ScheduleBlock = {
+          ...blk,
+          startMin: nextStart,
+          endMin: nextStart + durationMin,
+          version: blk.version + 1,
+          updatedAt: nowIso,
+        };
+        movedMap.set(blk.id, updated);
+        occupied.push({ start: updated.startMin, end: updated.endMin });
+        dayChanged = true;
+      } else {
+        occupied.push({ start: blk.startMin, end: blk.endMin });
+      }
+    }
+
+    if (dayChanged) resolvedDayCount++;
+  }
+
+  const resolvedBlocks = blocks.map((b) => movedMap.get(b.id) ?? b);
+  return {
+    movedBlocks: Array.from(movedMap.values()),
+    resolvedBlocks,
+    resolvedDayCount,
+  };
+}
+
 /**
  * Computes proportional vertical layout & side-by-side lane packing for overlapping blocks
  * within a single day column on the Hourly Timeline view.
@@ -219,7 +437,7 @@ export function computeDayTimelineLayout(
 ): TimelinePositionedBlock[] {
   const startWindowMin = config.startHour * 60;
   const endWindowMin = config.endHour * 60;
-  const minHeight = config.minBlockHeightPx ?? 28;
+  const minHeight = config.minBlockHeightPx ?? 40;
 
   const sorted = [...dayBlocks]
     .filter((b) => !b.deletedAt && b.endMin > startWindowMin && b.startMin < endWindowMin)
@@ -227,19 +445,29 @@ export function computeDayTimelineLayout(
 
   if (sorted.length === 0) return [];
 
-  // Partition into overlap clusters so laneCount only widens inside colliding groups
+  // Helper returning the visual end minute occupied by a block (accounts for minBlockHeightPx on short blocks)
+  const visualEndMinOf = (blk: ScheduleBlock): number => {
+    const clampedStart = Math.max(startWindowMin, blk.startMin);
+    const clampedEnd = Math.min(endWindowMin, Math.max(clampedStart + 15, blk.endMin));
+    const minSpanMin = minHeight / Math.max(0.1, config.pxPerMin);
+    return Math.max(clampedEnd, clampedStart + minSpanMin - 1);
+  };
+
+  // Partition into overlap clusters (checks both actual time overlap & visual height collision)
   const clusters: ScheduleBlock[][] = [];
   let currentCluster: ScheduleBlock[] = [];
   let clusterMaxEnd = -1;
 
   for (const blk of sorted) {
-    if (currentCluster.length === 0 || blk.startMin < clusterMaxEnd) {
+    const blkStart = Math.max(startWindowMin, blk.startMin);
+    const blkVisEnd = visualEndMinOf(blk);
+    if (currentCluster.length === 0 || blkStart < clusterMaxEnd) {
       currentCluster.push(blk);
-      clusterMaxEnd = Math.max(clusterMaxEnd, blk.endMin);
+      clusterMaxEnd = Math.max(clusterMaxEnd, blkVisEnd);
     } else {
       clusters.push(currentCluster);
       currentCluster = [blk];
-      clusterMaxEnd = blk.endMin;
+      clusterMaxEnd = blkVisEnd;
     }
   }
   if (currentCluster.length > 0) clusters.push(currentCluster);
@@ -251,12 +479,14 @@ export function computeDayTimelineLayout(
     const assigned: Array<{ block: ScheduleBlock; laneIndex: number }> = [];
 
     for (const blk of cluster) {
-      let laneIndex = laneEndMins.findIndex((endMin) => endMin <= blk.startMin);
+      const blkStart = Math.max(startWindowMin, blk.startMin);
+      const blkVisEnd = visualEndMinOf(blk);
+      let laneIndex = laneEndMins.findIndex((endMin) => endMin <= blkStart);
       if (laneIndex === -1) {
         laneIndex = laneEndMins.length;
-        laneEndMins.push(blk.endMin);
+        laneEndMins.push(blkVisEnd);
       } else {
-        laneEndMins[laneIndex] = blk.endMin;
+        laneEndMins[laneIndex] = blkVisEnd;
       }
       assigned.push({ block: blk, laneIndex });
     }

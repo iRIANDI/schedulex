@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Auto-generated >500KB static data dumps built by scripts/parse-skills.ts
+    "src/lib/schedule-catalog-seed.ts",
+    "src/lib/skills-data.ts",
   ]),
 ]);
 

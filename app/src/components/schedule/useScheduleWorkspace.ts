@@ -72,6 +72,8 @@ import {
   localizeScheduleBlockTitle,
 } from "@/lib/schedule-i18n";
 import {
+  autoSequenceSameDayOverlaps,
+  countSameDayOverlaps,
   getLocalDateIso,
   getLocalMondayFirstDow,
   getWeekDatesForReference,
@@ -191,6 +193,7 @@ export function useScheduleWorkspace(
   const [boardView, setBoardView] = useState<ScheduleBoardView>("matrix");
   const [dragModeEnabled, setDragModeEnabled] = useState(false);
   const [timePopoverBlockId, setTimePopoverBlockId] = useState<string | null>(null);
+  const autoSequencedKeyRef = useRef<string>("");
 
   useEffect(() => {
     try {
@@ -370,6 +373,11 @@ export function useScheduleWorkspace(
     }
     return map;
   }, [blocks, modePreset, sabbathWindow, profile]);
+
+  const sameDayOverlapCount = useMemo(
+    () => countSameDayOverlaps(blocks, modePreset),
+    [blocks, modePreset]
+  );
 
   const nowDate = useMemo(() => new Date(nowTick), [nowTick]);
   const todayIso = useMemo(() => getLocalDateIso(nowDate), [nowDate]);
@@ -1133,6 +1141,77 @@ export function useScheduleWorkspace(
     });
   };
 
+  const handleAutoSequenceOverlaps = useCallback(async (): Promise<number> => {
+    if (!canEdit) {
+      triggerLoginModal();
+      return 0;
+    }
+    const result = autoSequenceSameDayOverlaps(blocks, modePreset, {
+      sabbathEndLimitByDay: profile.sabbathEnabled
+        ? { [profile.sabbathStartDow]: sabbathWindow.prepStartMin }
+        : undefined,
+    });
+    if (result.movedBlocks.length === 0) return 0;
+
+    const beforeById = new Map(blocks.map((b) => [b.id, b]));
+    const rollbackSnapshots = result.movedBlocks
+      .map((moved) => beforeById.get(moved.id))
+      .filter((x): x is ScheduleBlock => Boolean(x))
+      .map((orig) => ({
+        ...orig,
+        version: orig.version + 2,
+        updatedAt: new Date().toISOString(),
+      }));
+
+    await saveBlocksBatchOfflineFirst(result.movedBlocks, user?.id ?? null);
+    const movedMap = new Map(result.movedBlocks.map((b) => [b.id, b]));
+    setBlocks((prev) => prev.map((x) => movedMap.get(x.id) ?? x));
+    const pending = await getPendingOutbox();
+    setPendingSyncCount(pending.length);
+
+    notify.updated(
+      locale === "id"
+        ? `${result.movedBlocks.length} jadwal bentrok diurutkan otomatis`
+        : `Auto-sequenced ${result.movedBlocks.length} overlapping blocks`,
+      {
+        id: "auto-sequence-overlaps",
+        description:
+          locale === "id"
+            ? "Durasi dan hari tetap sama, jam ditata berurutan pada slot kosong."
+            : "Same day & duration kept; times arranged sequentially into open slots.",
+        onUndo: async () => {
+          await saveBlocksBatchOfflineFirst(rollbackSnapshots, user?.id ?? null);
+          const rbMap = new Map(rollbackSnapshots.map((b) => [b.id, b]));
+          setBlocks((prev) => prev.map((x) => rbMap.get(x.id) ?? x));
+          const p = await getPendingOutbox();
+          setPendingSyncCount(p.length);
+        },
+      }
+    );
+    return result.movedBlocks.length;
+  }, [
+    blocks,
+    canEdit,
+    locale,
+    modePreset,
+    profile.sabbathEnabled,
+    profile.sabbathStartDow,
+    sabbathWindow.prepStartMin,
+    user?.id,
+  ]);
+
+  // Automatically sequence legacy same-day colliding blocks ONCE per (profile, preset) load
+  useEffect(() => {
+    if (!workspaceReady || !canEdit || sameDayOverlapCount === 0) return;
+    const key = `${profile.id}:${modePreset}`;
+    if (autoSequencedKeyRef.current === key) return;
+    autoSequencedKeyRef.current = key;
+    const id = window.setTimeout(() => {
+      void handleAutoSequenceOverlaps();
+    }, 180);
+    return () => window.clearTimeout(id);
+  }, [workspaceReady, canEdit, sameDayOverlapCount, profile.id, modePreset, handleAutoSequenceOverlaps]);
+
   const handleNudgeBlockTime = async (block: ScheduleBlock, deltaMin: number) => {
     if (!canEdit) {
       triggerLoginModal();
@@ -1821,6 +1900,7 @@ export function useScheduleWorkspace(
     activeAgeBand,
     sabbathWindow,
     conflictsMap,
+    sameDayOverlapCount,
     todayIso,
     todayDowIdx,
     nowMinOfDay,
@@ -1843,6 +1923,7 @@ export function useScheduleWorkspace(
     handleClearAfternoonNap,
     handleSaveBlock,
     handleSaveBlocksBatch,
+    handleAutoSequenceOverlaps,
     handleNudgeBlockTime,
     handleDropBlockAt,
     handleDeleteBlock,

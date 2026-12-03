@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -10,6 +10,7 @@ import {
   Plus,
   Sparkles,
   Sunrise,
+  Wand2,
   Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -26,10 +27,27 @@ import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import {
   computeDayTimelineLayout,
   computeTimelineHourRange,
-  DEFAULT_TIMELINE_PX_PER_MIN,
   formatShortDayDate,
   minutesFromTimelineOffset,
+  TIMELINE_DENSITY_PRESETS,
+  type TimelineDensity,
 } from "@/lib/schedule-timeline";
+
+function formatTimezoneShort(offsetHours: number | undefined): string {
+  if (offsetHours === 7) return "WIB";
+  if (offsetHours === 8) return "WITA";
+  if (offsetHours === 9) return "WIT";
+  const n = Number.isFinite(offsetHours) ? Number(offsetHours) : 7;
+  return `UTC${n >= 0 ? `+${n}` : n}`;
+}
+
+function formatDurationBadge(durationMin: number, isId: boolean): string {
+  const h = Math.floor(durationMin / 60);
+  const m = durationMin % 60;
+  if (h > 0 && m > 0) return isId ? `${h}j ${m}m` : `${h}h ${m}m`;
+  if (h > 0) return isId ? `${h}j` : `${h}h`;
+  return `${m}m`;
+}
 
 interface ScheduleTimelineViewProps {
   days: string[];
@@ -46,7 +64,9 @@ interface ScheduleTimelineViewProps {
   nowMinOfDay: number;
   sabbathWindow: SunsetWindow;
   conflictsMap: Map<string, SabbathConflict>;
+  sameDayOverlapCount?: number;
   spotlightCat: ScheduleCategory | null;
+  onAutoSequenceOverlaps?: () => Promise<number>;
   onOpenBlockDrawer: (
     block: ScheduleBlock | null,
     tab: "syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit",
@@ -73,7 +93,9 @@ export function ScheduleTimelineView({
   nowMinOfDay,
   sabbathWindow,
   conflictsMap,
+  sameDayOverlapCount = 0,
   spotlightCat,
+  onAutoSequenceOverlaps,
   onOpenBlockDrawer,
   onOpenTimePopover,
   onToggleDoneToday,
@@ -82,7 +104,33 @@ export function ScheduleTimelineView({
 }: ScheduleTimelineViewProps) {
   const t = useTranslations("schedule");
   const isId = locale === "id";
-  const pxPerMin = DEFAULT_TIMELINE_PX_PER_MIN;
+
+  const [density, setDensity] = useState<TimelineDensity>("comfortable");
+  const [sequencing, setSequencing] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("hst:timeline-density");
+      if (saved === "compact" || saved === "comfortable" || saved === "spacious") {
+        setDensity(saved);
+      }
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
+
+  const handleSetDensity = (next: TimelineDensity) => {
+    setDensity(next);
+    try {
+      window.localStorage.setItem("hst:timeline-density", next);
+    } catch {
+      /* storage blocked */
+    }
+  };
+
+  const pxPerMin = TIMELINE_DENSITY_PRESETS[density];
+  const minBlockHeightPx = density === "compact" ? 36 : density === "spacious" ? 48 : 42;
+  const tzShort = formatTimezoneShort(profile.tzOffsetHours);
 
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dropPreview, setDropPreview] = useState<{ dayIdx: number; startMin: number } | null>(
@@ -113,10 +161,10 @@ export function ScheduleTimelineView({
         startHour,
         endHour,
         pxPerMin,
-        minBlockHeightPx: 30,
+        minBlockHeightPx,
       });
     });
-  }, [days, visibleBlocks, startHour, endHour, pxPerMin]);
+  }, [days, visibleBlocks, startHour, endHour, pxPerMin, minBlockHeightPx]);
 
   const effectiveDrag = canEdit && dragModeEnabled;
 
@@ -146,23 +194,76 @@ export function ScheduleTimelineView({
       aria-label={isId ? "Jadwal Tampilan Garis Waktu Jam" : "Hourly Timeline Schedule View"}
       className="overflow-hidden rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]"
     >
-      {/* Timeline Info Bar */}
+      {/* Timeline Info, Auto-Sequence & Zoom Density Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/35 px-3.5 py-2 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-          <Clock className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
-          {isId
-            ? `Garis Waktu Proporsional (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`
-            : `Proportional Hourly Timeline (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`}
-        </span>
-        <span>
-          {effectiveDrag
-            ? isId
-              ? "Mode Geser AKTIF: seret blok ke hari atau jam baru (snap 15 menit)."
-              : "Drag Mode ON: drop any unlocked block onto a new day or hour (15m snap)."
-            : isId
-              ? "Klik jam pada blok untuk ubah waktu di tempat (1 hari / seragam lintas hari)."
-              : "Click a block's time badge to adjust hours in place (single day or sync all days)."}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <Clock className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
+            {isId
+              ? `Garis Waktu Proporsional (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`
+              : `Proportional Hourly Timeline (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`}
+          </span>
+          {canEdit && sameDayOverlapCount > 0 && onAutoSequenceOverlaps && (
+            <button
+              type="button"
+              disabled={sequencing}
+              data-auto-sequence-btn
+              onClick={async () => {
+                setSequencing(true);
+                try {
+                  await onAutoSequenceOverlaps();
+                } finally {
+                  setSequencing(false);
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-1 text-[11px] font-bold text-[var(--phase-3-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              <Wand2 className="h-3 w-3" aria-hidden="true" />
+              {isId
+                ? `Urutkan Otomatis (${sameDayOverlapCount} bentrok)`
+                : `Auto-Sequence (${sameDayOverlapCount} overlaps)`}
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={isId ? "Kepadatan tinggi jam timeline" : "Timeline vertical zoom"}
+            className="inline-flex items-center rounded-[7px] border border-border bg-background/80 p-0.5"
+          >
+            {(
+              [
+                { id: "compact", labelId: "Ringkas", labelEn: "Compact" },
+                { id: "comfortable", labelId: "Nyaman", labelEn: "Comfort" },
+                { id: "spacious", labelId: "Lega", labelEn: "Spacious" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={density === opt.id}
+                onClick={() => handleSetDensity(opt.id)}
+                className={`cursor-pointer rounded-[5px] px-2 py-0.5 text-[10.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                  density === opt.id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {isId ? opt.labelId : opt.labelEn}
+              </button>
+            ))}
+          </div>
+          <span className="hidden xl:inline">
+            {effectiveDrag
+              ? isId
+                ? "Mode Geser AKTIF (snap 15m)"
+                : "Drag Mode ON (15m snap)"
+              : isId
+                ? "Klik jam untuk ubah waktu di tempat"
+                : "Click time badge to edit hours"}
+          </span>
+        </div>
       </div>
 
       {/* Responsive Scroll Wrapper */}
@@ -171,7 +272,7 @@ export function ScheduleTimelineView({
           {/* Sticky Day Header Row */}
           <div className="grid grid-cols-[54px_minmax(0,1fr)] border-b border-border bg-[var(--node-surface)] lg:grid-cols-[58px_repeat(7,minmax(0,1fr))]">
             <div className="flex items-center justify-center border-r border-border/70 px-1 py-2.5 font-mono text-[10px] font-semibold text-muted-foreground">
-              WIB
+              {tzShort}
             </div>
             {days.map((dayName, dayIdx) => {
               const count = dayLayouts[dayIdx]?.length ?? 0;
@@ -435,9 +536,10 @@ export function ScheduleTimelineView({
                     </div>
                   )}
 
-                  {/* Positioned Activity Blocks */}
+                  {/* Positioned Activity Blocks (3-Tier Title-First Readable Anatomy) */}
                   {positioned.map(({ block: b, topPx, heightPx, laneIndex, laneCount }) => {
                     const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
+                    const CatIcon = meta.icon;
                     const conflict = conflictsMap.get(b.id);
                     const doneToday = b.completedDates?.includes(todayIso);
                     const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
@@ -448,14 +550,23 @@ export function ScheduleTimelineView({
                       profile.gradeLabel,
                       activeAge
                     );
-                    const isCompact = heightPx < 54;
+                    const durationMin = Math.max(15, b.endMin - b.startMin);
+                    const cardHeight = Math.max(36, heightPx - 2);
+                    const isCompactRow = cardHeight < 58;
+                    const isSpacious = cardHeight >= 96;
+                    const isNarrowLane = laneCount > 1;
                     const canDragThis = effectiveDrag && !b.isLocked;
                     const widthPct = 100 / laneCount;
                     const leftPct = laneIndex * widthPct;
+                    const timeRangeText = `${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)}`;
+                    const fullTooltip = `${displayTitle} (${timeRangeText}, ${formatDurationBadge(durationMin, isId)})`;
 
                     return (
                       <div
                         key={b.id}
+                        data-timeline-card
+                        data-card-tier={isCompactRow ? "compact" : isSpacious ? "spacious" : "medium"}
+                        title={fullTooltip}
                         draggable={canDragThis}
                         onDragStart={(e) => {
                           if (!canDragThis) {
@@ -473,31 +584,34 @@ export function ScheduleTimelineView({
                         style={{
                           ...getCategoryCssVars(b.category),
                           transform: `translate3d(0, ${topPx}px, 0)`,
-                          height: heightPx - 2,
+                          height: cardHeight,
                           left: `calc(${leftPct}% + 3px)`,
                           width: `calc(${widthPct}% - 6px)`,
                         }}
-                        className={`schedule-block-card group absolute top-0 z-10 flex overflow-hidden rounded-[8px] border shadow-xs ${
+                        className={`schedule-block-card group absolute top-0 z-10 flex overflow-hidden rounded-[8px] border shadow-xs hover:z-30 focus-within:z-30 ${
                           canDragThis ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
                         } ${conflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
                           doneToday ? "opacity-65" : ""
                         } ${dimmedBySpotlight ? "opacity-30" : ""}`}
                       >
-                        <div
-                          aria-hidden="true"
-                          className="w-[3.5px] shrink-0"
-                          style={{ backgroundColor: meta.accentVar }}
-                        />
-
-                        <div className="flex min-w-0 flex-1 flex-col justify-between overflow-hidden px-2 py-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <div className="flex min-w-0 items-center gap-1">
-                              {canDragThis && (
-                                <GripVertical
-                                  className="h-3 w-3 shrink-0 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                              )}
+                        {isCompactRow ? (
+                          /* Tier 1 — Compact Single-Line (15–35 min): Title FIRST so short blocks stay 100% readable */
+                          <div className="flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2">
+                            {canDragThis && (
+                              <GripVertical
+                                className="h-3 w-3 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <p
+                              data-timeline-card-title
+                              className={`min-w-0 flex-1 truncate text-[11.5px] font-bold leading-tight text-foreground ${
+                                doneToday ? "line-through" : ""
+                              }`}
+                            >
+                              {displayTitle}
+                            </p>
+                            {!isNarrowLane && (
                               <button
                                 type="button"
                                 title={
@@ -515,62 +629,148 @@ export function ScheduleTimelineView({
                                   }
                                   onOpenTimePopover(b);
                                 }}
-                                className="cursor-pointer truncate rounded-[4px] bg-background/80 px-1 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+                                className="shrink-0 cursor-pointer rounded-[4px] bg-background/85 px-1 py-0.5 font-mono text-[9.5px] font-semibold leading-none tabular-nums text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
                               >
-                                {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
+                                {minutesToHHMM(b.startMin)}
                               </button>
+                            )}
+                            {conflict && (
+                              <AlertTriangle
+                                className="h-3 w-3 shrink-0 text-[var(--phase-3-accent)]"
+                                aria-label={t("nearSabbath")}
+                              />
+                            )}
+                            {canEdit ? (
+                              <button
+                                type="button"
+                                aria-label={`${t("markDone")}: ${displayTitle}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void onToggleDoneToday(
+                                    b,
+                                    e.currentTarget.closest(".schedule-block-card") as HTMLElement | null
+                                  );
+                                }}
+                                className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                                  doneToday
+                                    ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                                    : "border-border bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
+                                }`}
+                              >
+                                <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+                              </button>
+                            ) : (
+                              <Lock className="h-2.5 w-2.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            )}
+                          </div>
+                        ) : (
+                          /* Tier 2 (45–65m) & Tier 3 (75m+): Generous multi-row anatomy with zero title clipping */
+                          <div className="flex min-w-0 flex-1 flex-col justify-between overflow-hidden px-2.5 py-1.5">
+                            <div className="flex items-center justify-between gap-1">
+                              <div className="flex min-w-0 items-center gap-1">
+                                {canDragThis && (
+                                  <GripVertical
+                                    className="h-3 w-3 shrink-0 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <button
+                                  type="button"
+                                  title={
+                                    canEdit
+                                      ? isId
+                                        ? "Klik untuk ubah jam (1 hari / seragam)"
+                                        : "Click to adjust time (single day / sync all)"
+                                      : t("guestReadOnlyBadge")
+                                  }
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!canEdit) {
+                                      onRequireLogin();
+                                      return;
+                                    }
+                                    onOpenTimePopover(b);
+                                  }}
+                                  className="cursor-pointer truncate rounded-[4px] bg-background/85 px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                  {isNarrowLane ? minutesToHHMM(b.startMin) : timeRangeText}
+                                </button>
+                                {isSpacious && !isNarrowLane && (
+                                  <span className="shrink-0 font-mono text-[9.5px] font-semibold tabular-nums text-muted-foreground">
+                                    {formatDurationBadge(durationMin, isId)}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1">
+                                {conflict && (
+                                  <AlertTriangle
+                                    className="h-3 w-3 text-[var(--phase-3-accent)]"
+                                    aria-label={t("nearSabbath")}
+                                  />
+                                )}
+                                {!isNarrowLane && b.category !== "rest" && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Quiz: ${displayTitle}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenBlockDrawer(b, "quiz");
+                                    }}
+                                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring"
+                                  >
+                                    <Zap className="h-3 w-3" aria-hidden="true" />
+                                  </button>
+                                )}
+                                {canEdit ? (
+                                  <button
+                                    type="button"
+                                    aria-label={`${t("markDone")}: ${displayTitle}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void onToggleDoneToday(
+                                        b,
+                                        e.currentTarget.closest(".schedule-block-card") as HTMLElement | null
+                                      );
+                                    }}
+                                    className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-[5px] border transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                                      doneToday
+                                        ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                                        : "border-border bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
+                                    }`}
+                                  >
+                                    <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+                                  </button>
+                                ) : (
+                                  <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-hidden="true" />
+                                )}
+                              </div>
                             </div>
 
-                            <div className="flex shrink-0 items-center gap-0.5">
-                              {conflict && (
-                                <AlertTriangle
-                                  className="h-3 w-3 text-[var(--phase-3-accent)]"
-                                  aria-label={t("nearSabbath")}
-                                />
-                              )}
-                              {!isCompact && b.category !== "rest" && (
-                                <button
-                                  type="button"
-                                  aria-label={`Quiz: ${displayTitle}`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onOpenBlockDrawer(b, "quiz");
+                            <div className="mt-1 space-y-1">
+                              <p
+                                data-timeline-card-title
+                                className={`line-clamp-2 text-[12px] font-bold leading-snug text-foreground ${
+                                  doneToday ? "line-through" : ""
+                                }`}
+                              >
+                                {displayTitle}
+                              </p>
+                              {isSpacious && !isNarrowLane && (
+                                <span
+                                  className="inline-flex max-w-full items-center gap-1 truncate rounded-[5px] px-1.5 py-0.5 text-[9.5px] font-bold leading-none"
+                                  style={{
+                                    backgroundColor: meta.accentVar,
+                                    color: "var(--phase-on-accent)",
                                   }}
-                                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring"
                                 >
-                                  <Zap className="h-3 w-3" aria-hidden="true" />
-                                </button>
-                              )}
-                              {canEdit ? (
-                                <button
-                                  type="button"
-                                  aria-label={`${t("markDone")}: ${displayTitle}`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    void onToggleDoneToday(b, e.currentTarget.closest(".schedule-block-card") as HTMLElement | null);
-                                  }}
-                                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-[4px] border transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                                    doneToday
-                                      ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
-                                      : "border-border bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
-                                  }`}
-                                >
-                                  <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
-                                </button>
-                              ) : (
-                                <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-hidden="true" />
+                                  <CatIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                  <span className="truncate">{t(`cat_${b.category}`)}</span>
+                                </span>
                               )}
                             </div>
                           </div>
-
-                          <p
-                            className={`truncate text-[11px] font-bold leading-tight text-foreground ${
-                              doneToday ? "line-through" : ""
-                            }`}
-                          >
-                            {displayTitle}
-                          </p>
-                        </div>
+                        )}
                       </div>
                     );
                   })}

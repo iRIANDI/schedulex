@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ScheduleBlock } from "@/types/schedule";
 import {
+  autoSequenceSameDayOverlaps,
   buildTimeAdjustmentUpdates,
   computeDayTimelineLayout,
   computeTimelineHourRange,
+  countSameDayOverlaps,
   findSimilarBlocks,
   formatShortDayDate,
   getLocalDateIso,
@@ -160,5 +162,98 @@ describe("schedule-timeline domain engine", () => {
 
     expect(formatShortDayDate(week[3], "id")).toBe("3 Des");
     expect(formatShortDayDate(week[3], "en")).toBe("Dec 3");
+  });
+
+  it("auto-sequences colliding same-day activities into consecutive open slots without touching clean days", () => {
+    const monNap = makeBlock({
+      id: "mon-nap",
+      dayOfWeek: 0,
+      category: "rest",
+      objectTitle: "Tidur Siang",
+      startMin: 14 * 60,
+      endMin: 14 * 60 + 45,
+    });
+    const monMath = makeBlock({
+      id: "mon-math",
+      dayOfWeek: 0,
+      category: "math",
+      objectTitle: "Matematika",
+      startMin: 15 * 60,
+      endMin: 15 * 60 + 30,
+      isLocked: true,
+    });
+    const monPiano = makeBlock({
+      id: "mon-piano",
+      dayOfWeek: 0,
+      category: "music",
+      objectTitle: "Piano",
+      startMin: 15 * 60,
+      endMin: 15 * 60 + 30,
+      isLocked: true,
+    });
+    const tueClean = makeBlock({
+      id: "tue-clean",
+      dayOfWeek: 1,
+      category: "math",
+      objectTitle: "Matematika Selasa",
+      startMin: 15 * 60,
+      endMin: 15 * 60 + 30,
+    });
+
+    const all = [monNap, monMath, monPiano, tueClean];
+    expect(countSameDayOverlaps(all, "normal")).toBe(2);
+
+    const res = autoSequenceSameDayOverlaps(all, "normal", { nowIso: "2026-12-04T00:00:00Z" });
+    expect(res.resolvedDayCount).toBe(1);
+    expect(res.movedBlocks).toHaveLength(1);
+    expect(res.movedBlocks[0].id).toBe("mon-piano");
+    expect(res.movedBlocks[0].startMin).toBe(15 * 60 + 30);
+    expect(res.movedBlocks[0].endMin).toBe(16 * 60);
+
+    // Non-overlapping day & non-colliding blocks remain untouched
+    expect(countSameDayOverlaps(res.resolvedBlocks, "normal")).toBe(0);
+    expect(res.resolvedBlocks.find((b) => b.id === "tue-clean")?.startMin).toBe(15 * 60);
+  });
+
+  it("shifts Friday activity earlier before Sabbath sunset anchor when overlapping", () => {
+    const friNap = makeBlock({
+      id: "fri-nap",
+      dayOfWeek: 4,
+      category: "rest",
+      objectTitle: "Tidur Siang",
+      startMin: 12 * 60 + 30,
+      endMin: 13 * 60 + 15,
+    });
+    const friBadminton = makeBlock({
+      id: "fri-badminton",
+      dayOfWeek: 4,
+      category: "sports",
+      objectTitle: "Les Badminton",
+      startMin: 16 * 60,
+      endMin: 18 * 60,
+      sabbathPolicy: "protect",
+    });
+    const friSunset = makeBlock({
+      id: "fri-sunset",
+      dayOfWeek: 4,
+      category: "sabbath",
+      objectTitle: "Sunset: Ibadah Pembukaan Sabat",
+      startMin: 17 * 60 + 32,
+      endMin: 18 * 60 + 32,
+      isLocked: true,
+      sabbathPolicy: "worship_allowed",
+    });
+
+    const res = autoSequenceSameDayOverlaps([friNap, friBadminton, friSunset], "normal", {
+      sabbathEndLimitByDay: { 4: 17 * 60 + 2 },
+      nowIso: "2026-12-04T00:00:00Z",
+    });
+
+    expect(countSameDayOverlaps(res.resolvedBlocks, "normal")).toBe(0);
+    const movedBadminton = res.resolvedBlocks.find((b) => b.id === "fri-badminton")!;
+    expect(movedBadminton.endMin).toBeLessThanOrEqual(17 * 60 + 2);
+    expect(movedBadminton.endMin - movedBadminton.startMin).toBe(120);
+    // Sabbath anchor never moves
+    expect(res.resolvedBlocks.find((b) => b.id === "fri-sunset")?.startMin).toBe(17 * 60 + 32);
   });
 });

@@ -6,7 +6,9 @@ import { generateUlid } from "@/lib/ulid";
 import {
   chargeQrisViaGateway,
   computePriceIdr,
+  expireStalePendingOrders,
   loadPaymentGatewayConfig,
+  resolvePublicCallbackOrigin,
 } from "@/lib/payment-gateway";
 
 const CheckoutSchema = z.object({
@@ -43,17 +45,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Database server belum siap." }, { status: 500 });
   }
 
+  // Anti-Hold-Forever: expire any stale overdue pending orders for this user first
+  await expireStalePendingOrders(user.id);
+
   const cfg = await loadPaymentGatewayConfig();
   const { planTier, billingCycle } = parsed.data;
   const amountIdr = computePriceIdr(cfg, planTier, billingCycle);
   const orderId = generateUlid();
   const orderCode = `NPRO-SCH-${orderId.slice(-10)}`;
 
-  const appOrigin =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    request.nextUrl.origin ||
-    "https://schedulex-seven.vercel.app";
-  const callbackUrl = `${appOrigin.replace(/\/+$/, "")}/api/webhooks/neriahpro-midtrans`;
+  const appOrigin = resolvePublicCallbackOrigin({
+    envCallbackOrigin: process.env.PAYMENT_CALLBACK_ORIGIN,
+    forwardedHost: request.headers.get("x-forwarded-host"),
+    requestOrigin: request.nextUrl.origin,
+    envPublicAppUrl: process.env.NEXT_PUBLIC_APP_URL,
+  });
+  const callbackUrl = `${appOrigin}/api/webhooks/neriahpro-midtrans`;
 
   const customerName =
     String(
@@ -74,7 +81,11 @@ export async function POST(request: NextRequest) {
     callbackUrl,
   });
 
+  // Never create a zombie `pending` order if the gateway failed to issue a payable QRIS/checkout
+  const initialStatus = charge.connected ? "pending" : "failed";
   const nowIso = new Date().toISOString();
+  const effectiveCallbackUrl = charge.callbackUrlUsed || callbackUrl;
+
   const { error: insertErr } = await db.from("saas_payment_orders").insert({
     id: orderId,
     order_code: orderCode,
@@ -86,7 +97,7 @@ export async function POST(request: NextRequest) {
     currency: "IDR",
     payment_method: "qris_neriahpro",
     merchant_display_name: cfg.merchantDisplayName || "Neriah Pro",
-    status: "pending",
+    status: initialStatus,
     proxy_provider: charge.proxyProvider,
     proxy_transaction_id: charge.proxyTransactionId,
     qris_image_url: charge.qrisImageUrl,
@@ -95,7 +106,7 @@ export async function POST(request: NextRequest) {
     expires_at: charge.expiresAt,
     metadata: {
       customerName,
-      callbackUrl,
+      callbackUrl: effectiveCallbackUrl,
       connected: charge.connected,
       ...(charge.warning ? { warning: charge.warning } : {}),
     },
@@ -118,12 +129,13 @@ export async function POST(request: NextRequest) {
     billingCycle,
     amountIdr,
     merchantDisplayName: cfg.merchantDisplayName || "Neriah Pro",
-    status: "pending",
+    status: initialStatus,
     connected: charge.connected,
     qrisImageUrl: charge.qrisImageUrl,
     qrisString: charge.qrisString,
     checkoutUrl: charge.checkoutUrl,
     expiresAt: charge.expiresAt,
+    serverNowIso: nowIso,
     warning: charge.warning || null,
   });
 }

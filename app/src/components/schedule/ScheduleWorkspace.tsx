@@ -846,7 +846,9 @@ export function ScheduleWorkspace() {
           nowMinOfDay={ws.nowMinOfDay}
           sabbathWindow={ws.sabbathWindow}
           conflictsMap={ws.conflictsMap}
+          sameDayOverlapCount={ws.sameDayOverlapCount}
           spotlightCat={ws.spotlightCat}
+          onAutoSequenceOverlaps={ws.handleAutoSequenceOverlaps}
           onOpenBlockDrawer={ws.openBlockDrawer}
           onOpenTimePopover={(blk) => ws.setTimePopoverBlockId(blk.id)}
           onToggleDoneToday={ws.handleToggleDoneToday}

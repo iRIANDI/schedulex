@@ -14,6 +14,7 @@ import {
 } from "./age-progression";
 import { computeWeeklySabbathWindow } from "./sunset-sabbath";
 import { formatUserGradeLabel, inferExactGradeForAge } from "./schedule-i18n";
+import { autoSequenceSameDayOverlaps } from "./schedule-timeline";
 import { deterministicUlid, generateUlid } from "./ulid";
 
 export const DEFAULT_PROFILE_ID = deterministicUlid("profile:default-learner", 1700000000000);
@@ -722,7 +723,12 @@ export function generateDynamicScheduleTemplate(
       }
     }
 
-    return blocks;
+    return autoSequenceSameDayOverlaps(blocks, modePreset, {
+      sabbathEndLimitByDay: profile.sabbathEnabled
+        ? { [profile.sabbathStartDow]: sabbathWin.prepStartMin }
+        : undefined,
+      nowIso,
+    }).resolvedBlocks;
   }
 
   // Core rotating priority tracks on Mon–Thu (0..3) covering all 6 priority skill clusters
@@ -1018,7 +1024,12 @@ export function generateDynamicScheduleTemplate(
     )
   );
 
-  return blocks;
+  return autoSequenceSameDayOverlaps(blocks, modePreset, {
+    sabbathEndLimitByDay: profile.sabbathEnabled
+      ? { [profile.sabbathStartDow]: sabbathWin.prepStartMin }
+      : undefined,
+    nowIso,
+  }).resolvedBlocks;
 }
 
 /**

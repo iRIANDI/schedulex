@@ -15,6 +15,8 @@ import {
   ExternalLink,
   Copy,
   AlertTriangle,
+  RefreshCw,
+  XCircle,
 } from "lucide-react";
 import { useAuth } from "./auth/auth-provider";
 import { triggerLoginModal } from "./auth/login-button";
@@ -37,19 +39,21 @@ interface QrisOrderState {
   billingCycle: "monthly" | "annual";
   amountIdr: number;
   merchantDisplayName: string;
-  status: "pending" | "paid" | "expired" | "failed";
+  status: "pending" | "paid" | "expired" | "cancelled" | "failed";
   connected: boolean;
   qrisImageUrl: string | null;
   qrisString: string | null;
   checkoutUrl: string | null;
   expiresAt: string;
+  serverNowIso?: string;
   warning: string | null;
 }
 
-interface PricingModalProps {
-  onClose: () => void;
-  highlightTier?: "basic" | "pro";
-  contextReason?: string;
+function formatCountdownMMSS(totalSec: number): string {
+  const clamped = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 export function QrisCheckoutView({
@@ -57,23 +61,48 @@ export function QrisCheckoutView({
   isId,
   onPaid,
   onBack,
+  onRetry,
 }: {
   order: QrisOrderState;
   isId: boolean;
   onPaid: () => void;
   onBack: () => void;
+  onRetry?: () => void;
 }) {
-  const [status, setStatus] = useState(order.status);
+  const initialStatus: QrisOrderState["status"] = order.connected ? order.status : "failed";
+  const [status, setStatus] = useState<QrisOrderState["status"]>(initialStatus);
   const tt = useTranslations("toast");
   const [copiedCode, setCopiedCode] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  // Clock-skew compensated countdown (Anti-Hold-Forever)
+  const [initialTotalSec] = useState(() => {
+    const startMs = order.serverNowIso ? Date.parse(order.serverNowIso) : Date.now();
+    const expMs = Date.parse(order.expiresAt);
+    if (!Number.isFinite(expMs) || !Number.isFinite(startMs)) return 15 * 60;
+    return Math.max(1, Math.round((expMs - startMs) / 1000));
+  });
+  const [deadlineClientMs] = useState(() => {
+    const startMs = order.serverNowIso ? Date.parse(order.serverNowIso) : Date.now();
+    const expMs = Date.parse(order.expiresAt);
+    const remainingMs =
+      Number.isFinite(expMs) && Number.isFinite(startMs)
+        ? Math.max(0, expMs - startMs)
+        : 15 * 60 * 1000;
+    return Date.now() + remainingMs;
+  });
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    Math.max(0, Math.ceil((deadlineClientMs - Date.now()) / 1000))
+  );
 
   const pollStatus = async () => {
     setChecking(true);
     try {
-      const res = await fetch(`/api/payments/status?orderCode=${encodeURIComponent(order.orderCode)}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/payments/status?orderCode=${encodeURIComponent(order.orderCode)}`,
+        { cache: "no-store" }
+      );
       if (res.ok) {
         const json = (await res.json()) as { status?: QrisOrderState["status"] };
         if (json.status) {
@@ -92,14 +121,60 @@ export function QrisCheckoutView({
     }
   };
 
+  const handleCancelOrder = async () => {
+    setCancelling(true);
+    try {
+      const res = await fetch("/api/payments/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderCode: order.orderCode }),
+      });
+      if (res.ok) {
+        setStatus("cancelled");
+        notify.info(isId ? "Pembayaran dibatalkan" : "Payment cancelled", {
+          id: `pay-cancel-${order.orderCode}`,
+          description: isId
+            ? `Order ${order.orderCode} ditutup dengan aman.`
+            : `Order ${order.orderCode} has been safely cancelled.`,
+        });
+      } else {
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        notify.error(j.error || (isId ? "Gagal membatalkan order." : "Failed to cancel order."));
+      }
+    } catch {
+      notify.error(tt("networkError"));
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  // Live 1-second countdown — auto-expires cleanly at 00:00 (Anti-Hold-Forever!)
   useEffect(() => {
-    if (status === "paid") return;
-    const timer = setInterval(() => {
+    if (status !== "pending" || !order.connected) return;
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((deadlineClientMs - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem <= 0) {
+        setStatus("expired");
+        void fetch(`/api/payments/status?orderCode=${encodeURIComponent(order.orderCode)}`, {
+          cache: "no-store",
+        }).catch(() => {});
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [deadlineClientMs, order.connected, order.orderCode, status]);
+
+  // Status polling runs ONLY while active & payable (`pending` + `connected` + countdown > 0)
+  useEffect(() => {
+    if (status !== "pending" || !order.connected || secondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
       void pollStatus();
     }, 5000);
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order.orderCode, status]);
+  }, [order.orderCode, order.connected, status]);
 
   const qrRenderUrl =
     order.qrisImageUrl ||
@@ -107,17 +182,21 @@ export function QrisCheckoutView({
       ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(order.qrisString)}`
       : null);
 
+  const progressRatio =
+    initialTotalSec > 0 ? Math.max(0, Math.min(1, secondsLeft / initialTotalSec)) : 0;
+  const isUrgent = secondsLeft > 0 && secondsLeft <= 120;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/55 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/55 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <QrCode className="h-5 w-5 text-[var(--phase-2-accent)]" />
+          <QrCode className="h-5 w-5 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
           <div>
             <p className="text-xs font-bold text-foreground">
-              QRIS Resmi · Merchant: {order.merchantDisplayName}
+              QRIS Resmi — Merchant: {order.merchantDisplayName}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Midtrans Production Gateway · GoPay, OVO, DANA, ShopeePay, BCA, Mandiri, BRI, BNI
+              Midtrans Production Gateway (GoPay, OVO, DANA, ShopeePay, BCA, Mandiri, BRI, BNI)
             </p>
           </div>
         </div>
@@ -128,7 +207,7 @@ export function QrisCheckoutView({
 
       {status === "paid" ? (
         <div className="space-y-3 rounded-[12px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] p-6 text-center">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-[var(--phase-2-accent)]" />
+          <CheckCircle2 className="mx-auto h-12 w-12 text-[var(--phase-2-accent)]" aria-hidden="true" />
           <h3 className="text-lg font-bold text-foreground">
             {isId ? "Pembayaran Berhasil! Paket Aktif." : "Payment Confirmed! Plan Upgraded."}
           </h3>
@@ -136,33 +215,73 @@ export function QrisCheckoutView({
             Order <span className="font-mono font-semibold">{order.orderCode}</span> telah terverifikasi otomatis.
           </p>
         </div>
-      ) : (
+      ) : status === "expired" || status === "cancelled" ? (
+        <div className="space-y-4 rounded-[12px] border border-[var(--node-border)] bg-background p-6 text-center">
+          <XCircle
+            className={`mx-auto h-11 w-11 ${
+              status === "expired" ? "text-[var(--phase-3-accent)]" : "text-muted-foreground"
+            }`}
+            aria-hidden="true"
+          />
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-foreground">
+              {status === "expired"
+                ? isId
+                  ? "Batas Waktu QRIS Berakhir"
+                  : "QRIS Payment Window Expired"
+                : isId
+                  ? "Pembayaran Dibatalkan"
+                  : "Payment Cancelled"}
+            </h3>
+            <p className="mx-auto max-w-[46ch] text-xs leading-relaxed text-muted-foreground">
+              {status === "expired"
+                ? isId
+                  ? `Order ${order.orderCode} otomatis ditutup agar tidak menggantung (anti-hold). Tidak ada saldo yang terpotong.`
+                  : `Order ${order.orderCode} was automatically closed to prevent indefinite holds. No funds were charged.`
+                : isId
+                  ? `Order ${order.orderCode} sudah dibatalkan dengan aman. Anda bisa memilih paket lain atau membuat kode QRIS baru kapan saja.`
+                  : `Order ${order.orderCode} has been cancelled cleanly. You can pick another plan or generate a fresh QRIS code anytime.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {onRetry && (
+              <ActionButton
+                onClick={onRetry}
+                icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--phase-0-accent)] px-4 py-2 text-xs font-bold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+              >
+                {isId ? "Buat Kode QRIS Baru" : "Generate New QRIS"}
+              </ActionButton>
+            )}
+            <button
+              type="button"
+              onClick={onBack}
+              className="cursor-pointer rounded-[8px] border border-border px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              {isId ? "Ganti Paket" : "Change Plan"}
+            </button>
+          </div>
+        </div>
+      ) : status === "failed" || !qrRenderUrl ? (
         <div className="flex flex-col items-center gap-4 rounded-[12px] border border-[var(--node-border)] bg-background p-5 text-center">
-          {qrRenderUrl ? (
-            <div className="rounded-[12px] border border-border bg-white p-3 shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element -- dynamic Midtrans/QRIS image URL */}
-              <img
-                src={qrRenderUrl}
-                alt={`QRIS ${order.merchantDisplayName}`}
-                className="h-56 w-56 object-contain"
-              />
-              <p className="mt-2 text-[11px] font-bold tracking-wide text-zinc-900">
-                NMID · {order.merchantDisplayName.toUpperCase()}
+          <div
+            role="alert"
+            className="w-full space-y-2 rounded-[10px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/60 p-4 text-left text-xs"
+          >
+            <div className="flex items-start gap-2 font-semibold text-[var(--phase-3-accent)]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isId
+                  ? "QRIS belum diterbitkan oleh Proxy Neriah Pro (Order otomatis ditandai gagal — tidak menggantung)"
+                  : "QRIS was not issued by Neriah Pro Proxy (Order closed cleanly — no indefinite hold)"}
+              </span>
+            </div>
+            {order.warning && (
+              <p className="break-words text-[11px] leading-relaxed text-foreground/85">
+                {order.warning}
               </p>
-            </div>
-          ) : (
-            <div className="w-full space-y-2 rounded-[10px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/60 p-4 text-left text-xs">
-              <div className="flex items-start gap-2 font-semibold text-[var(--phase-3-accent)]">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  {isId
-                    ? "Order sudah tercatat di Backend Admin (Menunggu koneksi kunci Proxy Neriah Pro)"
-                    : "Order logged in Admin Backend (Awaiting Neriah Pro Proxy Key setup)"}
-                </span>
-              </div>
-              {order.warning && <p className="text-[11px] text-muted-foreground">{order.warning}</p>}
-            </div>
-          )}
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
             <span className="rounded-[6px] border border-border bg-secondary px-2.5 py-1 font-mono text-[11px] text-foreground">
@@ -175,14 +294,109 @@ export function QrisCheckoutView({
                 setCopiedCode(true);
                 setTimeout(() => setCopiedCode(false), 1800);
               }}
-              className="inline-flex items-center gap-1 rounded-[6px] border border-border px-2.5 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-border px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
             >
               {copiedCode ? <Check className="h-3 w-3 text-[var(--phase-2-accent)]" /> : <Copy className="h-3 w-3" />}
-              {copiedCode ? "Tersalin" : "Salin Kode"}
+              {copiedCode ? (isId ? "Tersalin" : "Copied") : isId ? "Salin Kode" : "Copy Code"}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {onRetry && (
+              <ActionButton
+                onClick={onRetry}
+                icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--phase-0-accent)] px-4 py-2 text-xs font-bold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+              >
+                {isId ? "Coba Lagi" : "Try Again"}
+              </ActionButton>
+            )}
+            <button
+              type="button"
+              onClick={onBack}
+              className="cursor-pointer rounded-[8px] border border-border px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              {isId ? "Ganti Paket" : "Change Plan"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-4 rounded-[12px] border border-[var(--node-border)] bg-background p-5 text-center">
+          {/* Anti-Hold-Forever Live Countdown Rail */}
+          <div
+            data-payment-countdown
+            className={`w-full rounded-[10px] border px-3.5 py-2.5 ${
+              isUrgent
+                ? "border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/55"
+                : "border-border bg-secondary/45"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <Clock
+                  className={`h-3.5 w-3.5 ${
+                    isUrgent ? "text-[var(--phase-3-accent)]" : "text-[var(--phase-2-accent)]"
+                  }`}
+                  aria-hidden="true"
+                />
+                {isId ? "Batas waktu bayar otomatis batal" : "Auto-cancel countdown"}
+              </span>
+              <span
+                className={`font-mono text-sm font-bold tabular-nums ${
+                  isUrgent ? "text-[var(--phase-3-accent)]" : "text-foreground"
+                }`}
+              >
+                {formatCountdownMMSS(secondsLeft)}
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border/70">
+              <div
+                aria-hidden="true"
+                className={`today-path-fill h-full w-full origin-left rounded-full ${
+                  isUrgent ? "bg-[var(--phase-3-accent)]" : "bg-[var(--phase-2-accent)]"
+                }`}
+                style={{ transform: `scaleX(${progressRatio})` }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-[12px] border border-border bg-white p-3.5 shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element -- dynamic Midtrans/QRIS image URL */}
+            <img
+              src={qrRenderUrl}
+              alt={`QRIS ${order.merchantDisplayName}`}
+              className="h-56 w-56 object-contain"
+            />
+            <p className="mt-2 text-[11px] font-bold tracking-wide text-zinc-900">
+              NMID — {order.merchantDisplayName.toUpperCase()}
+            </p>
+          </div>
+
+          <ol className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+            <li>1. {isId ? "Buka GoPay / OVO / DANA / M-Banking" : "Open any QRIS e-wallet or bank app"}</li>
+            <li>2. {isId ? "Pindai kode QRIS di atas" : "Scan the QRIS code above"}</li>
+            <li>3. {isId ? "Paket aktif otomatis" : "Plan upgrades automatically"}</li>
+          </ol>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="rounded-[6px] border border-border bg-secondary px-2.5 py-1 font-mono text-[11px] text-foreground">
+              {order.orderCode}
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(order.orderCode);
+                setCopiedCode(true);
+                setTimeout(() => setCopiedCode(false), 1800);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-border px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {copiedCode ? <Check className="h-3 w-3 text-[var(--phase-2-accent)]" /> : <Copy className="h-3 w-3" />}
+              {copiedCode ? (isId ? "Tersalin" : "Copied") : isId ? "Salin Kode" : "Copy Code"}
             </button>
             <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Clock className="h-3 w-3" />
-              {isId ? "Cek status otomatis tiap 5 detik" : "Auto-checking every 5s"}
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              {isId ? "Sinkron status tiap 5 detik" : "Syncing every 5s"}
             </span>
           </div>
 
@@ -194,29 +408,37 @@ export function QrisCheckoutView({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
               >
-                <ExternalLink className="h-3.5 w-3.5" />
-                {isId ? "Buka Halaman Pembayaran Neriah Pro" : "Open Neriah Pro Checkout"}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? "Buka Halaman Pembayaran" : "Open Payment Page"}
               </a>
             )}
             <ActionButton
               loading={checking}
               onClick={pollStatus}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-4 py-2 text-xs font-semibold text-[var(--phase-2-accent)]"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-4 py-2 text-xs font-semibold text-[var(--phase-2-accent)] transition-opacity hover:opacity-90"
             >
-              {isId ? "Saya Sudah Bayar · Cek Status" : "I've Paid · Check Status"}
+              {isId ? "Saya Sudah Bayar (Cek Status)" : "I've Paid (Check Status)"}
             </ActionButton>
-            <button
-              type="button"
-              onClick={onBack}
-              className="rounded-[8px] border border-border px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
+            <ActionButton
+              loading={cancelling}
+              onClick={handleCancelOrder}
+              data-cancel-order
+              icon={<XCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15"
             >
-              {isId ? "Ganti Paket" : "Change Plan"}
-            </button>
+              {isId ? "Batalkan Pesanan" : "Cancel Order"}
+            </ActionButton>
           </div>
         </div>
       )}
     </div>
   );
+}
+
+interface PricingModalProps {
+  onClose: () => void;
+  highlightTier?: "basic" | "pro";
+  contextReason?: string;
 }
 
 function PricingModalContent({ onClose, highlightTier, contextReason }: PricingModalProps) {
@@ -240,6 +462,10 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
 
   useEffect(() => {
     animateSurfaceEntrance(surfaceRef.current);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
     fetch("/api/payments/plans")
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
@@ -247,7 +473,8 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
         if (j?.merchantDisplayName) setMerchantName(j.merchantDisplayName);
       })
       .catch(() => {});
-  }, []);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const handleStartCheckout = async (tier: "basic" | "pro") => {
     if (!user) {
@@ -271,10 +498,20 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
         return;
       }
       setActiveOrder(json);
-      notify.created(tt("checkoutReady"), {
-        id: `pay-${json.orderCode}`,
-        description: tt("checkoutReadyDesc", { code: json.orderCode, merchant: json.merchantDisplayName }),
-      });
+      if (json.connected) {
+        notify.created(tt("checkoutReady"), {
+          id: `pay-${json.orderCode}`,
+          description: tt("checkoutReadyDesc", { code: json.orderCode, merchant: json.merchantDisplayName }),
+        });
+      } else {
+        notify.error(
+          isId ? "Koneksi QRIS Neriah Pro gagal" : "Neriah Pro QRIS gateway error",
+          {
+            id: `pay-err-${json.orderCode}`,
+            description: json.warning || undefined,
+          }
+        );
+      }
     } catch {
       setErrMsg(tt("networkError"));
       notify.error(tt("networkError"), { onRetry: () => handleStartCheckout(tier) });
@@ -292,6 +529,9 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
     >
       <div
         ref={surfaceRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isId ? "Pembayaran Paket ScheduleX" : "ScheduleX Plan Checkout"}
         className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-[16px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5 shadow-2xl sm:p-6"
       >
         <button
@@ -323,12 +563,14 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
 
         {activeOrder ? (
           <QrisCheckoutView
+            key={activeOrder.orderCode}
             order={activeOrder}
             isId={isId}
             onPaid={() => {
               void refreshPlan();
             }}
             onBack={() => setActiveOrder(null)}
+            onRetry={() => void handleStartCheckout(activeOrder.planTier)}
           />
         ) : (
           <>

@@ -36,10 +36,96 @@ export async function GET(request: NextRequest) {
 
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
-  // If still pending and direct Midtrans server key exists, check live Midtrans status endpoint
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  // Anti-Hold-Forever: automatically expire overdue pending orders right on status check
+  if (order.status === "pending" && order.expires_at) {
+    const expMs = Date.parse(String(order.expires_at));
+    if (Number.isFinite(expMs) && nowMs >= expMs) {
+      await db
+        .from("saas_payment_orders")
+        .update({ status: "expired", updated_at: nowIso })
+        .eq("id", order.id)
+        .eq("status", "pending");
+      return NextResponse.json({
+        ok: true,
+        orderCode: order.order_code,
+        status: "expired",
+        planTier: order.plan_tier,
+        amountIdr: order.amount_idr,
+        merchantDisplayName: order.merchant_display_name,
+        paidAt: order.paid_at,
+        expiresAt: order.expires_at,
+        serverNowIso: nowIso,
+      });
+    }
+  }
+
+  // If still pending, check upstream gateway status (both Neriah Pro Proxy status endpoint and Midtrans Direct)
   if (order.status === "pending") {
     const cfg = await loadPaymentGatewayConfig();
-    if (cfg.mode === "midtrans_direct" && cfg.midtransServerKey) {
+    if (cfg.mode === "neriahpro_proxy" && cfg.neriahproStatusUrl && cfg.neriahproApiKey) {
+      try {
+        const sep = cfg.neriahproStatusUrl.includes("?") ? "&" : "?";
+        const res = await fetch(
+          `${cfg.neriahproStatusUrl}${sep}order_code=${encodeURIComponent(orderCode)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${cfg.neriahproApiKey}`,
+              Accept: "application/json",
+            },
+            signal: AbortSignal.timeout(4500),
+          }
+        );
+        if (res.ok) {
+          const json = (await res.json()) as {
+            status?: string;
+            transaction_status?: string;
+            transaction_id?: string;
+          };
+          const upstream = String(json.transaction_status || json.status || "").toLowerCase();
+          if (upstream === "settlement" || upstream === "capture" || upstream === "paid") {
+            await settleOrderAndUpgradeUser({
+              orderCode,
+              proxyTransactionId: json.transaction_id || null,
+              verifiedBy: "neriahpro_status_poll",
+            });
+            return NextResponse.json({
+              ok: true,
+              orderCode,
+              status: "paid",
+              planTier: order.plan_tier,
+              paidAt: nowIso,
+              serverNowIso: nowIso,
+            });
+          }
+          if (upstream === "expire" || upstream === "expired" || upstream === "cancel" || upstream === "cancelled" || upstream === "deny") {
+            const mapped =
+              upstream === "expire" || upstream === "expired"
+                ? "expired"
+                : upstream === "cancel" || upstream === "cancelled"
+                  ? "cancelled"
+                  : "failed";
+            await db
+              .from("saas_payment_orders")
+              .update({ status: mapped, updated_at: nowIso })
+              .eq("id", order.id)
+              .eq("status", "pending");
+            return NextResponse.json({
+              ok: true,
+              orderCode,
+              status: mapped,
+              planTier: order.plan_tier,
+              expiresAt: order.expires_at,
+              serverNowIso: nowIso,
+            });
+          }
+        }
+      } catch {
+        // Neriah Pro status endpoint is optional; webhook still handles instant settlement
+      }
+    } else if (cfg.mode === "midtrans_direct" && cfg.midtransServerKey) {
       try {
         const statusBase = cfg.midtransIsProduction
           ? "https://api.midtrans.com/v2"
@@ -65,7 +151,33 @@ export async function GET(request: NextRequest) {
               orderCode,
               status: "paid",
               planTier: order.plan_tier,
-              paidAt: new Date().toISOString(),
+              paidAt: nowIso,
+              serverNowIso: nowIso,
+            });
+          }
+          if (
+            json.transaction_status === "expire" ||
+            json.transaction_status === "cancel" ||
+            json.transaction_status === "deny"
+          ) {
+            const mapped =
+              json.transaction_status === "expire"
+                ? "expired"
+                : json.transaction_status === "cancel"
+                  ? "cancelled"
+                  : "failed";
+            await db
+              .from("saas_payment_orders")
+              .update({ status: mapped, updated_at: nowIso })
+              .eq("id", order.id)
+              .eq("status", "pending");
+            return NextResponse.json({
+              ok: true,
+              orderCode,
+              status: mapped,
+              planTier: order.plan_tier,
+              expiresAt: order.expires_at,
+              serverNowIso: nowIso,
             });
           }
         }
@@ -84,5 +196,6 @@ export async function GET(request: NextRequest) {
     merchantDisplayName: order.merchant_display_name,
     paidAt: order.paid_at,
     expiresAt: order.expires_at,
+    serverNowIso: nowIso,
   });
 }

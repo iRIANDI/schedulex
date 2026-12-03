@@ -297,7 +297,122 @@ export interface ChargeQrisResult {
   qrisString: string | null;
   checkoutUrl: string | null;
   expiresAt: string;
+  callbackUrlUsed?: string;
   warning?: string;
+}
+
+export const CANONICAL_PRODUCTION_ORIGIN = "https://schedulex-seven.vercel.app";
+export const DEFAULT_QRIS_TTL_MS = 15 * 60 * 1000;
+
+function normalizePublicHttpsOrigin(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.toLowerCase();
+    if (
+      !host ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host === "::1" ||
+      host.endsWith(".local")
+    ) {
+      return null;
+    }
+    return u.origin.replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves a guaranteed public HTTPS callback origin for payment webhooks.
+ * Never leaks `http://localhost:3000` (e.g. from local `.env.local` NEXT_PUBLIC_APP_URL)
+ * into Neriah Pro's SSRF-allowlisted callback_url field.
+ */
+export function resolvePublicCallbackOrigin(params: {
+  requestOrigin?: string | null;
+  forwardedHost?: string | null;
+  envCallbackOrigin?: string | null;
+  envPublicAppUrl?: string | null;
+  canonicalOrigin?: string;
+}): string {
+  const candidates = [
+    params.envCallbackOrigin,
+    params.forwardedHost ? `https://${params.forwardedHost.split(",")[0].trim()}` : null,
+    params.requestOrigin,
+    params.envPublicAppUrl,
+    params.canonicalOrigin ?? CANONICAL_PRODUCTION_ORIGIN,
+  ];
+  for (const cand of candidates) {
+    const valid = normalizePublicHttpsOrigin(cand);
+    if (valid) return valid;
+  }
+  return CANONICAL_PRODUCTION_ORIGIN;
+}
+
+/**
+ * Clamps gateway expiry timestamps to a safe finite window (2 min .. 30 min)
+ * so an unpaid QRIS order can never hold indefinitely.
+ */
+export function clampOrderExpiryIso(rawExpiry?: string | null, nowMs: number = Date.now()): string {
+  const fallbackMs = nowMs + DEFAULT_QRIS_TTL_MS;
+  if (!rawExpiry) return new Date(fallbackMs).toISOString();
+  const parsed = Date.parse(rawExpiry);
+  if (!Number.isFinite(parsed)) return new Date(fallbackMs).toISOString();
+  const minMs = nowMs + 2 * 60 * 1000;
+  const maxMs = nowMs + 30 * 60 * 1000;
+  return new Date(Math.max(minMs, Math.min(maxMs, parsed))).toISOString();
+}
+
+/**
+ * Anti-Hold-Forever sweeper: marks overdue `pending` orders as `expired` in Supabase.
+ */
+export async function expireStalePendingOrders(userId?: string): Promise<void> {
+  const db = getServiceClient();
+  if (!db) return;
+  const nowIso = new Date().toISOString();
+  try {
+    let q = db
+      .from("saas_payment_orders")
+      .update({ status: "expired", updated_at: nowIso })
+      .eq("status", "pending")
+      .lt("expires_at", nowIso);
+    if (userId) {
+      q = q.eq("user_id", userId);
+    }
+    await q;
+  } catch {
+    // Non-fatal sweeper
+  }
+}
+
+/**
+ * Best-effort remote cancellation for Midtrans Direct orders when a user cancels checkout.
+ */
+export async function cancelGatewayOrder(params: {
+  cfg: PaymentGatewayConfig;
+  orderCode: string;
+}): Promise<void> {
+  const { cfg, orderCode } = params;
+  if (cfg.mode !== "midtrans_direct" || !cfg.midtransServerKey) return;
+  try {
+    const base = cfg.midtransIsProduction
+      ? "https://api.midtrans.com/v2"
+      : "https://api.sandbox.midtrans.com/v2";
+    const authHeader = Buffer.from(`${cfg.midtransServerKey}:`).toString("base64");
+    await fetch(`${base}/${encodeURIComponent(orderCode)}/cancel`, {
+      method: "POST",
+      headers: { Authorization: `Basic ${authHeader}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    // Best-effort remote cancel
+  }
 }
 
 /**
@@ -315,11 +430,11 @@ export async function chargeQrisViaGateway(params: {
   callbackUrl: string;
 }): Promise<ChargeQrisResult> {
   const { cfg, orderCode, amountIdr, planTier, billingCycle, customerEmail, customerName, callbackUrl } = params;
-  const defaultExpiry = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  const defaultExpiry = new Date(Date.now() + DEFAULT_QRIS_TTL_MS).toISOString();
 
   // Mode 1: Neriah Pro Official Midtrans Production Proxy
   if (cfg.mode === "neriahpro_proxy" && cfg.neriahproProxyUrl && cfg.neriahproApiKey) {
-    try {
+    const invokeNeriahProxy = async (targetCallbackUrl: string) => {
       const bodyObj = {
         order_code: orderCode,
         gross_amount: amountIdr,
@@ -330,7 +445,7 @@ export async function chargeQrisViaGateway(params: {
         plan_tier: planTier,
         billing_cycle: billingCycle,
         customer: { email: customerEmail, name: customerName },
-        callback_url: callbackUrl,
+        callback_url: targetCallbackUrl,
       };
       const rawBody = JSON.stringify(bodyObj);
       const signature = cfg.neriahproWebhookSecret
@@ -347,9 +462,30 @@ export async function chargeQrisViaGateway(params: {
         body: rawBody,
         signal: AbortSignal.timeout(12_000),
       });
+      return { res, targetCallbackUrl };
+    };
 
-      if (res.ok) {
-        const json = (await res.json()) as {
+    try {
+      let attempt = await invokeNeriahProxy(callbackUrl);
+
+      // Self-healing fallback: if a preview/local callback host was rejected by Neriah Pro's SSRF allowlist,
+      // automatically retry ONCE with the canonical production webhook URL.
+      const canonicalCallback = `${CANONICAL_PRODUCTION_ORIGIN}/api/webhooks/neriahpro-midtrans`;
+      let firstErrText = "";
+      if (!attempt.res.ok) {
+        firstErrText = (await attempt.res.text()).slice(0, 260);
+        const isCallbackAllowlistErr =
+          attempt.res.status === 422 &&
+          /callback_url|allowlist/i.test(firstErrText) &&
+          callbackUrl !== canonicalCallback;
+        if (isCallbackAllowlistErr) {
+          attempt = await invokeNeriahProxy(canonicalCallback);
+          firstErrText = "";
+        }
+      }
+
+      if (attempt.res.ok) {
+        const json = (await attempt.res.json()) as {
           transaction_id?: string;
           qris_image_url?: string;
           qris_url?: string;
@@ -368,11 +504,23 @@ export async function chargeQrisViaGateway(params: {
           qrisImageUrl: json.qris_image_url || json.qris_url || qrAction || null,
           qrisString: json.qris_string || json.qr_string || null,
           checkoutUrl: json.checkout_url || json.redirect_url || null,
-          expiresAt: json.expires_at || defaultExpiry,
+          expiresAt: clampOrderExpiryIso(json.expires_at),
+          callbackUrlUsed: attempt.targetCallbackUrl,
         };
       }
 
-      const errText = (await res.text()).slice(0, 200);
+      const errText = firstErrText || (await attempt.res.text()).slice(0, 260);
+      let callbackHost = "";
+      try {
+        callbackHost = new URL(attempt.targetCallbackUrl).hostname;
+      } catch {
+        callbackHost = attempt.targetCallbackUrl;
+      }
+      const allowlistHint =
+        attempt.res.status === 422 && /callback_url|allowlist/i.test(errText)
+          ? ` Host callback yang dikirim adalah "${callbackHost}". Pastikan di Coolify neriahpro.com variabel SCHEDULEX_ALLOWED_CALLBACK_HOSTS berisi "${callbackHost}" lalu Redeploy.`
+          : "";
+
       return {
         connected: false,
         proxyProvider: "neriahpro_midtrans",
@@ -381,7 +529,8 @@ export async function chargeQrisViaGateway(params: {
         qrisString: null,
         checkoutUrl: null,
         expiresAt: defaultExpiry,
-        warning: `Neriah Pro Proxy merespons HTTP ${res.status}: ${errText}`,
+        callbackUrlUsed: attempt.targetCallbackUrl,
+        warning: `Neriah Pro Proxy merespons HTTP ${attempt.res.status}: ${errText}${allowlistHint}`,
       };
     } catch (err) {
       return {
@@ -392,6 +541,7 @@ export async function chargeQrisViaGateway(params: {
         qrisString: null,
         checkoutUrl: null,
         expiresAt: defaultExpiry,
+        callbackUrlUsed: callbackUrl,
         warning: `Gagal menghubungi Neriah Pro Proxy (${err instanceof Error ? err.message : "network error"}).`,
       };
     }

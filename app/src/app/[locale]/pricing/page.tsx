@@ -77,10 +77,20 @@ export default function PricingPage() {
         return;
       }
       setActiveOrder(json);
-      notify.created(tt("checkoutReady"), {
-        id: `pay-${json.orderCode}`,
-        description: tt("checkoutReadyDesc", { code: json.orderCode, merchant: json.merchantDisplayName }),
-      });
+      if (json.connected) {
+        notify.created(tt("checkoutReady"), {
+          id: `pay-${json.orderCode}`,
+          description: tt("checkoutReadyDesc", { code: json.orderCode, merchant: json.merchantDisplayName }),
+        });
+      } else {
+        notify.error(
+          isId ? "Koneksi QRIS Neriah Pro gagal" : "Neriah Pro QRIS gateway error",
+          {
+            id: `pay-err-${json.orderCode}`,
+            description: json.warning || undefined,
+          }
+        );
+      }
     } catch {
       setErrMsg(tt("networkError"));
       notify.error(tt("networkError"), { onRetry: () => handleCheckout(tier) });
@@ -245,10 +255,12 @@ export default function PricingPage() {
       {activeOrder && (
         <section className="mx-auto max-w-2xl rounded-[14px] border border-[var(--phase-2-border)] bg-[var(--node-surface)] p-5 shadow-lg">
           <QrisCheckoutView
+            key={activeOrder.orderCode}
             order={activeOrder}
             isId={isId}
             onPaid={() => void refreshPlan()}
             onBack={() => setActiveOrder(null)}
+            onRetry={() => void handleCheckout(activeOrder.planTier)}
           />
         </section>
       )}
