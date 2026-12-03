@@ -16,12 +16,13 @@ import {
   type ChatSession,
 } from "@/lib/chat-memory";
 import { getSkillProgress } from "@/lib/learning-tracker";
-import { getAllSkills } from "@/lib/skills";
+import { getSkillIndex } from "@/lib/skills-index";
 import { downloadBackup, importBackup } from "@/lib/data-backup";
 import { getGroupChatUnreadCount } from "@/lib/social-content";
 import { GroupChatPanel } from "./group-chat-panel";
 import { DiaryPanel } from "./diary-panel";
 import { JourneyPanel } from "./journey-panel";
+import { useIsClient } from "@/lib/use-is-client";
 
 export function ChatSidebar({
   slug,
@@ -75,17 +76,24 @@ export function ChatSidebar({
     if (isMobile) setMobileOpen(false);
   }, [onNewChat, isMobile]);
 
-  useEffect(() => {
-    setMemory(getSkillMemory(slug));
-    setSessions(getSessions(slug));
-    const progress = getSkillProgress(slug);
-    setMastery(progress.mastery);
-    setKpCount(progress.knowledgePoints.length);
-    setGroupUnread(getGroupChatUnreadCount(slug));
-  }, [slug, refreshKey]);
+  // Reload per-skill local data when the skill or refreshKey changes (render-time sync, no effect cascade)
+  const isClient = useIsClient();
+  const loadKey = isClient ? `${slug}:${refreshKey}` : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  if (loadKey !== loadedKey) {
+    setLoadedKey(loadKey);
+    if (loadKey) {
+      setMemory(getSkillMemory(slug));
+      setSessions(getSessions(slug));
+      const progress = getSkillProgress(slug);
+      setMastery(progress.mastery);
+      setKpCount(progress.knowledgePoints.length);
+      setGroupUnread(getGroupChatUnreadCount(slug));
+    }
+  }
 
   // Get skill title for session labels
-  const skills = getAllSkills(locale);
+  const skills = getSkillIndex(locale);
   const skillTitle = skills.find((s) => s.slug === slug)?.title || slug;
 
   const entryCount = memory?.entries.length || 0;

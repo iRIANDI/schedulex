@@ -4,6 +4,7 @@
  */
 
 import { createOpenAI } from "@ai-sdk/openai";
+import { execSync } from "child_process";
 
 /**
  * Auto-detect proxy: env vars → Windows system proxy (registry).
@@ -23,7 +24,6 @@ export function detectProxyUrl(): string | null {
   // 2. On Windows, read system proxy from registry
   if (process.platform === "win32") {
     try {
-      const { execSync } = require("child_process");
       const regOutput = execSync(
         'reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyEnable',
         { encoding: "utf-8", timeout: 3000 }

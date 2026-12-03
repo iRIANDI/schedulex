@@ -25,7 +25,7 @@ export function SlidePanel({
 
   const slide = slides[currentIndex];
 
-  const SlideContent = () => (
+  const slideContent = (
     <div className={`flex flex-col ${slide.layout === "title" ? "items-center justify-center text-center" : ""} h-full p-6`}>
       <h2 className={`font-bold text-purple-400 mb-4 ${slide.layout === "title" ? "text-2xl" : "text-lg"}`}>
         {slide.title}
@@ -62,7 +62,7 @@ export function SlidePanel({
         </div>
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="w-full max-w-4xl aspect-[16/9] rounded-2xl border border-border bg-card overflow-hidden">
-            <SlideContent />
+            {slideContent}
           </div>
         </div>
         <div className="flex items-center justify-center gap-4 border-t border-border py-3">
@@ -100,7 +100,7 @@ export function SlidePanel({
       {/* Slide preview */}
       <div className="flex-1 overflow-auto p-3">
         <div className="rounded-xl border border-border bg-card aspect-[16/9] overflow-hidden mb-3">
-          <SlideContent />
+          {slideContent}
         </div>
 
         {/* Speaker notes */}

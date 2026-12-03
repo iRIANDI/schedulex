@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { getSkillProgress } from "@/lib/learning-tracker";
 import { getStreakData } from "@/lib/learning-tracker";
@@ -28,7 +28,7 @@ export function ShareCard({
   const mastery = progress.mastery;
   const rounds = progress.totalRounds;
 
-  const handleCopyText = useCallback(() => {
+  const handleCopyText = () => {
     const text = [
       `${t("title")}`,
       ``,
@@ -46,7 +46,7 @@ export function ShareCard({
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  }, [t, skillTitle, mastery, kpCount, rounds, streak, tutor]);
+  };
 
   const masteryColor = mastery >= 80 ? "text-green-400" : mastery >= 50 ? "text-blue-400" : mastery > 0 ? "text-purple-400" : "text-muted-foreground";
   const masteryBg = mastery >= 80 ? "from-green-500/20 to-green-600/10" : mastery >= 50 ? "from-blue-500/20 to-blue-600/10" : "from-purple-500/20 to-purple-600/10";

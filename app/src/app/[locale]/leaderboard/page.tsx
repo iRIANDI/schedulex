@@ -16,7 +16,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
-import { LEAGUE_DIVISIONS, type LeagueTier } from "@/lib/quiz-bank-engine";
+import { LEAGUE_DIVISIONS, type LeagueTier } from "@/lib/quiz-meta";
 import { useStaggerEntrance } from "@/lib/motion";
 
 type LeaderboardEntry = {

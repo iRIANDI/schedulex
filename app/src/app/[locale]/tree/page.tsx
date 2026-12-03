@@ -7,7 +7,7 @@ import { SkillTreeCanvas } from "@/components/skill-tree/skill-tree-canvas";
 import { SkillListView } from "@/components/skill-tree/skill-list-view";
 import { ReviewReminder } from "@/components/review-reminder";
 import { StreakBar } from "@/components/ui/streak-bar";
-import { getAllSkills } from "@/lib/skills";
+import { getSkillIndex } from "@/lib/skills-index";
 import { PHASES } from "@/lib/constants";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useRouteTransition } from "@/components/route-transition-loader";
@@ -23,7 +23,7 @@ export default function TreePage() {
   const router = useRouter();
   const { startRouteTransition } = useRouteTransition();
 
-  const skills = getAllSkills(locale);
+  const skills = getSkillIndex(locale);
   const filteredSkills = searchQuery
     ? skills.filter(
         (s) =>

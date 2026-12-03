@@ -15,6 +15,7 @@ import {
   getStoryConfig,
   setStoryConfig,
 } from "@/lib/story-backgrounds";
+import { useIsClient } from "@/lib/use-is-client";
 
 export function TutorSelector({
   skillSlug,
@@ -31,14 +32,21 @@ export function TutorSelector({
   const [activeStory, setActiveStory] = useState<string>("");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Read tutor mode + story preset from localStorage once on the client (render-time sync)
+  const isClient = useIsClient();
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+  if (isClient && !prefsLoaded) {
+    setPrefsLoaded(true);
     setEnabled(getTutorMode());
+    setActiveStory(getStoryConfig().preset || "");
+  }
+
+  // Restore the saved tutor for this skill (notifies the parent, so it stays in an effect)
+  useEffect(() => {
     const saved = getActiveTutorKey(skillSlug);
     if (saved && getTutorMode()) {
       onChange(saved);
     }
-    const storyConfig = getStoryConfig();
-    setActiveStory(storyConfig.preset || "");
   }, [skillSlug, onChange]);
 
   // Close on outside click

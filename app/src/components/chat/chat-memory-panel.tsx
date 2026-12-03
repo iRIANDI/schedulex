@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   getSkillMemory,
@@ -11,6 +11,7 @@ import {
   type SkillMemory,
   type ChatSession,
 } from "@/lib/chat-memory";
+import { useIsClient } from "@/lib/use-is-client";
 
 export function ChatMemoryPanel({
   slug,
@@ -33,10 +34,15 @@ export function ChatMemoryPanel({
   const [addingNote, setAddingNote] = useState(false);
   const [noteText, setNoteText] = useState("");
 
-  useEffect(() => {
-    setMemory(getSkillMemory(slug));
-    setSessions(getSessions(slug));
-  }, [slug, refreshKey]);
+  // Reload from localStorage when the skill or refreshKey changes (render-time sync, no effect cascade)
+  const isClient = useIsClient();
+  const loadKey = isClient ? `${slug}:${refreshKey}` : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  if (loadKey !== loadedKey) {
+    setLoadedKey(loadKey);
+    setMemory(loadKey ? getSkillMemory(slug) : null);
+    setSessions(loadKey ? getSessions(slug) : []);
+  }
 
   const entryCount = memory?.entries.length || 0;
   const sessionCount = sessions.length;

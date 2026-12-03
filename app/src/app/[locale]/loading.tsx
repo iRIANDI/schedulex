@@ -1,10 +1,12 @@
-import { getLocale } from "next-intl/server";
-import { loadBrandSettings } from "@/lib/brand-settings-store";
-import { BrandIconGlyph } from "@/components/brand-logo";
+"use client";
 
-export default async function LocaleLoading() {
-  const [locale, brand] = await Promise.all([getLocale(), loadBrandSettings()]);
-  const isId = locale === "id";
+import { useLocale } from "next-intl";
+import { BrandIconGlyph } from "@/components/brand-logo";
+import { useRouteTransition } from "@/components/route-transition-loader";
+
+export default function LocaleLoading() {
+  const isId = useLocale() === "id";
+  const { brand } = useRouteTransition();
 
   return (
     <div
@@ -14,27 +16,20 @@ export default async function LocaleLoading() {
     >
       <div className="w-full max-w-sm rounded-[16px] border border-[var(--phase-0-border)] bg-card p-6 shadow-lg">
         <div className="flex items-center gap-3.5">
-          {brand.logoMode === "image" && brand.logoUrl ? (
+          {brand?.logoMode === "image" && brand.logoUrl ? (
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--phase-0-border)] bg-[var(--node-surface)]">
-              <img
-                src={brand.logoUrl}
-                alt={brand.brandTitle}
-                className="h-full w-full object-contain p-1"
-              />
+              {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided logo on any domain */}
+              <img src={brand.logoUrl} alt={brand.brandTitle} className="h-full w-full object-contain p-1" />
             </div>
           ) : (
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]">
-              <BrandIconGlyph iconKey={brand.logoIcon} className="h-6 w-6" />
+              <BrandIconGlyph iconKey={brand?.logoIcon ?? "network"} className="h-6 w-6" />
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-foreground">
-              {brand.brandTitle}
-            </p>
+            <p className="truncate text-sm font-bold text-foreground">{brand?.brandTitle ?? "Human Skill Tree"}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {isId
-                ? "Menyiapkan halaman & data pembelajaran..."
-                : "Preparing page & learning workspace..."}
+              {isId ? "Menyiapkan halaman & data pembelajaran..." : "Preparing page & learning workspace..."}
             </p>
           </div>
         </div>

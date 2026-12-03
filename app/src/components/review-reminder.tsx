@@ -11,7 +11,7 @@ import {
   XP_REWARDS,
   type KnowledgePoint,
 } from "@/lib/learning-tracker";
-import { getAllSkills } from "@/lib/skills";
+import { getSkillIndex } from "@/lib/skills-index";
 
 interface DueItem {
   slug: string;
@@ -34,7 +34,7 @@ export function ReviewReminder() {
       const reviews = getDueReviews();
       if (reviews.length === 0) return;
 
-      const skills = getAllSkills(locale);
+      const skills = getSkillIndex(locale);
       const items = reviews.map((r) => ({
         slug: r.slug,
         skillTitle: skills.find((s) => s.slug === r.slug)?.title || r.slug,

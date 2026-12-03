@@ -18,7 +18,7 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "./auth-provider";
 import { createClient } from "@/lib/supabase/client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PricingModal } from "@/components/pricing-modal";
 import { ActionButton } from "@/components/ui/action-button";
 import { animateSurfaceEntrance } from "@/lib/motion";
@@ -400,6 +400,30 @@ function AccountCommandDialog({
 
 type ModalView = "login" | "signup" | "forgot" | "resetSent" | "signupSent";
 
+/** Maps raw Supabase auth messages to friendly, localized text. Unknown messages pass through. */
+function friendlyAuthError(raw: string, isId: boolean): string {
+  const m = raw.toLowerCase();
+  if (m.includes("invalid login credentials"))
+    return isId
+      ? "Email atau kata sandi salah. Periksa lagi, atau pakai \"Lupa kata sandi?\" untuk membuat yang baru."
+      : "Wrong email or password. Check again, or use \"Forgot password?\" to set a new one.";
+  if (m.includes("email not confirmed"))
+    return isId
+      ? "Email belum dikonfirmasi. Buka tautan konfirmasi di kotak masuk Anda."
+      : "Email not confirmed yet. Open the confirmation link in your inbox.";
+  if (m.includes("user already registered"))
+    return isId ? "Email ini sudah terdaftar. Silakan masuk." : "This email is already registered. Please log in.";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return isId
+      ? "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."
+      : "Too many attempts. Wait a few minutes and try again.";
+  if (m.includes("password should be"))
+    return isId ? "Kata sandi minimal 6 karakter." : "Password must be at least 6 characters.";
+  if (m.includes("failed to fetch") || m.includes("network"))
+    return isId ? "Koneksi terputus. Periksa internet Anda." : "Connection lost. Check your internet.";
+  return raw;
+}
+
 function LoginModal({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -415,6 +439,7 @@ function LoginModal({ onClose }: { onClose: () => void }) {
   }>({ google: false, github: false, loaded: false });
   const surfaceRef = useRef<HTMLDivElement>(null);
   const t = useTranslations("auth");
+  const isIdLocale = useLocale() === "id";
   const supabase = createClient();
 
   useEffect(() => {
@@ -505,7 +530,12 @@ function LoginModal({ onClose }: { onClose: () => void }) {
         onClose();
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
+      setError(
+        friendlyAuthError(
+          err instanceof Error ? err.message : isIdLocale ? "Autentikasi gagal" : "Authentication failed",
+          isIdLocale
+        )
+      );
     } finally {
       setSubmitting(false);
     }

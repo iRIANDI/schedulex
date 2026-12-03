@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
-import { getSkillBySlug } from "@/lib/skills";
+import { getSkillIndexEntry } from "@/lib/skills-index";
 import { PHASES } from "@/lib/constants";
 import { SkillProgressBar } from "@/components/skill-progress-bar";
 import { getSkillProgress } from "@/lib/learning-tracker";
@@ -37,7 +37,7 @@ function SkillNodeComponent({ data }: NodeProps) {
   const { startRouteTransition } = useRouteTransition();
   const locale = useLocale();
   const slug = data.slug as string;
-  const skill = getSkillBySlug(slug, locale);
+  const skill = getSkillIndexEntry(slug, locale);
   const { activePhase, hoveredSlug, relatedSet } = useSkillTreeHighlight();
   const [totalRounds, setTotalRounds] = useState(0);
   const [mastery, setMastery] = useState(0);

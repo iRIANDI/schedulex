@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { PERSONAS, getPersonaByKey } from "@/lib/personas";
+import { useIsClient } from "@/lib/use-is-client";
 
 export function PersonaSelector({
   skillSlug,
@@ -19,15 +20,24 @@ export function PersonaSelector({
   const [customText, setCustomText] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
-  // Load saved persona from localStorage
+  // Load saved persona from localStorage (custom text is synced at render time below)
   useEffect(() => {
     const saved = localStorage.getItem(`persona-${skillSlug}`);
     const savedCustom = localStorage.getItem(`persona-custom-${skillSlug}`);
     if (saved) {
       onChange(saved, savedCustom || undefined);
-      if (saved === "custom") setCustomText(savedCustom || "");
     }
   }, [skillSlug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isClient = useIsClient();
+  const customKey = isClient ? skillSlug : null;
+  const [loadedCustomKey, setLoadedCustomKey] = useState<string | null>(null);
+  if (customKey !== loadedCustomKey) {
+    setLoadedCustomKey(customKey);
+    if (customKey && localStorage.getItem(`persona-${customKey}`) === "custom") {
+      setCustomText(localStorage.getItem(`persona-custom-${customKey}`) || "");
+    }
+  }
 
   // Close dropdown on outside click
   useEffect(() => {

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { useIsClient } from "@/lib/use-is-client";
 
 // Global auto-read state (shared across all TTS buttons)
 const AUTO_READ_KEY = "tts-auto-read";
@@ -236,9 +237,13 @@ export function AutoReadToggle() {
   const t = useTranslations("tts");
   const [enabled, setEnabled] = useState(false);
 
-  useEffect(() => {
+  // Read the saved preference once on the client (render-time sync, no effect cascade)
+  const isClient = useIsClient();
+  const [prefLoaded, setPrefLoaded] = useState(false);
+  if (isClient && !prefLoaded) {
+    setPrefLoaded(true);
     setEnabled(getAutoRead());
-  }, []);
+  }
 
   const toggle = () => {
     const next = !enabled;

@@ -12,7 +12,7 @@ import {
   Compass,
   ArrowUpRight,
 } from "lucide-react";
-import { getAllSkills } from "@/lib/skills";
+import { getSkillIndex } from "@/lib/skills-index";
 import { PHASES } from "@/lib/constants";
 
 const PHASE_ICONS = [
@@ -28,7 +28,7 @@ const PHASE_ICONS = [
 export function SkillListView() {
   const t = useTranslations("tree");
   const locale = useLocale();
-  const skills = getAllSkills(locale);
+  const skills = getSkillIndex(locale);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-6">

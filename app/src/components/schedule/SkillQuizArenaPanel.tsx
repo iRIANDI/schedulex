@@ -30,7 +30,7 @@ import {
   inferEducationStageFromAge,
   resolveSkillSlugForScheduleBlock,
   type EducationStage,
-} from "@/lib/quiz-bank-engine";
+} from "@/lib/quiz-meta";
 import { getRequiredPlanForLevel } from "@/lib/rbac";
 import { animateTactilePop } from "@/lib/motion";
 import { notify } from "@/components/ui/toast";

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { NavLinks } from "@/components/nav-links";
@@ -10,6 +11,7 @@ import { ProfileSetupDialog } from "@/components/auth/profile-setup-dialog";
 import { AuthCallbackHandler } from "@/components/auth/auth-callback-handler";
 import { CnTipBanner } from "@/components/cn-tip-banner";
 import { RouteTransitionProvider } from "@/components/route-transition-loader";
+import { HtmlLangSync } from "@/components/html-lang-sync";
 import { buildSiteJsonLdGraph, loadSeoGeoSettings } from "@/lib/seo-geo-store";
 import { loadBrandSettings } from "@/lib/brand-settings-store";
 import { Suspense } from "react";
@@ -18,6 +20,14 @@ type Props = {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 };
+
+// Static HTML served from the CDN edge, refreshed in the background every 60s (brand + SEO data).
+// Admin saves call revalidatePath for an instant refresh. All per-user data loads client-side.
+export const revalidate = 60;
+
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
 
 export async function generateMetadata({
   params,
@@ -90,6 +100,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+  setRequestLocale(locale);
 
   const [seo, brand] = await Promise.all([loadSeoGeoSettings(), loadBrandSettings()]);
   const jsonLd = buildSiteJsonLdGraph(
@@ -106,6 +117,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         }}
       />
       <CnTipBanner />
+      <HtmlLangSync locale={locale} />
       <RouteTransitionProvider initialBrand={brand}>
         <nav className="sticky top-0 z-50 flex h-16 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-6">
           <BrandLogo locale={locale} initialBrand={brand} />

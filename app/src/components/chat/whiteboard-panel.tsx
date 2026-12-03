@@ -16,9 +16,12 @@ export function WhiteboardPanel({
   const [scale, setScale] = useState(1);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Jump to the newest item whenever a new one arrives (render-time sync, no effect cascade)
+  const [seenLength, setSeenLength] = useState(items.length);
+  if (items.length !== seenLength) {
+    setSeenLength(items.length);
     setCurrentIndex(items.length - 1);
-  }, [items.length]);
+  }
 
   const currentItem = items[currentIndex];
   if (!currentItem) return null;

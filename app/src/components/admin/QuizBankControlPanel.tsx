@@ -14,8 +14,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-button";
-import { getAllSkills } from "@/lib/skills";
-import { EDUCATION_STAGES, type EducationStage } from "@/lib/quiz-bank-engine";
+import { getSkillIndex } from "@/lib/skills-index";
+import { EDUCATION_STAGES, type EducationStage } from "@/lib/quiz-meta";
 
 interface AdminQuestionRow {
   id: string;
@@ -34,7 +34,7 @@ interface AdminQuestionRow {
 
 export function QuizBankControlPanel({ locale }: { locale: string }) {
   const isId = locale === "id";
-  const allSkills = getAllSkills(isId ? "id" : "en");
+  const allSkills = getSkillIndex(isId ? "id" : "en");
 
   const [skillSlug, setSkillSlug] = useState(allSkills[0]?.slug || "mathematics-tutor");
   const [stage, setStage] = useState<EducationStage>("sd_atas");

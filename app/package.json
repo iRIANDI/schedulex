@@ -6,7 +6,7 @@
     "humanskill": "./bin/humanskill.mjs"
   },
   "scripts": {
-    "parse-skills": "npx tsx scripts/parse-skills.ts",
+    "parse-skills": "npx tsx scripts/parse-skills.ts && npx tsx scripts/build-skills-index.ts",
     "db:migrate-seed": "npx tsx scripts/migrate-and-seed-supabase.ts",
     "predev": "npm run parse-skills",
     "prebuild": "npm run parse-skills",

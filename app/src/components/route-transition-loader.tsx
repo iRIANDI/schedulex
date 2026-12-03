@@ -151,11 +151,13 @@ function resolveRouteInfo(
 interface RouteTransitionContextValue {
   startRouteTransition: (targetPath: string) => void;
   stopRouteTransition: () => void;
+  brand: BrandSettings | null;
 }
 
 const RouteTransitionContext = createContext<RouteTransitionContextValue>({
   startRouteTransition: () => {},
   stopRouteTransition: () => {},
+  brand: null,
 });
 
 export function useRouteTransition() {
@@ -288,7 +290,7 @@ export function RouteTransitionProvider({
 
   return (
     <RouteTransitionContext.Provider
-      value={{ startRouteTransition, stopRouteTransition }}
+      value={{ startRouteTransition, stopRouteTransition, brand }}
     >
       <Suspense fallback={null}>
         <RouteChangeWatcher onRouteSettled={stopRouteTransition} />
@@ -312,6 +314,7 @@ export function RouteTransitionProvider({
             <div className="flex items-center gap-3.5">
               {brand.logoMode === "image" && brand.logoUrl ? (
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--phase-0-border)] bg-[var(--node-surface)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided logo on any domain */}
                   <img
                     src={brand.logoUrl}
                     alt={brand.brandTitle}
