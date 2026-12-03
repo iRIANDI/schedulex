@@ -317,12 +317,12 @@ function AccountCommandDialog({
               </div>
             )}
             <div className="min-w-0">
-              <h1
+              <h2
                 id="account-modal-title"
                 className="truncate text-base font-bold tracking-[-0.02em] text-foreground"
               >
                 {name}
-              </h1>
+              </h2>
               <p className="truncate font-mono text-[11px] text-muted-foreground">{email}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {isAdmin ? (
@@ -734,8 +734,8 @@ function LoginModal({ onClose }: { onClose: () => void }) {
             </div>
             <p className="text-sm text-foreground">{t("checkEmail")}</p>
             <p className="text-xs text-muted-foreground">{email}</p>
-            {error && <p className="text-xs text-destructive">{error}</p>}
-            {message && <p className="text-xs text-[var(--phase-2-accent)]">{message}</p>}
+            {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+            {message && <p role="status" className="text-xs text-[var(--phase-2-accent)]">{message}</p>}
             <ActionButton
               onClick={handleResendConfirmation}
               loading={submitting}
@@ -797,8 +797,8 @@ function LoginModal({ onClose }: { onClose: () => void }) {
                   className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-[var(--phase-0-accent)] focus:ring-1 focus:ring-[var(--phase-0-accent)]"
                 />
               )}
-              {error && <p className="text-xs text-destructive">{error}</p>}
-              {message && <p className="text-xs text-[var(--phase-2-accent)]">{message}</p>}
+              {error && <p role="alert" className="rounded-[8px] border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
+              {message && <p role="status" className="text-xs text-[var(--phase-2-accent)]">{message}</p>}
               <ActionButton
                 type="submit"
                 loading={submitting}

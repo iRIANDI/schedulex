@@ -86,14 +86,22 @@ export function SpotlightGuide() {
     };
   }, []);
 
-  // Pick the first unseen step that belongs to this page and whose target exists
+  // Pick the first unseen step that belongs to this page and whose target exists,
+  // measuring its rect synchronously BEFORE mounting so the tooltip never shifts layout (CLS = 0).
   useEffect(() => {
     if (!isClient || completed) return;
     const timer = window.setTimeout(() => {
       const idx = STEPS.findIndex(
         (s, i) => !seen.includes(i) && s.match(pathname) && findVisible(s.selector)
       );
-      setStepIndex(idx >= 0 ? idx : null);
+      if (idx >= 0) {
+        const el = findVisible(STEPS[idx].selector);
+        setTargetRect(el ? el.getBoundingClientRect() : null);
+        setStepIndex(idx);
+      } else {
+        setStepIndex(null);
+        setTargetRect(null);
+      }
     }, 900);
     return () => window.clearTimeout(timer);
   }, [isClient, completed, seen, pathname]);
@@ -122,6 +130,7 @@ export function SpotlightGuide() {
     localStorage.setItem(STORAGE_KEY, "true");
     setCompleted(true);
     setStepIndex(null);
+    setTargetRect(null);
   }, []);
 
   const markSeen = useCallback(() => {
@@ -130,49 +139,40 @@ export function SpotlightGuide() {
     localStorage.setItem(SEEN_KEY, JSON.stringify(next));
     setSeen(next);
     setStepIndex(null);
+    setTargetRect(null);
     if (next.length >= STEPS.length) finish();
   }, [stepIndex, seen, finish]);
 
   useEffect(() => {
-    if (stepIndex === null) return;
+    if (stepIndex === null || !targetRect) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") finish();
     };
     window.addEventListener("keydown", onKey);
     tooltipRef.current?.focus({ preventScroll: true });
     return () => window.removeEventListener("keydown", onKey);
-  }, [stepIndex, finish]);
+  }, [stepIndex, targetRect, finish]);
 
-  if (!isClient || completed || stepIndex === null) return null;
+  if (!isClient || completed || stepIndex === null || !targetRect) return null;
 
   const isLast = seen.length + 1 >= STEPS.length;
-  const tooltipStyle: React.CSSProperties = targetRect
-    ? (() => {
-        const width = Math.min(300, window.innerWidth - 32);
-        const below = targetRect.bottom + 14;
-        const fitsBelow = below + 140 < window.innerHeight;
-        return {
-          top: fitsBelow ? below : Math.max(16, targetRect.top - 154),
-          left: Math.max(16, Math.min(targetRect.left, window.innerWidth - width - 16)),
-          width,
-        };
-      })()
-    : { top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 300 };
+  const tooltipWidth = Math.min(300, window.innerWidth - 32);
+  const below = targetRect.bottom + 14;
+  const fitsBelow = below + 140 < window.innerHeight;
+  const tooltipTop = fitsBelow ? below : Math.max(16, targetRect.top - 154);
+  const tooltipLeft = Math.max(16, Math.min(targetRect.left, window.innerWidth - tooltipWidth - 16));
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[110]">
-      {targetRect && (
-        <div
-          aria-hidden="true"
-          className="spotlight-ring absolute rounded-[12px] border-2 border-[var(--phase-0-accent)]"
-          style={{
-            top: targetRect.top - 6,
-            left: targetRect.left - 6,
-            width: targetRect.width + 12,
-            height: targetRect.height + 12,
-          }}
-        />
-      )}
+      <div
+        aria-hidden="true"
+        className="spotlight-ring absolute left-0 top-0 rounded-[12px] border-2 border-[var(--phase-0-accent)]"
+        style={{
+          transform: `translate3d(${Math.round(targetRect.left - 6)}px, ${Math.round(targetRect.top - 6)}px, 0)`,
+          width: Math.round(targetRect.width + 12),
+          height: Math.round(targetRect.height + 12),
+        }}
+      />
 
       <div
         ref={tooltipRef}
@@ -180,8 +180,11 @@ export function SpotlightGuide() {
         aria-modal="false"
         aria-label={t(STEPS[stepIndex].i18nKey)}
         tabIndex={-1}
-        className="pointer-events-auto absolute rounded-[12px] border border-[var(--phase-0-border)] bg-popover p-4 shadow-2xl outline-none"
-        style={tooltipStyle}
+        className="pointer-events-auto absolute left-0 top-0 rounded-[12px] border border-[var(--phase-0-border)] bg-popover p-4 shadow-2xl outline-none"
+        style={{
+          transform: `translate3d(${Math.round(tooltipLeft)}px, ${Math.round(tooltipTop)}px, 0)`,
+          width: tooltipWidth,
+        }}
       >
         <div className="flex items-start gap-2">
           <p className="flex-1 text-sm leading-relaxed text-foreground">{t(STEPS[stepIndex].i18nKey)}</p>

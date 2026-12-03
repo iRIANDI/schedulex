@@ -45,7 +45,7 @@ export function JourneyPanel({ skillSlug }: { skillSlug: string }) {
 
   return (
     <div className="p-2 space-y-1">
-      <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium px-1 mb-2">
+      <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium px-1 mb-2">
         {t("title")} · {events.length}
       </p>
       {events.map((event) => {

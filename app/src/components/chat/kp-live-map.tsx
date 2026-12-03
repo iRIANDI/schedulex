@@ -40,10 +40,10 @@ export function KpLiveMap({
   return (
     <div className="px-4 py-1.5 border-b border-border/30 bg-card/40">
       <div className="flex items-center justify-between mb-1">
-        <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">
+        <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
           {t("kpMap")} · {kps.length}
         </span>
-        <div className="flex items-center gap-2 text-[9px] text-muted-foreground/40">
+        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
           <span className="flex items-center gap-0.5"><span className="text-amber-400">•</span> {t("kpNew")}</span>
           <span className="flex items-center gap-0.5"><span className="text-[var(--phase-0-accent)]">○</span> {t("kpLearning")}</span>
           <span className="flex items-center gap-0.5"><span className="text-blue-400">◆</span> {t("kpReviewing")}</span>

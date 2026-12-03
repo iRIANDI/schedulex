@@ -51,14 +51,6 @@ export async function generateMetadata({
     },
     description,
     keywords,
-    alternates: {
-      canonical: `${base}/${locale}`,
-      languages: {
-        id: `${base}/id`,
-        en: `${base}/en`,
-        "x-default": `${base}/id`,
-      },
-    },
     robots: {
       index: seo.robotsIndex,
       follow: seo.robotsFollow,
@@ -120,11 +112,24 @@ export default async function LocaleLayout({ children, params }: Props) {
       <CnTipBanner />
       <HtmlLangSync locale={locale} />
       <RouteTransitionProvider initialBrand={brand}>
-        <nav className="sticky top-0 z-50 flex h-16 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-6">
-          <BrandLogo locale={locale} initialBrand={brand} />
-          <NavLinks />
-        </nav>
-        <div className="pb-20 md:pb-0">{children}</div>
+        <header className="sticky top-0 z-50">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[300] focus:rounded-[8px] focus:bg-[var(--phase-0-accent)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--phase-on-accent)]"
+          >
+            {locale === "id" ? "Langsung ke konten utama" : "Skip to main content"}
+          </a>
+          <nav
+            aria-label={locale === "id" ? "Navigasi utama" : "Primary navigation"}
+            className="flex h-16 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-6"
+          >
+            <BrandLogo locale={locale} initialBrand={brand} />
+            <NavLinks />
+          </nav>
+        </header>
+        <main id="main-content" className="pb-20 md:pb-0">
+          {children}
+        </main>
         <SpotlightGuide />
         <ProfileSetupDialog />
         <MfaGate />

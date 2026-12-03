@@ -489,15 +489,7 @@ export function ScheduleWorkspace() {
     };
 
     (async () => {
-      // 0. Non-blocking background IndexedDB catalog seeding (NEVER blocks first paint!)
-      void getCatalogCount().then((existing) => {
-        if (active && existing > 0) setCatalogCount(existing);
-      });
-      void ensureLocalCatalogSeeded().then((cnt) => {
-        if (active && cnt > 0) setCatalogCount(cnt);
-      });
-
-      // 1. GUEST MODE: Instant in-memory Read-Only Preview (< 20ms, zero DB round-trip!)
+      // 1. GUEST MODE: Instant in-memory Read-Only Preview (< 20ms, zero DB/catalog round-trip!)
       if (!user?.id) {
         const previewProfile = createInitialLearnerProfile({
           id: DEFAULT_PROFILE_ID,
@@ -519,6 +511,23 @@ export function ScheduleWorkspace() {
         setPendingSyncCount(0);
         setWorkspaceReady(true);
         return;
+      }
+
+      // 0. Deferred idle IndexedDB catalog seeding for signed-in users (never competes with first paint / TBT)
+      void getCatalogCount().then((existing) => {
+        if (active && existing > 0) setCatalogCount(existing);
+      });
+      const scheduleIdleSeed = () => {
+        if (!active) return;
+        void ensureLocalCatalogSeeded().then((cnt) => {
+          if (active && cnt > 0) setCatalogCount(cnt);
+        });
+      };
+      const win = typeof window !== "undefined" ? window : null;
+      if (win && typeof win.requestIdleCallback === "function") {
+        win.requestIdleCallback(scheduleIdleSeed, { timeout: 5000 });
+      } else {
+        globalThis.setTimeout(scheduleIdleSeed, 3500);
       }
 
       // 2. AUTHENTICATED MODE — STAGE A: INSTANT LOCAL-FIRST PAINT FROM INDEXEDDB (< 30ms!)
@@ -3211,7 +3220,7 @@ export function ScheduleWorkspace() {
         })}
       </section>
 
-      {canEdit && (
+      {canEdit && profileModalOpen && (
         <ProfileManagerModal
           open={profileModalOpen}
           onClose={() => setProfileModalOpen(false)}
@@ -3224,30 +3233,32 @@ export function ScheduleWorkspace() {
         />
       )}
 
-      <ActivityMentorDrawer
-        open={drawerOpen}
-        readOnly={!canEdit}
-        initialTab={drawerTab}
-        initialDay={drawerInitialDay}
-        block={activeBlock}
-        profile={profile}
-        activeAge={activeAge}
-        modePreset={modePreset}
-        blocks={blocks}
-        syllabusMap={syllabusMap}
-        userId={user?.id}
-        onClose={() => setDrawerOpen(false)}
-        onSaveBlock={handleSaveBlock}
-        onSaveBlocksBatch={handleSaveBlocksBatch}
-        onDeleteBlock={handleDeleteBlock}
-        onSaveSyllabus={handleSaveSyllabus}
-        onApplyAiMutations={handleApplyAiMutations}
-        onCustomCatalogCreated={(item) => {
-          setCustomCatalogItems((prev) => [...prev, item]);
-          setCatalogCount((c) => c + 1);
-          notify.created(tt("catalogCreated"), { description: item.title, category: item.category });
-        }}
-      />
+      {drawerOpen && (
+        <ActivityMentorDrawer
+          open={drawerOpen}
+          readOnly={!canEdit}
+          initialTab={drawerTab}
+          initialDay={drawerInitialDay}
+          block={activeBlock}
+          profile={profile}
+          activeAge={activeAge}
+          modePreset={modePreset}
+          blocks={blocks}
+          syllabusMap={syllabusMap}
+          userId={user?.id}
+          onClose={() => setDrawerOpen(false)}
+          onSaveBlock={handleSaveBlock}
+          onSaveBlocksBatch={handleSaveBlocksBatch}
+          onDeleteBlock={handleDeleteBlock}
+          onSaveSyllabus={handleSaveSyllabus}
+          onApplyAiMutations={handleApplyAiMutations}
+          onCustomCatalogCreated={(item) => {
+            setCustomCatalogItems((prev) => [...prev, item]);
+            setCatalogCount((c) => c + 1);
+            notify.created(tt("catalogCreated"), { description: item.title, category: item.category });
+          }}
+        />
+      )}
     </div>
   );
 }

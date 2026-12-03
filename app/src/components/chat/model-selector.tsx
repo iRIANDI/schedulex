@@ -148,7 +148,7 @@ export function ModelSelector({
           })}
 
           <div className="mt-1 border-t border-border pt-1.5 px-2.5 pb-1">
-            <p className="text-[10px] text-muted-foreground/60">
+            <p className="text-[10px] text-muted-foreground">
               {t("hint")}
             </p>
           </div>

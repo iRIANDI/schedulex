@@ -341,7 +341,7 @@ export function ChatSidebar({
             />
           </div>
           {kpCount === 0 && (
-            <p className="mt-1 text-[9px] text-muted-foreground/60">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               {t("progressHint")}
             </p>
           )}

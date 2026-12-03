@@ -109,9 +109,9 @@ export function ChatMessages({
           </div>
           <p className="text-muted-foreground">{t("emptyState")}</p>
           {!persona && (
-            <p className="text-xs text-muted-foreground/60">{t("personaTip")}</p>
+            <p className="text-xs text-muted-foreground">{t("personaTip")}</p>
           )}
-          <p className="text-xs text-muted-foreground/60">{t("emptyHint")}</p>
+          <p className="text-xs text-muted-foreground">{t("emptyHint")}</p>
         </div>
       </div>
     );
