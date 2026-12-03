@@ -763,4 +763,23 @@ body {
   .today-path-fill {
     transition: none;
   }
+  .route-loader-sweep {
+    animation: none !important;
+    transform: translateX(0%) !important;
+    width: 100% !important;
+    opacity: 0.45;
+  }
+}
+
+@keyframes route-loader-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+.route-loader-sweep {
+  animation: route-loader-sweep 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
 }

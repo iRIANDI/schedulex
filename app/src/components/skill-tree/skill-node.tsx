@@ -20,6 +20,7 @@ import { PHASES } from "@/lib/constants";
 import { SkillProgressBar } from "@/components/skill-progress-bar";
 import { getSkillProgress } from "@/lib/learning-tracker";
 import { useSkillTreeHighlight } from "./highlight-context";
+import { useRouteTransition } from "@/components/route-transition-loader";
 
 const PHASE_ICONS = [
   Brain,
@@ -33,6 +34,7 @@ const PHASE_ICONS = [
 
 function SkillNodeComponent({ data }: NodeProps) {
   const router = useRouter();
+  const { startRouteTransition } = useRouteTransition();
   const locale = useLocale();
   const slug = data.slug as string;
   const skill = getSkillBySlug(slug, locale);
@@ -71,10 +73,14 @@ function SkillNodeComponent({ data }: NodeProps) {
       role="button"
       tabIndex={0}
       aria-label={`${skill.title} — ${phase.name}`}
-      onClick={() => router.push(`/skill/${slug}`)}
+      onClick={() => {
+        startRouteTransition(`/skill/${slug}`);
+        router.push(`/skill/${slug}`);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
+          startRouteTransition(`/skill/${slug}`);
           router.push(`/skill/${slug}`);
         }
       }}

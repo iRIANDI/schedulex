@@ -10,6 +10,7 @@ import { StreakBar } from "@/components/ui/streak-bar";
 import { getAllSkills } from "@/lib/skills";
 import { PHASES } from "@/lib/constants";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useRouteTransition } from "@/components/route-transition-loader";
 
 export default function TreePage() {
   const [isMobile, setIsMobile] = useState(false);
@@ -20,6 +21,7 @@ export default function TreePage() {
   const tNav = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
+  const { startRouteTransition } = useRouteTransition();
 
   const skills = getAllSkills(locale);
   const filteredSkills = searchQuery
@@ -87,7 +89,10 @@ export default function TreePage() {
                     <button
                       key={skill.slug}
                       type="button"
-                      onClick={() => router.push(`/skill/${skill.slug}`)}
+                      onClick={() => {
+                        startRouteTransition(`/skill/${skill.slug}`);
+                        router.push(`/skill/${skill.slug}`);
+                      }}
                       className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-accent"
                     >
                       <span className="font-medium">{skill.title}</span>
@@ -186,7 +191,10 @@ export default function TreePage() {
                   <button
                     key={skill.slug}
                     type="button"
-                    onClick={() => router.push(`/skill/${skill.slug}`)}
+                    onClick={() => {
+                        startRouteTransition(`/skill/${skill.slug}`);
+                        router.push(`/skill/${skill.slug}`);
+                      }}
                     className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-accent"
                   >
                     <span className="truncate font-medium">{skill.title}</span>

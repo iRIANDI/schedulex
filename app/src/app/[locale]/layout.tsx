@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ProfileSetupDialog } from "@/components/auth/profile-setup-dialog";
 import { AuthCallbackHandler } from "@/components/auth/auth-callback-handler";
 import { CnTipBanner } from "@/components/cn-tip-banner";
+import { RouteTransitionProvider } from "@/components/route-transition-loader";
 import { buildSiteJsonLdGraph, loadSeoGeoSettings } from "@/lib/seo-geo-store";
 import { loadBrandSettings } from "@/lib/brand-settings-store";
 import { Suspense } from "react";
@@ -105,17 +106,19 @@ export default async function LocaleLayout({ children, params }: Props) {
         }}
       />
       <CnTipBanner />
-      <nav className="sticky top-0 z-50 flex h-16 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-6">
-        <BrandLogo locale={locale} initialBrand={brand} />
-        <NavLinks />
-      </nav>
-      <div className="pb-20 md:pb-0">{children}</div>
-      <SpotlightGuide />
-      <ProfileSetupDialog />
-      <Suspense>
-        <AuthCallbackHandler />
-      </Suspense>
-      <ToastProvider />
+      <RouteTransitionProvider initialBrand={brand}>
+        <nav className="sticky top-0 z-50 flex h-16 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-6">
+          <BrandLogo locale={locale} initialBrand={brand} />
+          <NavLinks />
+        </nav>
+        <div className="pb-20 md:pb-0">{children}</div>
+        <SpotlightGuide />
+        <ProfileSetupDialog />
+        <Suspense>
+          <AuthCallbackHandler />
+        </Suspense>
+        <ToastProvider />
+      </RouteTransitionProvider>
     </NextIntlClientProvider>
   );
 }

@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { PricingModal } from "@/components/pricing-modal";
 import { ActionButton } from "@/components/ui/action-button";
 import { animateSurfaceEntrance } from "@/lib/motion";
+import { useRouteTransition } from "@/components/route-transition-loader";
 
 export const OPEN_LOGIN_EVENT = "schedulex:open-login";
 
@@ -168,6 +169,7 @@ function AccountCommandDialog({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const pressedOutsideRef = useRef(false);
   const router = useRouter();
+  const { startRouteTransition } = useRouteTransition();
   const t = useTranslations("auth");
   const tNav = useTranslations("nav");
 
@@ -201,6 +203,7 @@ function AccountCommandDialog({
 
   const navigateAndClose = async (path: string) => {
     dialogRef.current?.close();
+    startRouteTransition(path);
     router.push(path);
   };
 

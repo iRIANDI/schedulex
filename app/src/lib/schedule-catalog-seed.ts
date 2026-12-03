@@ -34,7 +34,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YAT00NF2ESSVK65RVXB21",
     "catalogKey": "skill:00-learning-how-to-learn",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn phase-0 learning_meta cara belajar cepat meta-skill active recall spaced repetition feynman leitner",
@@ -149,7 +149,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "20-30 min focused study blocks, close-book oral Active Recall (Feynman explain-to-parents), simple Leitner flashcard box, 9-10h sleep hygiene"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM034ZFVEVHMTZ06531",
     "catalogKey": "age:00-learning-how-to-learn:6-9",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn age-6-9 learning_meta cara belajar cepat meta-skill active recall",
@@ -263,7 +263,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Written brain-dump retrieval, basic spaced repetition calendar (1d-3d-7d), interleaving math & reading topics, self-tracking focus streaks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0JFTP2FSCXT76XHDV",
     "catalogKey": "age:00-learning-how-to-learn:10-12",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn age-10-12 learning_meta cara belajar cepat meta-skill active recall",
@@ -376,7 +376,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Concept mind-mapping, SM-2 digital spaced repetition, error-log diagnosis, Pomodoro blocks with self-regulated distraction control"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0SSQYQ4C52BK2ES31",
     "catalogKey": "age:00-learning-how-to-learn:13-15",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn age-13-15 learning_meta cara belajar cepat meta-skill active recall",
@@ -491,7 +491,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Deliberate practice targeting weakest 20% concepts, exam stress inoculation, synthesizing multiple sources with Bloom's evaluation/creation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0N3GE8PY6EJJYNQJ1",
     "catalogKey": "age:00-learning-how-to-learn:16-18",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn age-16-18 learning_meta cara belajar cepat meta-skill active recall",
@@ -607,7 +607,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0P940RGKWYRWDJKSD",
     "catalogKey": "age:00-learning-how-to-learn:19+",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn age-19+ learning_meta cara belajar cepat meta-skill active recall",
@@ -723,7 +723,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD58035NHAE2M5H3074GE",
     "catalogKey": "mod:00-learning-how-to-learn:0",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn module learning_meta cara belajar cepat meta-skill active recall",
@@ -840,7 +840,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580AS5ZY8SGW7CXW9KQ",
     "catalogKey": "mod:00-learning-how-to-learn:1",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn module learning_meta cara belajar cepat meta-skill active recall",
@@ -957,7 +957,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580WV7MGJ2WA16MXYSM",
     "catalogKey": "mod:00-learning-how-to-learn:2",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn module learning_meta cara belajar cepat meta-skill active recall",
@@ -1073,7 +1073,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580SES77B37E1F4PW07",
     "catalogKey": "mod:00-learning-how-to-learn:3",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn module learning_meta cara belajar cepat meta-skill active recall",
@@ -1189,7 +1189,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW00M6CS1SC82WD3PBT",
     "catalogKey": "meth:00-learning-how-to-learn:0",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -1306,7 +1306,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0QEXQ1P5HQSWMD1Q7",
     "catalogKey": "meth:00-learning-how-to-learn:1",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -1423,7 +1423,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0VAAN056CAVVMDCRV",
     "catalogKey": "meth:00-learning-how-to-learn:2",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -1540,7 +1540,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0J6AG48G909WN3TNW",
     "catalogKey": "meth:00-learning-how-to-learn:3",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -1656,7 +1656,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0TNP1K5R4TT43HWBD",
     "catalogKey": "meth:00-learning-how-to-learn:4",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -1772,7 +1772,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0QW570672QD7C7AEB",
     "catalogKey": "meth:00-learning-how-to-learn:5",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -1889,7 +1889,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0AJ4N15696DRRNCCQ",
     "catalogKey": "meth:00-learning-how-to-learn:6",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -2006,7 +2006,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW031CXEWC3HDTHWBCR",
     "catalogKey": "meth:00-learning-how-to-learn:7",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -2123,7 +2123,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0C4GC2CRYQSVAG381",
     "catalogKey": "meth:00-learning-how-to-learn:8",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -2241,7 +2241,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW02Q1R6FMSXQB91SK5",
     "catalogKey": "meth:00-learning-how-to-learn:9",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -2358,7 +2358,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW09HKJD33TC0MDKJEF",
     "catalogKey": "meth:00-learning-how-to-learn:10",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -2476,7 +2476,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rapid domain acquisition sprints, cross-disciplinary mental models, teaching/mentoring others to lock in mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW082K1P6550EP14Z7N",
     "catalogKey": "meth:00-learning-how-to-learn:11",
     "searchKeywords": "cara belajar cepat meta-skill active recall spaced repetition feynman leitner tutup buku jelaskan ulang memori fokus 00-learning-how-to-learn methodology learning_meta cara belajar cepat meta-skill active recall",
@@ -2597,7 +2597,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YAT00AC7B87A51TDMZSFT",
     "catalogKey": "skill:00-tutor-persona",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona phase-0 learning_meta tutor socratic mentor ai karakter belajar petunjuk motivasi",
@@ -2709,7 +2709,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Friendly Socratic story-companion persona using analogies, mini-quests, praise for effort, and short 15-25 min interactive check-ins"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0YBYABBW5CVR8EHQR",
     "catalogKey": "age:00-tutor-persona:6-9",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona age-6-9 learning_meta tutor socratic mentor ai karakter belajar",
@@ -2822,7 +2822,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Curious mentor persona asking \"how would you test that?\" with goal badges, gentle error-diagnosis, and weekly recap callbacks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM04ND063KKPG8YQQBT",
     "catalogKey": "age:00-tutor-persona:10-12",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona age-10-12 learning_meta tutor socratic mentor ai karakter belajar",
@@ -2937,7 +2937,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Socratic sparring partner challenging assumptions, tracking weak concepts across weeks, and modeling intellectual curiosity"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0ZA1K2RMHRCFHB8WH",
     "catalogKey": "age:00-tutor-persona:13-15",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona age-13-15 learning_meta tutor socratic mentor ai karakter belajar",
@@ -3050,7 +3050,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Rigorous seminar coach adapting tone for Olympiad/exam prep, thesis debates, and self-directed project accountability"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0ZAKNPEWK9CEAERXK",
     "catalogKey": "age:00-tutor-persona:16-18",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona age-16-18 learning_meta tutor socratic mentor ai karakter belajar",
@@ -3165,7 +3165,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87VZM0ZY6TEATCTV77YFJ5",
     "catalogKey": "age:00-tutor-persona:19+",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona age-19+ learning_meta tutor socratic mentor ai karakter belajar",
@@ -3285,7 +3285,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580PF44R2F9BQG13DCG",
     "catalogKey": "mod:00-tutor-persona:0",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona module learning_meta tutor socratic mentor ai karakter belajar",
@@ -3401,7 +3401,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD58026K5MA755694GFR0",
     "catalogKey": "mod:00-tutor-persona:1",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona module learning_meta tutor socratic mentor ai karakter belajar",
@@ -3520,7 +3520,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580HMZJG1A2WAKJFQ9Y",
     "catalogKey": "mod:00-tutor-persona:2",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona module learning_meta tutor socratic mentor ai karakter belajar",
@@ -3637,7 +3637,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580X1M5937KX0VKGHN0",
     "catalogKey": "mod:00-tutor-persona:3",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona module learning_meta tutor socratic mentor ai karakter belajar",
@@ -3755,7 +3755,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HD580KDHSBFKT2D5BXXWB",
     "catalogKey": "mod:00-tutor-persona:4",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona module learning_meta tutor socratic mentor ai karakter belajar",
@@ -3871,7 +3871,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0AJKVSHBDSTRKY6A3",
     "catalogKey": "meth:00-tutor-persona:0",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -3973,7 +3973,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW01PAG24BRHP8X2JEW",
     "catalogKey": "meth:00-tutor-persona:1",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -4091,7 +4091,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0QHWSC0V401WB387F",
     "catalogKey": "meth:00-tutor-persona:2",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -4205,7 +4205,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0TX414WWJV1CBG547",
     "catalogKey": "meth:00-tutor-persona:3",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -4322,7 +4322,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW09WCDR9NBZERMPDSH",
     "catalogKey": "meth:00-tutor-persona:4",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -4438,7 +4438,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0X0046XSF4VQEB2SM",
     "catalogKey": "meth:00-tutor-persona:5",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -4553,7 +4553,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Peer-level executive/research thought partner pushing first-principles synthesis, devil's-advocate critique, and cross-domain mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8TYAW0JCG537CN70JXY0N0",
     "catalogKey": "meth:00-tutor-persona:6",
     "searchKeywords": "tutor socratic mentor ai karakter belajar petunjuk motivasi 00-tutor-persona methodology learning_meta tutor socratic mentor ai karakter belajar",
@@ -4674,7 +4674,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YDVN0Z26N0V43TVB05972",
     "catalogKey": "skill:01-k12-exam-systems",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems phase-1 math ujian sekolah persiapan ujian tryout snbt sat",
@@ -4787,7 +4787,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Calm quiz habits, reading instructions carefully, checking work step-by-step, and turning mistakes into clues without exam anxiety"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z1904ERQMMSQBZPQ4XZB",
     "catalogKey": "age:01-k12-exam-systems:6-9",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems age-6-9 math ujian sekolah persiapan ujian",
@@ -4902,7 +4902,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Time-budgeting basics on school tests, multi-step word-problem strategies, error notebooks, and 1-week spaced review plans"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190T108EZ6GEN5MSK34",
     "catalogKey": "age:01-k12-exam-systems:10-12",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems age-10-12 math ujian sekolah persiapan ujian",
@@ -5014,7 +5014,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Timed practice diagnostics, Olympiad/national curriculum pacing, elimination heuristics, and active-recall mock reviews"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z1907ZAY1T3QZ2EQDYCN",
     "catalogKey": "age:01-k12-exam-systems:13-15",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems age-13-15 math ujian sekolah persiapan ujian",
@@ -5127,7 +5127,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Full-scale SAT/AP/IB/A-Level/SNBT/Gaokao strategy, score-gap analytics, stress inoculation, and high-yield weak-topic sprints"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z1906CY9PMEAQ2T1SWA8",
     "catalogKey": "age:01-k12-exam-systems:16-18",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems age-16-18 math ujian sekolah persiapan ujian",
@@ -5240,7 +5240,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190NXBY4780AT0YQBH3",
     "catalogKey": "age:01-k12-exam-systems:19+",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems age-19+ math ujian sekolah persiapan ujian",
@@ -5360,7 +5360,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0T0SRKNNR0QXDARDH",
     "catalogKey": "mod:01-k12-exam-systems:0",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -5478,7 +5478,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0XN7KG8DWSDS6FNG1",
     "catalogKey": "mod:01-k12-exam-systems:1",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -5587,7 +5587,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X05D0PFHKDE25X74QY",
     "catalogKey": "mod:01-k12-exam-systems:2",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -5706,7 +5706,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X06RCY0RDCHZHJXZ7Y",
     "catalogKey": "mod:01-k12-exam-systems:3",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -5823,7 +5823,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0F5NZJ21A56VEVZYE",
     "catalogKey": "mod:01-k12-exam-systems:4",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -5939,7 +5939,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0SKQAZZC0BQ7GCVAP",
     "catalogKey": "mod:01-k12-exam-systems:5",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6028,7 +6028,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0NR9T51A4YQNGJ02E",
     "catalogKey": "mod:01-k12-exam-systems:6",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6144,7 +6144,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0M7WHAYZC10YK7344",
     "catalogKey": "mod:01-k12-exam-systems:7",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6261,7 +6261,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0PX4877KDX8HC7MZP",
     "catalogKey": "mod:01-k12-exam-systems:8",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6380,7 +6380,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0SSDXDJ12DM35BQNC",
     "catalogKey": "mod:01-k12-exam-systems:9",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6499,7 +6499,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0BT97VMV2XGW0AF51",
     "catalogKey": "mod:01-k12-exam-systems:10",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6617,7 +6617,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0AS9JQ3SDG7N884GR",
     "catalogKey": "mod:01-k12-exam-systems:11",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6733,7 +6733,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0WVC6YXKT85134ZMN",
     "catalogKey": "mod:01-k12-exam-systems:12",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6851,7 +6851,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0AY9HC5293JT40RMW",
     "catalogKey": "mod:01-k12-exam-systems:13",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -6969,7 +6969,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X04TSB9P11RCNZDWB6",
     "catalogKey": "mod:01-k12-exam-systems:14",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -7086,7 +7086,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0T9974H1Y4W0MMN9C",
     "catalogKey": "mod:01-k12-exam-systems:15",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -7202,7 +7202,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0Y3668GGMA8E8G5NW",
     "catalogKey": "mod:01-k12-exam-systems:16",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems module math ujian sekolah persiapan ujian",
@@ -7320,7 +7320,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0SZMJ1PXC8YKE8GBG",
     "catalogKey": "meth:01-k12-exam-systems:0",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems methodology math ujian sekolah persiapan ujian",
@@ -7437,7 +7437,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0D5DXGG8TDJSNVG4M",
     "catalogKey": "meth:01-k12-exam-systems:1",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems methodology math ujian sekolah persiapan ujian",
@@ -7555,7 +7555,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH07NZCEH8GHSRK2G00",
     "catalogKey": "meth:01-k12-exam-systems:2",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems methodology math ujian sekolah persiapan ujian",
@@ -7671,7 +7671,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH00P4ABKWA1Y50BP5X",
     "catalogKey": "meth:01-k12-exam-systems:3",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems methodology math ujian sekolah persiapan ujian",
@@ -7791,7 +7791,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0XSSW6KDE42E4X7TG",
     "catalogKey": "meth:01-k12-exam-systems:4",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems methodology math ujian sekolah persiapan ujian",
@@ -7907,7 +7907,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Graduate/professional certification exam mastery (GRE/GMAT/CFA/board exams) with calibrated retrieval scheduling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH09VW7Z8PCJFBJ5VGD",
     "catalogKey": "meth:01-k12-exam-systems:5",
     "searchKeywords": "ujian sekolah persiapan ujian tryout snbt sat 01-k12-exam-systems methodology math ujian sekolah persiapan ujian",
@@ -8029,7 +8029,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YDVN0YBJMK9Q2QZZP3KS3",
     "catalogKey": "skill:01-k12-humanities",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities phase-1 school ips sejarah geografi ppkn wawasan dunia",
@@ -8145,7 +8145,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Timeline storytelling of local and world history, reading maps & globes, civic kindness, and understanding cause-and-effect in stories"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190KGM40P2W4T0BCBR2",
     "catalogKey": "age:01-k12-humanities:6-9",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities age-6-9 school ips sejarah geografi",
@@ -8257,7 +8257,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Comparing historical figures and civilizations, physical vs human geography, distinguishing facts from opinions in news/history"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z1906T3D5TZYGQ6YTZ6Z",
     "catalogKey": "age:01-k12-humanities:10-12",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities age-10-12 school ips sejarah geografi",
@@ -8371,7 +8371,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Primary vs secondary source analysis, tracing economic & geographic drivers of empires, structured historical essays and debates"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190BHERAFHVYX97KRTT",
     "catalogKey": "age:01-k12-humanities:13-15",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities age-13-15 school ips sejarah geografi",
@@ -8484,7 +8484,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Historiography, comparative political systems, geopolitical case studies, document-based question (DBQ) synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190XXYG3S3MGSG94HB1",
     "catalogKey": "age:01-k12-humanities:16-18",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities age-16-18 school ips sejarah geografi",
@@ -8596,7 +8596,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190REMMTYR2F042G6RB",
     "catalogKey": "age:01-k12-humanities:19+",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities age-19+ school ips sejarah geografi",
@@ -8714,7 +8714,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0KQCM185TFGSQP1RB",
     "catalogKey": "mod:01-k12-humanities:0",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -8830,7 +8830,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0YW33JN2FEHQSVMKB",
     "catalogKey": "mod:01-k12-humanities:1",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -8923,7 +8923,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0P5DPF2NH86C9W8KP",
     "catalogKey": "mod:01-k12-humanities:2",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9040,7 +9040,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X05GH2EE4FESKMA6TJ",
     "catalogKey": "mod:01-k12-humanities:3",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9158,7 +9158,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0XS1Z69P7JP05Q0T9",
     "catalogKey": "mod:01-k12-humanities:4",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9274,7 +9274,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0XD92M7DABYPN1ZAX",
     "catalogKey": "mod:01-k12-humanities:5",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9363,7 +9363,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X08TC7SFPXXR5CJ4YA",
     "catalogKey": "mod:01-k12-humanities:6",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9480,7 +9480,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0QE69VWX9P1T95V13",
     "catalogKey": "mod:01-k12-humanities:7",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9596,7 +9596,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0DHPQPK8Y6928FGKD",
     "catalogKey": "mod:01-k12-humanities:8",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9713,7 +9713,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0S5WCY416G9JPQH55",
     "catalogKey": "mod:01-k12-humanities:9",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9811,7 +9811,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0AYPTSTHJYVZN4EA0",
     "catalogKey": "mod:01-k12-humanities:10",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -9928,7 +9928,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X09P8X8XT3Y7C0TC5V",
     "catalogKey": "mod:01-k12-humanities:11",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -10047,7 +10047,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0J2GGNFQADHCAY754",
     "catalogKey": "mod:01-k12-humanities:12",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -10165,7 +10165,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0PYVY3Y3W2RFAXWC6",
     "catalogKey": "mod:01-k12-humanities:13",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities module school ips sejarah geografi",
@@ -10283,7 +10283,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0DF9KJX8AXZ2CCWCB",
     "catalogKey": "meth:01-k12-humanities:0",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities methodology school ips sejarah geografi",
@@ -10401,7 +10401,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH06EJNW3KP6DDZDA6K",
     "catalogKey": "meth:01-k12-humanities:1",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities methodology school ips sejarah geografi",
@@ -10520,7 +10520,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0J8EGJTNAD8652ZRA",
     "catalogKey": "meth:01-k12-humanities:2",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities methodology school ips sejarah geografi",
@@ -10638,7 +10638,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0G1AAQ5FBZ5HM4QQC",
     "catalogKey": "meth:01-k12-humanities:3",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities methodology school ips sejarah geografi",
@@ -10756,7 +10756,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0AGMV7GR37NVK0VNM",
     "catalogKey": "meth:01-k12-humanities:4",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities methodology school ips sejarah geografi",
@@ -10875,7 +10875,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Long-horizon civilizational pattern recognition, institutional history, geopolitical risk literacy for global builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH082YY8AVC2749MPQ0",
     "catalogKey": "meth:01-k12-humanities:5",
     "searchKeywords": "ips sejarah geografi ppkn wawasan dunia 01-k12-humanities methodology school ips sejarah geografi",
@@ -10994,7 +10994,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YDVN041PKM47CMZDHGV0P",
     "catalogKey": "skill:01-k12-languages",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages phase-1 communication bahasa inggris english membaca menulis storytelling vocabulary",
@@ -11106,7 +11106,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Daily 20-min bilingual reading (Indonesian + English), phonics & high-frequency vocabulary, retelling stories aloud with clear sentences"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190KCCB7KA0MHQDWB30",
     "catalogKey": "age:01-k12-languages:6-9",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages age-6-9 communication bahasa inggris english membaca",
@@ -11222,7 +11222,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "English reading comprehension of science/biography books, short structured essays, active shadowing & conversational fluency"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190F7E67E6HH43TPY9T",
     "catalogKey": "age:01-k12-languages:10-12",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages age-10-12 communication bahasa inggris english membaca",
@@ -11334,7 +11334,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Persuasive writing, academic vocabulary, cross-cultural reading, optional 3rd global language (Mandarin/Japanese) foundations"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190ZCMMW8DEGHHXTFYR",
     "catalogKey": "age:01-k12-languages:13-15",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages age-13-15 communication bahasa inggris english membaca",
@@ -11446,7 +11446,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Debate & rhetorical precision, technical/business reading fluency, TOEFL/IELTS/SAT reading mastery"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190VFFBDEEAE43KBJK1",
     "catalogKey": "age:01-k12-languages:16-18",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages age-16-18 communication bahasa inggris english membaca",
@@ -11561,7 +11561,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190KD4NFG5F7SF42W5A",
     "catalogKey": "age:01-k12-languages:19+",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages age-19+ communication bahasa inggris english membaca",
@@ -11677,7 +11677,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X070GVZXZ77X4RB67G",
     "catalogKey": "mod:01-k12-languages:0",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -11794,7 +11794,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0CXBYX8Y2W4WBTVG2",
     "catalogKey": "mod:01-k12-languages:1",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -11910,7 +11910,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X02WF9AQKE255EEC3G",
     "catalogKey": "mod:01-k12-languages:2",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12026,7 +12026,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0A9GMKW9M4W82XND0",
     "catalogKey": "mod:01-k12-languages:3",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12146,7 +12146,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0MJNDP4TFNYXJ292Q",
     "catalogKey": "mod:01-k12-languages:4",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12262,7 +12262,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0ZK1TG6KPQ3KQH5AZ",
     "catalogKey": "mod:01-k12-languages:5",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12382,7 +12382,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X07HYGFS6917PP984Z",
     "catalogKey": "mod:01-k12-languages:6",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12501,7 +12501,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0VXGRK2YBPK9QX7FR",
     "catalogKey": "mod:01-k12-languages:7",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12617,7 +12617,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0TXPQHEHTTH59WE3Q",
     "catalogKey": "mod:01-k12-languages:8",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages module communication bahasa inggris english membaca",
@@ -12733,7 +12733,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH039EPBWQN9WN5D18E",
     "catalogKey": "meth:01-k12-languages:0",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages methodology communication bahasa inggris english membaca",
@@ -12849,7 +12849,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0KGQ0HHRYWZEA7M09",
     "catalogKey": "meth:01-k12-languages:1",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages methodology communication bahasa inggris english membaca",
@@ -12968,7 +12968,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0AAZX3G0DJEE97FEA",
     "catalogKey": "meth:01-k12-languages:2",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages methodology communication bahasa inggris english membaca",
@@ -13085,7 +13085,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH00X6517D3M27MN8N7",
     "catalogKey": "meth:01-k12-languages:3",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages methodology communication bahasa inggris english membaca",
@@ -13203,7 +13203,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH06TQTD5H459TAYSFT",
     "catalogKey": "meth:01-k12-languages:4",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages methodology communication bahasa inggris english membaca",
@@ -13322,7 +13322,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive cross-cultural communication, contract & research fluency, multilingual negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0X4S5BV8FPS89XMTP",
     "catalogKey": "meth:01-k12-languages:5",
     "searchKeywords": "bahasa inggris english membaca menulis storytelling vocabulary presentasi bilingual 01-k12-languages methodology communication bahasa inggris english membaca",
@@ -13441,7 +13441,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YDVN0GGQ789687341A94B",
     "catalogKey": "skill:01-k12-mathematics",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics phase-1 math matematika logika kuantitatif pecahan perkalian aljabar geometri",
@@ -13553,7 +13553,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Number sense, multiplication/division fluency, fractions & decimals via Concrete-Pictorial-Abstract models, 30 min daily logic & word problems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190PD56A2XX0RZBFX3R",
     "catalogKey": "age:01-k12-mathematics:6-9",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics age-6-9 math matematika logika kuantitatif pecahan",
@@ -13667,7 +13667,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Ratios, percentages, negative integers, pre-algebra patterns, area/volume geometry, Olympiad creative problem solving"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190WNKVQWE3T9E2Z8DE",
     "catalogKey": "age:01-k12-mathematics:10-12",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics age-10-12 math matematika logika kuantitatif pecahan",
@@ -13779,7 +13779,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Linear equations, inequalities, functions & graphing, Pythagorean theorem, combinatorics, probability & basic statistics"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z1906YCC1GTN21JC7KC4",
     "catalogKey": "age:01-k12-mathematics:13-15",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics age-13-15 math matematika logika kuantitatif pecahan",
@@ -13894,7 +13894,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Quadratics, trigonometry, calculus (limits/derivatives/integrals), matrices, contest/SAT/AP/IB mathematical modeling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z1906X2P3Y79M7XH3X4E",
     "catalogKey": "age:01-k12-mathematics:16-18",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics age-16-18 math matematika logika kuantitatif pecahan",
@@ -14009,7 +14009,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190ZXPE93AK4P46WEJC",
     "catalogKey": "age:01-k12-mathematics:19+",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics age-19+ math matematika logika kuantitatif pecahan",
@@ -14125,7 +14125,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0P2SV65DP8HWEK4TT",
     "catalogKey": "mod:01-k12-mathematics:0",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics module math matematika logika kuantitatif pecahan",
@@ -14241,7 +14241,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0AVF535KZW00W68XE",
     "catalogKey": "mod:01-k12-mathematics:1",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics module math matematika logika kuantitatif pecahan",
@@ -14358,7 +14358,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X04KBYSMTG8R5SA0J4",
     "catalogKey": "mod:01-k12-mathematics:2",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics module math matematika logika kuantitatif pecahan",
@@ -14476,7 +14476,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0QMQC0V6MH08GS4RX",
     "catalogKey": "mod:01-k12-mathematics:3",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics module math matematika logika kuantitatif pecahan",
@@ -14595,7 +14595,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0209BCT9FR6PMEJ7A",
     "catalogKey": "meth:01-k12-mathematics:0",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics methodology math matematika logika kuantitatif pecahan",
@@ -14715,7 +14715,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0CSHKFX83SAW23M4H",
     "catalogKey": "meth:01-k12-mathematics:1",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics methodology math matematika logika kuantitatif pecahan",
@@ -14831,7 +14831,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0XWVCAJEEMBHP48ED",
     "catalogKey": "meth:01-k12-mathematics:2",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics methodology math matematika logika kuantitatif pecahan",
@@ -14950,7 +14950,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0NS6AJSY93ZKQYTCH",
     "catalogKey": "meth:01-k12-mathematics:3",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics methodology math matematika logika kuantitatif pecahan",
@@ -15066,7 +15066,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH096Q4HYV750VBZ2D2",
     "catalogKey": "meth:01-k12-mathematics:4",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics methodology math matematika logika kuantitatif pecahan",
@@ -15183,7 +15183,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Linear algebra, multivariable calculus, Bayesian probability, optimization & quantitative reasoning for AI and finance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0K2CRP7C8FMJSFXEM",
     "catalogKey": "meth:01-k12-mathematics:5",
     "searchKeywords": "matematika logika kuantitatif pecahan perkalian aljabar geometri probabilitas olimpiade 01-k12-mathematics methodology math matematika logika kuantitatif pecahan",
@@ -15304,7 +15304,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YDVN0FKTHS04TMWJBT3JK",
     "catalogKey": "skill:01-k12-sciences",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences phase-1 school sains ipa fisika kimia biologi eksperimen",
@@ -15416,7 +15416,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Kitchen & nature observation experiments, asking \"why\" and making predictions, basic plant/animal/weather/force intuition"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190YD58QJ0R6EXQKTJC",
     "catalogKey": "age:01-k12-sciences:6-9",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences age-6-9 school sains ipa fisika",
@@ -15528,7 +15528,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Fair-test variables (independent/dependent/control), simple measurement tables, energy/matter/ecosystem models, science fair mini-labs"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190H6KPTTGG282BDS63",
     "catalogKey": "age:01-k12-sciences:10-12",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences age-10-12 school sains ipa fisika",
@@ -15640,7 +15640,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Physics mechanics & electricity, atomic structure & reactions, cellular biology & genetics, lab report hypothesis testing"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190XV5ZYR996YTWRHXP",
     "catalogKey": "age:01-k12-sciences:13-15",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences age-13-15 school sains ipa fisika",
@@ -15755,7 +15755,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Quantitative Physics/Chemistry/Biology problem-solving, experimental error bars, AP/IB/Olympiad lab design & scientific modeling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190EFFY832KTPKPZMJM",
     "catalogKey": "age:01-k12-sciences:16-18",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences age-16-18 school sains ipa fisika",
@@ -15867,7 +15867,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF87Z190BEMX6AWNJS1PP4XT",
     "catalogKey": "age:01-k12-sciences:19+",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences age-19+ school sains ipa fisika",
@@ -15986,7 +15986,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0VT22MTABTZPM6AAS",
     "catalogKey": "mod:01-k12-sciences:0",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16104,7 +16104,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X06YWXMCZ9G3B85BXW",
     "catalogKey": "mod:01-k12-sciences:1",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16194,7 +16194,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0YSN57W11ZZP07WS0",
     "catalogKey": "mod:01-k12-sciences:2",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16310,7 +16310,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X06ES9RMGDC7MTH25Q",
     "catalogKey": "mod:01-k12-sciences:3",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16400,7 +16400,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X04HP2TA61D1GZTCTR",
     "catalogKey": "mod:01-k12-sciences:4",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16520,7 +16520,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0M7RXAWQQMKV7DAEF",
     "catalogKey": "mod:01-k12-sciences:5",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16606,7 +16606,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0B9K39XNDDWFWX87R",
     "catalogKey": "mod:01-k12-sciences:6",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16722,7 +16722,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X05B73RW4Z15RX1BG7",
     "catalogKey": "mod:01-k12-sciences:7",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16821,7 +16821,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0NC6GE1S9QA450WBY",
     "catalogKey": "mod:01-k12-sciences:8",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -16938,7 +16938,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0NFXWSS73SGYHAQRB",
     "catalogKey": "mod:01-k12-sciences:9",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -17057,7 +17057,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0MDV6672FEHEY39PH",
     "catalogKey": "mod:01-k12-sciences:10",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -17173,7 +17173,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X09BW9682MPFE7YFZV",
     "catalogKey": "mod:01-k12-sciences:11",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -17291,7 +17291,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0DFZPZ1A5E0QQJPRV",
     "catalogKey": "mod:01-k12-sciences:12",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -17411,7 +17411,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HG6X0R8VE0SBX0JB2A0S5",
     "catalogKey": "mod:01-k12-sciences:13",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences module school sains ipa fisika",
@@ -17528,7 +17528,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0DJB9H4J7HHGXRNEB",
     "catalogKey": "meth:01-k12-sciences:0",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences methodology school sains ipa fisika",
@@ -17644,7 +17644,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH098YBSTVQWECGK2RQ",
     "catalogKey": "meth:01-k12-sciences:1",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences methodology school sains ipa fisika",
@@ -17764,7 +17764,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH00E8BD8CQFVSCYE55",
     "catalogKey": "meth:01-k12-sciences:2",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences methodology school sains ipa fisika",
@@ -17880,7 +17880,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0KWP5E218B90SGAP8",
     "catalogKey": "meth:01-k12-sciences:3",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences methodology school sains ipa fisika",
@@ -17996,7 +17996,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH00EE3G0PSK4757F49",
     "catalogKey": "meth:01-k12-sciences:4",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences methodology school sains ipa fisika",
@@ -18116,7 +18116,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Cross-disciplinary scientific literacy to evaluate biotech, climate, energy, and deep-tech breakthroughs from first principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V1CH0QJF4RRX4D9CCQ6ZZ",
     "catalogKey": "meth:01-k12-sciences:5",
     "searchKeywords": "sains ipa fisika kimia biologi eksperimen 01-k12-sciences methodology school sains ipa fisika",
@@ -18235,7 +18235,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA0KRH57VJD1DA9RR84",
     "catalogKey": "skill:02-ai-ml-learning",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning phase-2 ai_tech literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python",
@@ -18350,7 +18350,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Layer 1-2 Foundations — understand how AI predicts patterns, verify AI answers critically, use Socratic AI tutors (hints first) + Scratch logic"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0WT8PHV1QTA991MJS",
     "catalogKey": "age:02-ai-ml-learning:6-9",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning age-6-9 ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -18463,7 +18463,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Layer 2-3 Bridge — structured prompt engineering (Role/Context/Task/Format/Constraints), Python basics, building mini quizzes/games with AI guidance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y06PP8881GWMJ42ZB6",
     "catalogKey": "age:02-ai-ml-learning:10-12",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning age-10-12 ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -18576,7 +18576,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Layer 3 Builder — API function calling, simple RAG prototypes, data visualization, evaluating hallucinations & bias"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0NP95017VWJ3FJQ0F",
     "catalogKey": "age:02-ai-ml-learning:13-15",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning age-13-15 ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -18691,7 +18691,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Neural networks, gradient descent intuition, fine-tuning/eval harnesses, multi-agent workflows & AI safety principles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y03HE5X437KHBYCW6D",
     "catalogKey": "age:02-ai-ml-learning:16-18",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning age-16-18 ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -18803,7 +18803,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0V1B86Z1RXSPW4599",
     "catalogKey": "age:02-ai-ml-learning:19+",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning age-19+ ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -18922,7 +18922,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0GMV101HFB220YV55",
     "catalogKey": "mod:02-ai-ml-learning:0",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19040,7 +19040,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J08H4QB28CZ8N72SJS",
     "catalogKey": "mod:02-ai-ml-learning:1",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19156,7 +19156,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0GBXTH13RAT3GX2KW",
     "catalogKey": "mod:02-ai-ml-learning:2",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19275,7 +19275,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J07K8WJYCW4FEZGQYT",
     "catalogKey": "mod:02-ai-ml-learning:3",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19391,7 +19391,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0J0FPFN1ZRNSF808R",
     "catalogKey": "mod:02-ai-ml-learning:4",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19507,7 +19507,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0EWXGYSBWM0K5ST56",
     "catalogKey": "mod:02-ai-ml-learning:5",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19624,7 +19624,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0K6362G92FE50173V",
     "catalogKey": "mod:02-ai-ml-learning:6",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19744,7 +19744,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J07SJBX7YCF2JF388E",
     "catalogKey": "mod:02-ai-ml-learning:7",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19861,7 +19861,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0DDEEZBQG3JYM1QAD",
     "catalogKey": "mod:02-ai-ml-learning:8",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -19979,7 +19979,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0T5761H0B0T8ECJD6",
     "catalogKey": "mod:02-ai-ml-learning:9",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20096,7 +20096,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J01X2KHXKWADF1N6M5",
     "catalogKey": "mod:02-ai-ml-learning:10",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20216,7 +20216,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0RWA97GQHQAXSSC7D",
     "catalogKey": "mod:02-ai-ml-learning:11",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20333,7 +20333,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J091P9SB7VSH2TG52S",
     "catalogKey": "mod:02-ai-ml-learning:12",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20451,7 +20451,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0DJMBG8MXF315KTZP",
     "catalogKey": "mod:02-ai-ml-learning:13",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20568,7 +20568,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0458NQ6GH7H6X0XE9",
     "catalogKey": "mod:02-ai-ml-learning:14",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20684,7 +20684,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0Z0Q8XWXPSJ3PWFWB",
     "catalogKey": "mod:02-ai-ml-learning:15",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20802,7 +20802,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0X0XZH1HV02GKYBTW",
     "catalogKey": "mod:02-ai-ml-learning:16",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -20918,7 +20918,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0R11SR2BNTGVZ2M7P",
     "catalogKey": "mod:02-ai-ml-learning:17",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21035,7 +21035,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J06YKZ7050RWE9QFHP",
     "catalogKey": "mod:02-ai-ml-learning:18",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21151,7 +21151,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J00Q10X9YABD9DH1C3",
     "catalogKey": "mod:02-ai-ml-learning:19",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21267,7 +21267,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0KDPQBDN6HSHF5KDE",
     "catalogKey": "mod:02-ai-ml-learning:20",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning module ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21384,7 +21384,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60YHSQFQVB91021R9W",
     "catalogKey": "meth:02-ai-ml-learning:0",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning methodology ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21504,7 +21504,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60HB9NWV5Z5W6T33HV",
     "catalogKey": "meth:02-ai-ml-learning:1",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning methodology ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21624,7 +21624,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60SKK17Z1HRN0P19CF",
     "catalogKey": "meth:02-ai-ml-learning:2",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning methodology ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21742,7 +21742,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60GNT73C9TTPXP84SZ",
     "catalogKey": "meth:02-ai-ml-learning:3",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning methodology ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21860,7 +21860,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60A34SR2RVX8GYDJ47",
     "catalogKey": "meth:02-ai-ml-learning:4",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning methodology ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -21977,7 +21977,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Production ML/LLM systems, custom agent architectures, MCP/tool ecosystems, research & venture-scale AI deployment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60GYPNK0TTRKF7SZ4E",
     "catalogKey": "meth:02-ai-ml-learning:5",
     "searchKeywords": "literasi ai 3 layers of ai literacy socratic tutor prompt engineering scratch python machine learning llm produk digital leverage 02-ai-ml-learning methodology ai_tech literasi ai 3 layers of ai literacy socratic tutor",
@@ -22091,7 +22091,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA0GTPS505BF0N5MGM5",
     "catalogKey": "skill:02-arts-design-tutor",
     "searchKeywords": "02-arts-design-tutor phase-2 music",
@@ -22200,7 +22200,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Visual observation sketching, color wheel play, symmetry/balance collage, and expressing ideas through simple storyboards"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0DD192NY5DBJ88W4E",
     "catalogKey": "age:02-arts-design-tutor:6-9",
     "searchKeywords": "02-arts-design-tutor age-6-9 music",
@@ -22312,7 +22312,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Composition rules (rule of thirds, contrast, hierarchy), poster/slide visual clarity, basic digital drawing & wireframe layouts"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y019T3YNNPAYC9Y4KQ",
     "catalogKey": "age:02-arts-design-tutor:10-12",
     "searchKeywords": "02-arts-design-tutor age-10-12 music",
@@ -22423,7 +22423,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Typography pairing, UI/UX user-flow wireframing, design critique vocabulary, and iterating visual prototypes from user feedback"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0V5AWFHVRNZ5923FW",
     "catalogKey": "age:02-arts-design-tutor:13-15",
     "searchKeywords": "02-arts-design-tutor age-13-15 music",
@@ -22528,7 +22528,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Cohesive design systems, Figma interactive prototyping, visual storytelling portfolios, and art-history informed aesthetic judgment"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y03HGC5D95BHM40FY9",
     "catalogKey": "age:02-arts-design-tutor:16-18",
     "searchKeywords": "02-arts-design-tutor age-16-18 music",
@@ -22638,7 +22638,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0V97V8F2S33BPZQXF",
     "catalogKey": "age:02-arts-design-tutor:19+",
     "searchKeywords": "02-arts-design-tutor age-19+ music",
@@ -22739,7 +22739,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J02SWGJ85J0R7905DB",
     "catalogKey": "mod:02-arts-design-tutor:0",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -22852,7 +22852,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0G29ZQ5RS49FC0ENB",
     "catalogKey": "mod:02-arts-design-tutor:1",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -22966,7 +22966,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J01YWE1VPTVA5D2G72",
     "catalogKey": "mod:02-arts-design-tutor:2",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -23079,7 +23079,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0EAV2MAE7V09T570T",
     "catalogKey": "mod:02-arts-design-tutor:3",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -23192,7 +23192,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J06B1R2H6TA7YACQJ7",
     "catalogKey": "mod:02-arts-design-tutor:4",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -23305,7 +23305,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J026AF7DPGNYRHFT4Q",
     "catalogKey": "mod:02-arts-design-tutor:5",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -23420,7 +23420,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J00EJECNSEMSCXGHQ9",
     "catalogKey": "mod:02-arts-design-tutor:6",
     "searchKeywords": "02-arts-design-tutor module music",
@@ -23533,7 +23533,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60J44SVTDCJ49NRDEC",
     "catalogKey": "meth:02-arts-design-tutor:0",
     "searchKeywords": "02-arts-design-tutor methodology music",
@@ -23646,7 +23646,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60KZYR75V8XQKPRKQH",
     "catalogKey": "meth:02-arts-design-tutor:1",
     "searchKeywords": "02-arts-design-tutor methodology music",
@@ -23760,7 +23760,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60FBZ41ZJWR7BMBNW1",
     "catalogKey": "meth:02-arts-design-tutor:2",
     "searchKeywords": "02-arts-design-tutor methodology music",
@@ -23877,7 +23877,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E601SKXNG160M11Z2GQ",
     "catalogKey": "meth:02-arts-design-tutor:3",
     "searchKeywords": "02-arts-design-tutor methodology music",
@@ -23993,7 +23993,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60962RER116JCFMPJ4",
     "catalogKey": "meth:02-arts-design-tutor:4",
     "searchKeywords": "02-arts-design-tutor methodology music",
@@ -24106,7 +24106,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Brand architecture, product design leadership, high-craft visual communication that differentiates ventures and products"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60K3Q3S3BKVJ5RCKDH",
     "catalogKey": "meth:02-arts-design-tutor:5",
     "searchKeywords": "02-arts-design-tutor methodology music",
@@ -24225,7 +24225,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA0DVNZA8E6SED32THF",
     "catalogKey": "skill:02-business-economics-tutor",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor phase-2 finance_biz bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya",
@@ -24337,7 +24337,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Scarcity, opportunity cost (\"pilih satu berarti melepas yang lain\"), supply/demand lemonade-stand intuition, fair trade"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0ZQA4011MEMZQWXMQ",
     "catalogKey": "age:02-business-economics-tutor:6-9",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor age-6-9 finance_biz bisnis ekonomi kewirausahaan",
@@ -24449,7 +24449,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Revenue vs cost vs profit, elasticity intuition, comparing prices & value, simple case studies of everyday brands"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y08ZQXZC0JC9XAMDHK",
     "catalogKey": "age:02-business-economics-tutor:10-12",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor age-10-12 finance_biz bisnis ekonomi kewirausahaan",
@@ -24565,7 +24565,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Market structures (monopoly vs competition), prisoner's dilemma game theory, basic accounting statements (P&L, balance sheet)"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y021N595ZXWHGAAB61",
     "catalogKey": "age:02-business-economics-tutor:13-15",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor age-13-15 finance_biz bisnis ekonomi kewirausahaan",
@@ -24680,7 +24680,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Micro/macro policy analysis, corporate valuation basics, Harvard-style business case breakdowns"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0TC09QFP0P74A7NBA",
     "catalogKey": "age:02-business-economics-tutor:16-18",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor age-16-18 finance_biz bisnis ekonomi kewirausahaan",
@@ -24796,7 +24796,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y06MKNHB8M27YK05Z0",
     "catalogKey": "age:02-business-economics-tutor:19+",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor age-19+ finance_biz bisnis ekonomi kewirausahaan",
@@ -24913,7 +24913,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0MK1BV42XY5KTD6CZ",
     "catalogKey": "mod:02-business-economics-tutor:0",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor module finance_biz bisnis ekonomi kewirausahaan",
@@ -25030,7 +25030,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J03CFRRBBVFD4AMCSG",
     "catalogKey": "mod:02-business-economics-tutor:1",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor module finance_biz bisnis ekonomi kewirausahaan",
@@ -25148,7 +25148,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0VR7Y16Z21DSGFJS5",
     "catalogKey": "mod:02-business-economics-tutor:2",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor module finance_biz bisnis ekonomi kewirausahaan",
@@ -25266,7 +25266,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J05S0926NCYK4WZPJY",
     "catalogKey": "mod:02-business-economics-tutor:3",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor module finance_biz bisnis ekonomi kewirausahaan",
@@ -25386,7 +25386,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J05801N4W4TASWVW5X",
     "catalogKey": "mod:02-business-economics-tutor:4",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor module finance_biz bisnis ekonomi kewirausahaan",
@@ -25504,7 +25504,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0D0S7W9E6H6V8V21Y",
     "catalogKey": "mod:02-business-economics-tutor:5",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor module finance_biz bisnis ekonomi kewirausahaan",
@@ -25623,7 +25623,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E602M52MMFT6HTYG67Q",
     "catalogKey": "meth:02-business-economics-tutor:0",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor methodology finance_biz bisnis ekonomi kewirausahaan",
@@ -25742,7 +25742,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60YF4S6T7GB3KCGFXZ",
     "catalogKey": "meth:02-business-economics-tutor:1",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor methodology finance_biz bisnis ekonomi kewirausahaan",
@@ -25861,7 +25861,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60HTD70CEJY3ZDJH38",
     "catalogKey": "meth:02-business-economics-tutor:2",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor methodology finance_biz bisnis ekonomi kewirausahaan",
@@ -25977,7 +25977,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60JCRQQ4RAQ5RX6G0C",
     "catalogKey": "meth:02-business-economics-tutor:3",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor methodology finance_biz bisnis ekonomi kewirausahaan",
@@ -26094,7 +26094,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60P0E6MY4JRJBD5CHV",
     "catalogKey": "meth:02-business-economics-tutor:4",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor methodology finance_biz bisnis ekonomi kewirausahaan",
@@ -26210,7 +26210,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Capital allocation, strategic moats, global macro cycles, unit economics at scale"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60T3XCVT8C2ZY83RD7",
     "catalogKey": "meth:02-business-economics-tutor:5",
     "searchKeywords": "bisnis ekonomi kewirausahaan eksperimen bisnis mini modal biaya untung profit unit economics miliarder 02-business-economics-tutor methodology finance_biz bisnis ekonomi kewirausahaan",
@@ -26327,7 +26327,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA0SMSHKT6HEM808WTK",
     "catalogKey": "skill:02-humanities-social-tutor",
     "searchKeywords": "02-humanities-social-tutor phase-2 communication",
@@ -26436,7 +26436,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Wonder questions (\"what is fair?\", \"why do rules exist?\"), understanding diverse perspectives through fables and community roles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0NAAQDNHMMXTJ4BY6",
     "catalogKey": "age:02-humanities-social-tutor:6-9",
     "searchKeywords": "02-humanities-social-tutor age-6-9 communication",
@@ -26546,7 +26546,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Basic psychology of habits and emotions, how communities make collective decisions, respectful Socratic dialogue circles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0HT1QBJAK61VNTTGA",
     "catalogKey": "age:02-humanities-social-tutor:10-12",
     "searchKeywords": "02-humanities-social-tutor age-10-12 communication",
@@ -26656,7 +26656,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Behavioral economics nudges, social dynamics, foundational ethical frameworks (virtue, consequence, duty), media literacy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0FG5MEN0T7HZB57RC",
     "catalogKey": "age:02-humanities-social-tutor:13-15",
     "searchKeywords": "02-humanities-social-tutor age-13-15 communication",
@@ -26765,7 +26765,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Philosophy arguments, sociology & cognitive psychology experiments, political economy reading seminars, critical essay defense"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0P483WKF4JHXSTVHN",
     "catalogKey": "age:02-humanities-social-tutor:16-18",
     "searchKeywords": "02-humanities-social-tutor age-16-18 communication",
@@ -26878,7 +26878,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0APA412CXC731H82G",
     "catalogKey": "age:02-humanities-social-tutor:19+",
     "searchKeywords": "02-humanities-social-tutor age-19+ communication",
@@ -26995,7 +26995,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J061W5RZH4X37JX959",
     "catalogKey": "mod:02-humanities-social-tutor:0",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27109,7 +27109,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0DRZ77RWVP59KMX7V",
     "catalogKey": "mod:02-humanities-social-tutor:1",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27224,7 +27224,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0PKBGE5NW0XP25QQP",
     "catalogKey": "mod:02-humanities-social-tutor:2",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27340,7 +27340,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0FVZFAWQMMFTGZDQD",
     "catalogKey": "mod:02-humanities-social-tutor:3",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27453,7 +27453,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J00YTGMA1854Q8ZEBH",
     "catalogKey": "mod:02-humanities-social-tutor:4",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27570,7 +27570,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J07ZATC7MBZAMA1WB2",
     "catalogKey": "mod:02-humanities-social-tutor:5",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27683,7 +27683,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0B9JFWDF0XKVFST7Q",
     "catalogKey": "mod:02-humanities-social-tutor:6",
     "searchKeywords": "02-humanities-social-tutor module communication",
@@ -27797,7 +27797,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60BT0D8VGB62AH2BRP",
     "catalogKey": "meth:02-humanities-social-tutor:0",
     "searchKeywords": "02-humanities-social-tutor methodology communication",
@@ -27913,7 +27913,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60AD15RVQNNDNK2FY8",
     "catalogKey": "meth:02-humanities-social-tutor:1",
     "searchKeywords": "02-humanities-social-tutor methodology communication",
@@ -28027,7 +28027,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60KHXX7B8HK4WXGFES",
     "catalogKey": "meth:02-humanities-social-tutor:2",
     "searchKeywords": "02-humanities-social-tutor methodology communication",
@@ -28141,7 +28141,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60JZW5EJ8XNEGZ8TWQ",
     "catalogKey": "meth:02-humanities-social-tutor:3",
     "searchKeywords": "02-humanities-social-tutor methodology communication",
@@ -28258,7 +28258,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E603DFKMSRXE8MQ26VY",
     "catalogKey": "meth:02-humanities-social-tutor:4",
     "searchKeywords": "02-humanities-social-tutor methodology communication",
@@ -28372,7 +28372,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Deep human-behavior mental models for leadership, organizational culture design, policy analysis, and ethical technology governance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60AV0KKGKNNCSJ5JXD",
     "catalogKey": "meth:02-humanities-social-tutor:5",
     "searchKeywords": "02-humanities-social-tutor methodology communication",
@@ -28486,7 +28486,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA030Y3W56ARVDA485Z",
     "catalogKey": "skill:02-medical-health-tutor",
     "searchKeywords": "02-medical-health-tutor phase-2 wellness",
@@ -28596,7 +28596,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Curiosity about how heart, lungs, muscles, and brain work during play/sports, basic hygiene, and first-aid safety awareness"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0969Z2QJFCD4VTRQZ",
     "catalogKey": "age:02-medical-health-tutor:6-9",
     "searchKeywords": "02-medical-health-tutor age-6-9 wellness",
@@ -28706,7 +28706,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Major organ systems, nutrition macronutrients, how sleep repairs muscles and memory, understanding germs vs immunity"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0D8EE42G1QXZ95WD0",
     "catalogKey": "age:02-medical-health-tutor:10-12",
     "searchKeywords": "02-medical-health-tutor age-10-12 wellness",
@@ -28816,7 +28816,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Cellular respiration, nervous/endocrine feedback loops, sports biomechanics & injury prevention, evidence-based health reading"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0G6PF82E92W2DHMYC",
     "catalogKey": "age:02-medical-health-tutor:13-15",
     "searchKeywords": "02-medical-health-tutor age-13-15 wellness",
@@ -28926,7 +28926,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Human anatomy & physiology depth, biochemical pathways, clinical case reasoning foundations, pre-med/biomedical research literacy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y03554PRNTKMY1QQZW",
     "catalogKey": "age:02-medical-health-tutor:16-18",
     "searchKeywords": "02-medical-health-tutor age-16-18 wellness",
@@ -29038,7 +29038,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0EE96JSXKJ8JW4FC9",
     "catalogKey": "age:02-medical-health-tutor:19+",
     "searchKeywords": "02-medical-health-tutor age-19+ wellness",
@@ -29150,7 +29150,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J00GYRF0KJ5FE88BJW",
     "catalogKey": "mod:02-medical-health-tutor:0",
     "searchKeywords": "02-medical-health-tutor module wellness",
@@ -29266,7 +29266,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J06HS3NJ0AYJ2AJW09",
     "catalogKey": "mod:02-medical-health-tutor:1",
     "searchKeywords": "02-medical-health-tutor module wellness",
@@ -29379,7 +29379,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J03VH2PGVMYZ5FT25K",
     "catalogKey": "mod:02-medical-health-tutor:2",
     "searchKeywords": "02-medical-health-tutor module wellness",
@@ -29494,7 +29494,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J011SXAEG09XG1TPNF",
     "catalogKey": "mod:02-medical-health-tutor:3",
     "searchKeywords": "02-medical-health-tutor module wellness",
@@ -29610,7 +29610,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0DEHB3AR6K39Q1364",
     "catalogKey": "mod:02-medical-health-tutor:4",
     "searchKeywords": "02-medical-health-tutor module wellness",
@@ -29725,7 +29725,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0Y93V4521CWV85GQ7",
     "catalogKey": "mod:02-medical-health-tutor:5",
     "searchKeywords": "02-medical-health-tutor module wellness",
@@ -29841,7 +29841,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60752VE6YSKKDY4DQE",
     "catalogKey": "meth:02-medical-health-tutor:0",
     "searchKeywords": "02-medical-health-tutor methodology wellness",
@@ -29958,7 +29958,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60ES3EF3TKA3FWQSEB",
     "catalogKey": "meth:02-medical-health-tutor:1",
     "searchKeywords": "02-medical-health-tutor methodology wellness",
@@ -30071,7 +30071,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60HAY5TAATTF87WWDA",
     "catalogKey": "meth:02-medical-health-tutor:2",
     "searchKeywords": "02-medical-health-tutor methodology wellness",
@@ -30185,7 +30185,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60XVKRAR9NK1RTD6Z6",
     "catalogKey": "meth:02-medical-health-tutor:3",
     "searchKeywords": "02-medical-health-tutor methodology wellness",
@@ -30300,7 +30300,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60CNVJPGTRKQ9Z4JK1",
     "catalogKey": "meth:02-medical-health-tutor:4",
     "searchKeywords": "02-medical-health-tutor methodology wellness",
@@ -30417,7 +30417,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous clinical/biomedical study, pharmacology & pathophysiology mastery, interpreting clinical trials and medical literature"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E600ACTFEM49ZTN5F1W",
     "catalogKey": "meth:02-medical-health-tutor:5",
     "searchKeywords": "02-medical-health-tutor methodology wellness",
@@ -30540,7 +30540,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA05R4MYZA26T1QQH0V",
     "catalogKey": "skill:02-music-arts",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts phase-2 music piano musik seni pola tangga nada deliberate practice",
@@ -30652,7 +30652,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Daily 30-min structured piano routine (5m finger warm-up, 10m scales, 10m piece practice, 5m ear training/rhythm)"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0H71K86V941G6HJGF",
     "catalogKey": "age:02-music-arts:6-9",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts age-6-9 music piano musik seni",
@@ -30764,7 +30764,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Sight-reading fluency, major/minor chord progressions, dynamics/phrasing expression, playing calmly in church/school recitals"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0F9FKS909BC9RSH62",
     "catalogKey": "age:02-music-arts:10-12",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts age-10-12 music piano musik seni",
@@ -30879,7 +30879,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Harmonic analysis, improvisation/accompaniment by ear, multi-voice counterpoint (Bach), recording & self-critique"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0SQCREHFS5V8NDN9K",
     "catalogKey": "age:02-music-arts:13-15",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts age-13-15 music piano musik seni",
@@ -30994,7 +30994,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Advanced repertoire interpretation, digital music production / arranging, ensemble collaboration"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0YAFY2PG59Z4TXH1J",
     "catalogKey": "age:02-music-arts:16-18",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts age-16-18 music piano musik seni",
@@ -31106,7 +31106,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0F5E36Q791MHD8BET",
     "catalogKey": "age:02-music-arts:19+",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts age-19+ music piano musik seni",
@@ -31225,7 +31225,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60JDBCF08RGBWVK8RB",
     "catalogKey": "meth:02-music-arts:0",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts methodology music piano musik seni",
@@ -31341,7 +31341,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60900P6GH3GWHC0YHR",
     "catalogKey": "meth:02-music-arts:1",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts methodology music piano musik seni",
@@ -31460,7 +31460,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E606VVS0M8EXAWNMEAJ",
     "catalogKey": "meth:02-music-arts:2",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts methodology music piano musik seni",
@@ -31576,7 +31576,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E602V8Q1Z6MV08TBTHT",
     "catalogKey": "meth:02-music-arts:3",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts methodology music piano musik seni",
@@ -31694,7 +31694,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong artistic creativity, acoustic-digital synthesis, emotional flow & creative cross-pollination"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60X9Q198JJPPVXA21X",
     "catalogKey": "meth:02-music-arts:4",
     "searchKeywords": "piano musik seni pola tangga nada deliberate practice ritme kreativitas 02-music-arts methodology music piano musik seni",
@@ -31807,7 +31807,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA0G0DQ2JCF3SNHAT3E",
     "catalogKey": "skill:02-stem-tutor",
     "searchKeywords": "02-stem-tutor phase-2 math",
@@ -31917,7 +31917,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Hands-on LEGO/cardboard engineering challenges, logic puzzles, patterns in numbers & nature, joyful tinkerer mindset"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0ZK23P20NRSZDEDMM",
     "catalogKey": "age:02-stem-tutor:6-9",
     "searchKeywords": "02-stem-tutor age-6-9 math",
@@ -32026,7 +32026,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Algorithmic step-by-step thinking, simple circuits/sensors or Scratch simulations, measurement precision, engineering design loop"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0RZ88R2KKHZM2265R",
     "catalogKey": "age:02-stem-tutor:10-12",
     "searchKeywords": "02-stem-tutor age-10-12 math",
@@ -32135,7 +32135,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Applied math-meets-code simulations, introductory physics/CS problem decomposition, robotics/microcontroller prototyping"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0EJPY9WMN6PDQ64SN",
     "catalogKey": "age:02-stem-tutor:13-15",
     "searchKeywords": "02-stem-tutor age-13-15 math",
@@ -32237,7 +32237,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Calculus-based physics, discrete math, algorithms, linear algebra foundations, and STEM Olympiad/engineering capstone builds"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0KYDXEVM93ZKBM2KS",
     "catalogKey": "age:02-stem-tutor:16-18",
     "searchKeywords": "02-stem-tutor age-16-18 math",
@@ -32344,7 +32344,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0YJDHFTD9ZNK0CWF4",
     "catalogKey": "age:02-stem-tutor:19+",
     "searchKeywords": "02-stem-tutor age-19+ math",
@@ -32449,7 +32449,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0B3W7WHKMDHK4NNNH",
     "catalogKey": "mod:02-stem-tutor:0",
     "searchKeywords": "02-stem-tutor module math",
@@ -32563,7 +32563,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0HFRYCVZQNEXKCZK3",
     "catalogKey": "mod:02-stem-tutor:1",
     "searchKeywords": "02-stem-tutor module math",
@@ -32638,7 +32638,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0Y73XRQRHE2BKNRW1",
     "catalogKey": "mod:02-stem-tutor:2",
     "searchKeywords": "02-stem-tutor module math",
@@ -32755,7 +32755,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0EQD59WZ7585XEJXM",
     "catalogKey": "mod:02-stem-tutor:3",
     "searchKeywords": "02-stem-tutor module math",
@@ -32869,7 +32869,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0E53KGPXKZCW0CV8R",
     "catalogKey": "mod:02-stem-tutor:4",
     "searchKeywords": "02-stem-tutor module math",
@@ -32983,7 +32983,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0RBYNP7S6Y80QBJW8",
     "catalogKey": "mod:02-stem-tutor:5",
     "searchKeywords": "02-stem-tutor module math",
@@ -33097,7 +33097,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0MQMF5CGBANDMG4CP",
     "catalogKey": "mod:02-stem-tutor:6",
     "searchKeywords": "02-stem-tutor module math",
@@ -33212,7 +33212,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0ZXM7F23NSR3446PZ",
     "catalogKey": "mod:02-stem-tutor:7",
     "searchKeywords": "02-stem-tutor module math",
@@ -33325,7 +33325,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0JSHPNJMRBK2DE44Z",
     "catalogKey": "mod:02-stem-tutor:8",
     "searchKeywords": "02-stem-tutor module math",
@@ -33439,7 +33439,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J07BCKZ3D9M48Y4NX9",
     "catalogKey": "mod:02-stem-tutor:9",
     "searchKeywords": "02-stem-tutor module math",
@@ -33554,7 +33554,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E602QHKY1N39788FX44",
     "catalogKey": "meth:02-stem-tutor:0",
     "searchKeywords": "02-stem-tutor methodology math",
@@ -33669,7 +33669,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60DV271RZRQS6G61A1",
     "catalogKey": "meth:02-stem-tutor:1",
     "searchKeywords": "02-stem-tutor methodology math",
@@ -33772,7 +33772,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60CJNRMFRJ69JRX774",
     "catalogKey": "meth:02-stem-tutor:2",
     "searchKeywords": "02-stem-tutor methodology math",
@@ -33886,7 +33886,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E6000Q7GKKY2QW9R6R3",
     "catalogKey": "meth:02-stem-tutor:3",
     "searchKeywords": "02-stem-tutor methodology math",
@@ -34003,7 +34003,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60PH9N5SFX48XFP5SZ",
     "catalogKey": "meth:02-stem-tutor:4",
     "searchKeywords": "02-stem-tutor methodology math",
@@ -34109,7 +34109,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "University & R&D-level systems engineering, formal mathematical modeling, deep-tech architecture & first-principles invention"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60Q5C9FFR6Z3FRKRK0",
     "catalogKey": "meth:02-stem-tutor:5",
     "searchKeywords": "02-stem-tutor methodology math",
@@ -34220,7 +34220,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YGXA0190PXT22QH6RFF6E",
     "catalogKey": "skill:02-university-guide",
     "searchKeywords": "02-university-guide phase-2 school",
@@ -34330,7 +34330,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Exploring curiosity across many fields (\"what do scientists, musicians, and builders do?\"), visiting libraries/museums, building joyful study pride"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y032N36D44Y43765A3",
     "catalogKey": "age:02-university-guide:6-9",
     "searchKeywords": "02-university-guide age-6-9 school",
@@ -34441,7 +34441,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Discovering personal strengths & interest clusters, keeping a simple project scrapbook, learning how scholarships and clubs work"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0Y0X602ND02PJBZ3H",
     "catalogKey": "age:02-university-guide:10-12",
     "searchKeywords": "02-university-guide age-10-12 school",
@@ -34550,7 +34550,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Exploring majors and career paths, building early competition/maker portfolios, shadowing mentors, planning high-school rigor"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0M50TYQZN9TD79JFT",
     "catalogKey": "age:02-university-guide:13-15",
     "searchKeywords": "02-university-guide age-13-15 school",
@@ -34661,7 +34661,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Global university shortlisting, admissions essays & interviews, scholarship/financial-aid strategy, academic & research readiness"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0MMX1SAF925W6P4WY",
     "catalogKey": "age:02-university-guide:16-18",
     "searchKeywords": "02-university-guide age-16-18 school",
@@ -34769,7 +34769,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8822Y0ASP6CMRTP4KQ251P",
     "catalogKey": "age:02-university-guide:19+",
     "searchKeywords": "02-university-guide age-19+ school",
@@ -34878,7 +34878,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0MTD7ZFHQEHRXRYJK",
     "catalogKey": "mod:02-university-guide:0",
     "searchKeywords": "02-university-guide module school",
@@ -34991,7 +34991,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0YNXCN1V6HEFS1BDB",
     "catalogKey": "mod:02-university-guide:1",
     "searchKeywords": "02-university-guide module school",
@@ -35104,7 +35104,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0E9QWPAG5KGS0K4ND",
     "catalogKey": "mod:02-university-guide:2",
     "searchKeywords": "02-university-guide module school",
@@ -35221,7 +35221,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J06BDGFE7S11VXDBS8",
     "catalogKey": "mod:02-university-guide:3",
     "searchKeywords": "02-university-guide module school",
@@ -35334,7 +35334,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J049C0876C1ZV4M0RZ",
     "catalogKey": "mod:02-university-guide:4",
     "searchKeywords": "02-university-guide module school",
@@ -35447,7 +35447,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HK8J0YQ3CGP2V0MC9M24T",
     "catalogKey": "mod:02-university-guide:5",
     "searchKeywords": "02-university-guide module school",
@@ -35560,7 +35560,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60AC53JA77MYKQA6CG",
     "catalogKey": "meth:02-university-guide:0",
     "searchKeywords": "02-university-guide methodology school",
@@ -35674,7 +35674,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E6020GPPJE48WFSJ71X",
     "catalogKey": "meth:02-university-guide:1",
     "searchKeywords": "02-university-guide methodology school",
@@ -35790,7 +35790,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60BWWAA1T3Q63M91D3",
     "catalogKey": "meth:02-university-guide:2",
     "searchKeywords": "02-university-guide methodology school",
@@ -35903,7 +35903,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60F5YE6G1JS78A6AND",
     "catalogKey": "meth:02-university-guide:3",
     "searchKeywords": "02-university-guide methodology school",
@@ -36017,7 +36017,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60HHN6RJMMGFQK6VRD",
     "catalogKey": "meth:02-university-guide:4",
     "searchKeywords": "02-university-guide methodology school",
@@ -36130,7 +36130,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Navigating honors research, internships, professor mentorship, graduate-school decisions, and leveraging campus networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V4E60YV4YNMRCV6JAAJ9P",
     "catalogKey": "meth:02-university-guide:5",
     "searchKeywords": "02-university-guide methodology school",
@@ -36245,7 +36245,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YKYZ030VWBDT51XFSJEBX",
     "catalogKey": "skill:03-academic-writing",
     "searchKeywords": "03-academic-writing phase-3 school",
@@ -36354,7 +36354,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Clear 3-sentence paragraphs (idea + reason + example), neat storytelling sequence, and reading own writing aloud to spot clarity gaps"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0TCFFRJFK8NNFV6PY",
     "catalogKey": "age:03-academic-writing:6-9",
     "searchKeywords": "03-academic-writing age-6-9 school",
@@ -36466,7 +36466,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Structured 5-paragraph informative & persuasive essays, topic sentences, basic source attribution without copy-pasting"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0RBAXAD15YM2JT9GA",
     "catalogKey": "age:03-academic-writing:10-12",
     "searchKeywords": "03-academic-writing age-10-12 school",
@@ -36575,7 +36575,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Evidence-backed thesis essays, outlining before drafting, editing for conciseness, and distinguishing summary from analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K045VA0CXB1PD0YEDF",
     "catalogKey": "age:03-academic-writing:13-15",
     "searchKeywords": "03-academic-writing age-13-15 school",
@@ -36688,7 +36688,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Formal research papers, IMRaD structure, citation integrity (APA/IEEE), counterargument handling, and peer-review revision cycles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0RJ1CV7BQQWRWW30G",
     "catalogKey": "age:03-academic-writing:16-18",
     "searchKeywords": "03-academic-writing age-16-18 school",
@@ -36797,7 +36797,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0KHC3ST9TC2Y8TGMR",
     "catalogKey": "age:03-academic-writing:19+",
     "searchKeywords": "03-academic-writing age-19+ school",
@@ -36911,7 +36911,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70Y50C0G725MR76HD1",
     "catalogKey": "mod:03-academic-writing:0",
     "searchKeywords": "03-academic-writing module school",
@@ -36993,7 +36993,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70QK95PT52YC3JF5RD",
     "catalogKey": "mod:03-academic-writing:1",
     "searchKeywords": "03-academic-writing module school",
@@ -37108,7 +37108,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70DXD1W4126D677JJZ",
     "catalogKey": "mod:03-academic-writing:2",
     "searchKeywords": "03-academic-writing module school",
@@ -37221,7 +37221,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA703FNWRNHWP9T2AFKF",
     "catalogKey": "mod:03-academic-writing:3",
     "searchKeywords": "03-academic-writing module school",
@@ -37334,7 +37334,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70TCKRGBNJCY59KJPF",
     "catalogKey": "mod:03-academic-writing:4",
     "searchKeywords": "03-academic-writing module school",
@@ -37450,7 +37450,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA708919VRSNSPNVR1DQ",
     "catalogKey": "mod:03-academic-writing:5",
     "searchKeywords": "03-academic-writing module school",
@@ -37563,7 +37563,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA709K12P6E043BAWPQZ",
     "catalogKey": "mod:03-academic-writing:6",
     "searchKeywords": "03-academic-writing module school",
@@ -37680,7 +37680,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70VPWR1V9T1D8YT25X",
     "catalogKey": "mod:03-academic-writing:7",
     "searchKeywords": "03-academic-writing module school",
@@ -37753,7 +37753,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA706NW4GJ6KXXC0GCGH",
     "catalogKey": "mod:03-academic-writing:8",
     "searchKeywords": "03-academic-writing module school",
@@ -37869,7 +37869,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70KRSDRF3Y9FVFGTY5",
     "catalogKey": "mod:03-academic-writing:9",
     "searchKeywords": "03-academic-writing module school",
@@ -37985,7 +37985,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA7084VGP34047J56JFX",
     "catalogKey": "mod:03-academic-writing:10",
     "searchKeywords": "03-academic-writing module school",
@@ -38098,7 +38098,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70YGW2QBDVBY01XCY7",
     "catalogKey": "mod:03-academic-writing:11",
     "searchKeywords": "03-academic-writing module school",
@@ -38212,7 +38212,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70KPCR9YEYY6EQ8BRP",
     "catalogKey": "mod:03-academic-writing:12",
     "searchKeywords": "03-academic-writing module school",
@@ -38327,7 +38327,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70QG4NEGGNYRVMSHHQ",
     "catalogKey": "mod:03-academic-writing:13",
     "searchKeywords": "03-academic-writing module school",
@@ -38440,7 +38440,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70QDQDEYW0J5X1RR22",
     "catalogKey": "mod:03-academic-writing:14",
     "searchKeywords": "03-academic-writing module school",
@@ -38553,7 +38553,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV02ST1DG7CE2YHW0F1",
     "catalogKey": "meth:03-academic-writing:0",
     "searchKeywords": "03-academic-writing methodology school",
@@ -38666,7 +38666,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0311F37Y2BMGN5NSP",
     "catalogKey": "meth:03-academic-writing:1",
     "searchKeywords": "03-academic-writing methodology school",
@@ -38782,7 +38782,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0TGR5TTSVGTA59VCB",
     "catalogKey": "meth:03-academic-writing:2",
     "searchKeywords": "03-academic-writing methodology school",
@@ -38899,7 +38899,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV05JFQ23AV8WYNEAX4",
     "catalogKey": "meth:03-academic-writing:3",
     "searchKeywords": "03-academic-writing methodology school",
@@ -39014,7 +39014,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV06R7T9MAEFPWSX4BC",
     "catalogKey": "meth:03-academic-writing:4",
     "searchKeywords": "03-academic-writing methodology school",
@@ -39121,7 +39121,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Publishable journal/conference manuscripts, grant proposals, technical whitepapers, and crisp executive research memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0ZJTWDTNVF9W3Y6AR",
     "catalogKey": "meth:03-academic-writing:5",
     "searchKeywords": "03-academic-writing methodology school",
@@ -39238,7 +39238,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YKYZ0Z9H4TKS54BTXFA37",
     "catalogKey": "skill:03-data-analysis-stats",
     "searchKeywords": "03-data-analysis-stats phase-3 math",
@@ -39348,7 +39348,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Counting & tally charts from daily life (sports scores, savings jars, weather), reading bar graphs, spotting \"most/least/average\""
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0JJX8TEEDVY2C9F2W",
     "catalogKey": "age:03-data-analysis-stats:6-9",
     "searchKeywords": "03-data-analysis-stats age-6-9 math",
@@ -39457,7 +39457,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Mean/median/mode intuition, line charts in spreadsheets, probability games (dice/coins), spotting misleading chart axes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0ZEEAC5K2K7RFF6G5",
     "catalogKey": "age:03-data-analysis-stats:10-12",
     "searchKeywords": "03-data-analysis-stats age-10-12 math",
@@ -39566,7 +39566,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Spreadsheet pivot tables, Python/pandas exploration, distributions & variance, correlation vs causation, A/B experiment thinking"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K09BG44BXBWJ9QATP7",
     "catalogKey": "age:03-data-analysis-stats:13-15",
     "searchKeywords": "03-data-analysis-stats age-13-15 math",
@@ -39676,7 +39676,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Hypothesis testing, confidence intervals, regression modeling, Bayesian probability intuition, reproducible data notebooks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0Z8P35FX3GNRPRB84",
     "catalogKey": "age:03-data-analysis-stats:16-18",
     "searchKeywords": "03-data-analysis-stats age-16-18 math",
@@ -39781,7 +39781,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0ZHCR4PPSFJBP74A4",
     "catalogKey": "age:03-data-analysis-stats:19+",
     "searchKeywords": "03-data-analysis-stats age-19+ math",
@@ -39895,7 +39895,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA7079Z50FEM925CACBN",
     "catalogKey": "mod:03-data-analysis-stats:0",
     "searchKeywords": "03-data-analysis-stats module math",
@@ -40008,7 +40008,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70JDGPJ7HW2QCCGH0W",
     "catalogKey": "mod:03-data-analysis-stats:1",
     "searchKeywords": "03-data-analysis-stats module math",
@@ -40124,7 +40124,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA703SCJ04RCDS64NSW4",
     "catalogKey": "mod:03-data-analysis-stats:2",
     "searchKeywords": "03-data-analysis-stats module math",
@@ -40237,7 +40237,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70169PV1YDCPNVS4N3",
     "catalogKey": "mod:03-data-analysis-stats:3",
     "searchKeywords": "03-data-analysis-stats module math",
@@ -40351,7 +40351,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA707JTG968QWMKFEBST",
     "catalogKey": "mod:03-data-analysis-stats:4",
     "searchKeywords": "03-data-analysis-stats module math",
@@ -40465,7 +40465,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA702HK8H60SVPCY0RD3",
     "catalogKey": "mod:03-data-analysis-stats:5",
     "searchKeywords": "03-data-analysis-stats module math",
@@ -40581,7 +40581,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0GC4CZN9MM0DXPD5W",
     "catalogKey": "meth:03-data-analysis-stats:0",
     "searchKeywords": "03-data-analysis-stats methodology math",
@@ -40695,7 +40695,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0KB23DB5DW7T3AK4R",
     "catalogKey": "meth:03-data-analysis-stats:1",
     "searchKeywords": "03-data-analysis-stats methodology math",
@@ -40809,7 +40809,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV08FCA6E27P4PCKEY0",
     "catalogKey": "meth:03-data-analysis-stats:2",
     "searchKeywords": "03-data-analysis-stats methodology math",
@@ -40923,7 +40923,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0S2BRPF7EVKT58E8M",
     "catalogKey": "meth:03-data-analysis-stats:3",
     "searchKeywords": "03-data-analysis-stats methodology math",
@@ -41036,7 +41036,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV02YNE0YBKZ6HJEZWV",
     "catalogKey": "meth:03-data-analysis-stats:4",
     "searchKeywords": "03-data-analysis-stats methodology math",
@@ -41153,7 +41153,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Causal inference, multivariate modeling, experimental design at scale, quantitative decision-making for research and business"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0AG713HRQ00ET24DQ",
     "catalogKey": "meth:03-data-analysis-stats:5",
     "searchKeywords": "03-data-analysis-stats methodology math",
@@ -41267,7 +41267,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YKYZ0C9C86QB6VT0YA87X",
     "catalogKey": "skill:03-literature-review",
     "searchKeywords": "03-literature-review phase-3 school",
@@ -41376,7 +41376,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Comparing 2 books or videos on the same topic to notice what matches and what differs, asking \"who wrote this and why?\""
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0WVTSSR1EHEYSMKZN",
     "catalogKey": "age:03-literature-review:6-9",
     "searchKeywords": "03-literature-review age-6-9 school",
@@ -41479,7 +41479,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Safe keyword searching, organizing notes from 3-5 reliable sources into a simple comparison table without copying verbatim"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0BP3AJQEXJRJSA2N4",
     "catalogKey": "age:03-literature-review:10-12",
     "searchKeywords": "03-literature-review age-10-12 school",
@@ -41589,7 +41589,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Evaluating source credibility, tracing claims back to original studies, synthesizing themes across multiple articles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0Z5YC1MMW7NG87XS0",
     "catalogKey": "age:03-literature-review:13-15",
     "searchKeywords": "03-literature-review age-13-15 school",
@@ -41700,7 +41700,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Structured search queries (Google Scholar/OpenAlex), annotated bibliographies, identifying consensus vs open debates"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0WBMVMRB97B890PYF",
     "catalogKey": "age:03-literature-review:16-18",
     "searchKeywords": "03-literature-review age-16-18 school",
@@ -41809,7 +41809,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0SMRYD7A5DFJ1183S",
     "catalogKey": "age:03-literature-review:19+",
     "searchKeywords": "03-literature-review age-19+ school",
@@ -41918,7 +41918,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA7068T19HYQNC0N9MMZ",
     "catalogKey": "mod:03-literature-review:0",
     "searchKeywords": "03-literature-review module school",
@@ -42032,7 +42032,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70P79JCC7RQGS92XDF",
     "catalogKey": "mod:03-literature-review:1",
     "searchKeywords": "03-literature-review module school",
@@ -42110,7 +42110,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA705BW12WJKP6456FAX",
     "catalogKey": "mod:03-literature-review:2",
     "searchKeywords": "03-literature-review module school",
@@ -42224,7 +42224,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70BZYNFMY4659XT7X3",
     "catalogKey": "mod:03-literature-review:3",
     "searchKeywords": "03-literature-review module school",
@@ -42339,7 +42339,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70AWEM4H4HTPZRR464",
     "catalogKey": "mod:03-literature-review:4",
     "searchKeywords": "03-literature-review module school",
@@ -42455,7 +42455,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70AXAEB7CYCAHV075F",
     "catalogKey": "mod:03-literature-review:5",
     "searchKeywords": "03-literature-review module school",
@@ -42527,7 +42527,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70B22ZZ6WWB7HX620Z",
     "catalogKey": "mod:03-literature-review:6",
     "searchKeywords": "03-literature-review module school",
@@ -42644,7 +42644,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70XN209X66GSV1P642",
     "catalogKey": "mod:03-literature-review:7",
     "searchKeywords": "03-literature-review module school",
@@ -42761,7 +42761,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70CBE27DB68KHDAVRT",
     "catalogKey": "mod:03-literature-review:8",
     "searchKeywords": "03-literature-review module school",
@@ -42834,7 +42834,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA707CFRVNRR7DQ54E4X",
     "catalogKey": "mod:03-literature-review:9",
     "searchKeywords": "03-literature-review module school",
@@ -42947,7 +42947,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70E58SW5DEA9D9SG7H",
     "catalogKey": "mod:03-literature-review:10",
     "searchKeywords": "03-literature-review module school",
@@ -43062,7 +43062,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70M4K82PCGAEW0P3A3",
     "catalogKey": "mod:03-literature-review:11",
     "searchKeywords": "03-literature-review module school",
@@ -43179,7 +43179,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70RXS9XE9ZTGMPCQJG",
     "catalogKey": "mod:03-literature-review:12",
     "searchKeywords": "03-literature-review module school",
@@ -43293,7 +43293,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0RCJM8RNE3S1QJMJ7",
     "catalogKey": "meth:03-literature-review:0",
     "searchKeywords": "03-literature-review methodology school",
@@ -43410,7 +43410,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0ENRMJ50E33BH7ZE7",
     "catalogKey": "meth:03-literature-review:1",
     "searchKeywords": "03-literature-review methodology school",
@@ -43524,7 +43524,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0SE2YCXTHH1PT8X3F",
     "catalogKey": "meth:03-literature-review:2",
     "searchKeywords": "03-literature-review methodology school",
@@ -43639,7 +43639,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0PSSNKN2NZ7R7WZ5A",
     "catalogKey": "meth:03-literature-review:3",
     "searchKeywords": "03-literature-review methodology school",
@@ -43752,7 +43752,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0CG8ZQ8Z2JQGR10ZV",
     "catalogKey": "meth:03-literature-review:4",
     "searchKeywords": "03-literature-review methodology school",
@@ -43863,7 +43863,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "PRISMA-grade systematic reviews, citation-graph mapping, gap identification, and authoritative state-of-the-art synthesis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0TW7RWSNEFXYG4X2Z",
     "catalogKey": "meth:03-literature-review:5",
     "searchKeywords": "03-literature-review methodology school",
@@ -43977,7 +43977,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YKYZ0WBVJ9QH084NHRVPT",
     "catalogKey": "skill:03-research-methodology",
     "searchKeywords": "03-research-methodology phase-3 school",
@@ -44088,7 +44088,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Curiosity notebook (\"I wonder why...\"), making a guess, testing it safely with a parent, and observing honestly what happened"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0CXJZZ5W9X78H7AMG",
     "catalogKey": "age:03-research-methodology:6-9",
     "searchKeywords": "03-research-methodology age-6-9 school",
@@ -44198,7 +44198,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Designing fair mini-experiments with 1 changing variable, recording clean observations, and explaining surprising results"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0EY4YST685AX6N2P4",
     "catalogKey": "age:03-research-methodology:10-12",
     "searchKeywords": "03-research-methodology age-10-12 school",
@@ -44303,7 +44303,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Formulating testable hypotheses, control groups, survey bias awareness, science-fair methodology & replication checks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0CCC53F7VNYB7PD24",
     "catalogKey": "age:03-research-methodology:13-15",
     "searchKeywords": "03-research-methodology age-13-15 school",
@@ -44411,7 +44411,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Quantitative/qualitative/mixed study design, sampling validity, confounding variables, ethics & pre-registration concepts"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0BA0H5VKE5TY4DHCC",
     "catalogKey": "age:03-research-methodology:16-18",
     "searchKeywords": "03-research-methodology age-16-18 school",
@@ -44519,7 +44519,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8854K0J1TG5HE530KSZZ21",
     "catalogKey": "age:03-research-methodology:19+",
     "searchKeywords": "03-research-methodology age-19+ school",
@@ -44626,7 +44626,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70ZMN0DV9VAAAEEQQF",
     "catalogKey": "mod:03-research-methodology:0",
     "searchKeywords": "03-research-methodology module school",
@@ -44741,7 +44741,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA703840F5Y2FKHABNMN",
     "catalogKey": "mod:03-research-methodology:1",
     "searchKeywords": "03-research-methodology module school",
@@ -44813,7 +44813,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA7079ZDA7NVZ4JXNCYE",
     "catalogKey": "mod:03-research-methodology:2",
     "searchKeywords": "03-research-methodology module school",
@@ -44926,7 +44926,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70X2ZPRJY1RCD2206A",
     "catalogKey": "mod:03-research-methodology:3",
     "searchKeywords": "03-research-methodology module school",
@@ -45039,7 +45039,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70HWN7KSV76TEX2T94",
     "catalogKey": "mod:03-research-methodology:4",
     "searchKeywords": "03-research-methodology module school",
@@ -45152,7 +45152,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70JK5J5C1GSKCDZJ9C",
     "catalogKey": "mod:03-research-methodology:5",
     "searchKeywords": "03-research-methodology module school",
@@ -45268,7 +45268,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70Q278JCG65X92W0MX",
     "catalogKey": "mod:03-research-methodology:6",
     "searchKeywords": "03-research-methodology module school",
@@ -45382,7 +45382,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA705S55DPFM74FSRJ6D",
     "catalogKey": "mod:03-research-methodology:7",
     "searchKeywords": "03-research-methodology module school",
@@ -45498,7 +45498,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HPA70Z28SH63Y9CJ8WTYB",
     "catalogKey": "mod:03-research-methodology:8",
     "searchKeywords": "03-research-methodology module school",
@@ -45612,7 +45612,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV03X5XNAV96TV9N4ZA",
     "catalogKey": "meth:03-research-methodology:0",
     "searchKeywords": "03-research-methodology methodology school",
@@ -45719,7 +45719,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV01BM58BMA2G3A4PKK",
     "catalogKey": "meth:03-research-methodology:1",
     "searchKeywords": "03-research-methodology methodology school",
@@ -45815,7 +45815,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0BVJ9AT2JZR9R9TC5",
     "catalogKey": "meth:03-research-methodology:2",
     "searchKeywords": "03-research-methodology methodology school",
@@ -45904,7 +45904,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0R8NZ9FVB870VX36W",
     "catalogKey": "meth:03-research-methodology:3",
     "searchKeywords": "03-research-methodology methodology school",
@@ -45998,7 +45998,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV0VT5VHEGD2KMFS8M2",
     "catalogKey": "meth:03-research-methodology:4",
     "searchKeywords": "03-research-methodology methodology school",
@@ -46115,7 +46115,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Rigorous graduate & industry R&D methodology, causal identification strategies, peer-reviewable protocols, and open science"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8V7FV02D04J0JC8PA0EF7X",
     "catalogKey": "meth:03-research-methodology:5",
     "searchKeywords": "03-research-methodology methodology school",
@@ -46216,7 +46216,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M0JNKSHG52AMCVZQ0E",
     "catalogKey": "skill:04-career-navigator",
     "searchKeywords": "04-career-navigator phase-4 communication",
@@ -46326,7 +46326,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Exploring diverse roles (engineer, doctor, athlete, musician, founder) through stories, spotting what activities give energy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886800P8ED0H6X0YBMJK4",
     "catalogKey": "age:04-career-navigator:6-9",
     "searchKeywords": "04-career-navigator age-6-9 communication",
@@ -46435,7 +46435,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Mapping personal strengths + interests (\"skill stacking\" math + music + sports + coding), interviewing family/mentors about their work"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680GKRC9JMJB15ME4P3",
     "catalogKey": "age:04-career-navigator:10-12",
     "searchKeywords": "04-career-navigator age-10-12 communication",
@@ -46544,7 +46544,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Building a public proof-of-work portfolio (projects, competitions, clubs), testing mini-internships or volunteer leadership roles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680M7Q35MRHYXHV1ZEE",
     "catalogKey": "age:04-career-navigator:13-15",
     "searchKeywords": "04-career-navigator age-13-15 communication",
@@ -46653,7 +46653,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Industry landscape research, skill-gap roadmapping, resume/GitHub/portfolio craftsmanship, mentorship outreach & career options"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88868009G0NMW1QE085TD4",
     "catalogKey": "age:04-career-navigator:16-18",
     "searchKeywords": "04-career-navigator age-16-18 communication",
@@ -46763,7 +46763,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680ZCEBZT5PQWSB3ZG9",
     "catalogKey": "age:04-career-navigator:19+",
     "searchKeywords": "04-career-navigator age-19+ communication",
@@ -46870,7 +46870,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0R8NA8QHXN5CAM2CW",
     "catalogKey": "mod:04-career-navigator:0",
     "searchKeywords": "04-career-navigator module communication",
@@ -46983,7 +46983,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0ZDN53K8MWZST5ECQ",
     "catalogKey": "mod:04-career-navigator:1",
     "searchKeywords": "04-career-navigator module communication",
@@ -47100,7 +47100,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0BPF21BDNXZ3E3PCG",
     "catalogKey": "mod:04-career-navigator:2",
     "searchKeywords": "04-career-navigator module communication",
@@ -47216,7 +47216,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0VZW95V6D5Y83B9QF",
     "catalogKey": "mod:04-career-navigator:3",
     "searchKeywords": "04-career-navigator module communication",
@@ -47329,7 +47329,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0RAB8TGH6ERWXFXP1",
     "catalogKey": "mod:04-career-navigator:4",
     "searchKeywords": "04-career-navigator module communication",
@@ -47442,7 +47442,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0FNJS8F3X71W1B5G3",
     "catalogKey": "mod:04-career-navigator:5",
     "searchKeywords": "04-career-navigator module communication",
@@ -47559,7 +47559,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0D71N544F647D18RH",
     "catalogKey": "meth:04-career-navigator:0",
     "searchKeywords": "04-career-navigator methodology communication",
@@ -47672,7 +47672,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0ANWDAMYM98EG0PX3",
     "catalogKey": "meth:04-career-navigator:1",
     "searchKeywords": "04-career-navigator methodology communication",
@@ -47788,7 +47788,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG08RK61WYW5G0N0F74",
     "catalogKey": "meth:04-career-navigator:2",
     "searchKeywords": "04-career-navigator methodology communication",
@@ -47902,7 +47902,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0PJ1J8FPTJ121M4J9",
     "catalogKey": "meth:04-career-navigator:3",
     "searchKeywords": "04-career-navigator methodology communication",
@@ -48015,7 +48015,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0TR95F74A5V8CZE2N",
     "catalogKey": "meth:04-career-navigator:4",
     "searchKeywords": "04-career-navigator methodology communication",
@@ -48128,7 +48128,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Asymmetric career bets, founder vs executive paths, compensation & equity negotiation, strategic pivots and lifelong compounding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG042X8F50H2TD723QY",
     "catalogKey": "meth:04-career-navigator:5",
     "searchKeywords": "04-career-navigator methodology communication",
@@ -48242,7 +48242,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M0W74KDWAEXAF4VZ64",
     "catalogKey": "skill:04-civil-service",
     "searchKeywords": "04-civil-service phase-4 school",
@@ -48353,7 +48353,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Understanding how public services work (schools, roads, parks, clean water), civic responsibility, and fair rule-following"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886800Z8JP6GCRYMYQZ32",
     "catalogKey": "age:04-civil-service:6-9",
     "searchKeywords": "04-civil-service age-6-9 school",
@@ -48458,7 +48458,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Logical pattern puzzles, reading comprehension speed, basic civics & constitution awareness, community service habits"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886804NRZJTBK25HF8ECF",
     "catalogKey": "age:04-civil-service:10-12",
     "searchKeywords": "04-civil-service age-10-12 school",
@@ -48569,7 +48569,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Structured quantitative/verbal reasoning drills, analyzing local public problems & trade-offs, clear policy summarization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680X1GJ6MXYCKGKAZB9",
     "catalogKey": "age:04-civil-service:13-15",
     "searchKeywords": "04-civil-service age-13-15 school",
@@ -48679,7 +48679,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Public administration fundamentals, timed aptitude reasoning, structured analytical essays on governance and social impact"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680XCFP4ZYXGBXKMJXT",
     "catalogKey": "age:04-civil-service:16-18",
     "searchKeywords": "04-civil-service age-16-18 school",
@@ -48790,7 +48790,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88868027FM4JX0BS0VW6XJ",
     "catalogKey": "age:04-civil-service:19+",
     "searchKeywords": "04-civil-service age-19+ school",
@@ -48904,7 +48904,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0750JXCFQ1VFZ7RAG",
     "catalogKey": "mod:04-civil-service:0",
     "searchKeywords": "04-civil-service module school",
@@ -49019,7 +49019,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0G4ZAVK08XWFGH660",
     "catalogKey": "mod:04-civil-service:1",
     "searchKeywords": "04-civil-service module school",
@@ -49134,7 +49134,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0M4YJTBTNM5APDC30",
     "catalogKey": "mod:04-civil-service:2",
     "searchKeywords": "04-civil-service module school",
@@ -49250,7 +49250,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0QBB5RRTVX8SMX0RJ",
     "catalogKey": "mod:04-civil-service:3",
     "searchKeywords": "04-civil-service module school",
@@ -49367,7 +49367,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0JJBNKEBHBPCWKDH1",
     "catalogKey": "mod:04-civil-service:4",
     "searchKeywords": "04-civil-service module school",
@@ -49484,7 +49484,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0XZK2HJ3E9B8K13S7",
     "catalogKey": "mod:04-civil-service:5",
     "searchKeywords": "04-civil-service module school",
@@ -49597,7 +49597,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG026BDRF6PZM9H8MDW",
     "catalogKey": "meth:04-civil-service:0",
     "searchKeywords": "04-civil-service methodology school",
@@ -49711,7 +49711,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0F2PKSCE6XX3596TX",
     "catalogKey": "meth:04-civil-service:1",
     "searchKeywords": "04-civil-service methodology school",
@@ -49825,7 +49825,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0RBAJV0HZPQYRWZKH",
     "catalogKey": "meth:04-civil-service:2",
     "searchKeywords": "04-civil-service methodology school",
@@ -49939,7 +49939,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0ZYHB00X1PGB84VPV",
     "catalogKey": "meth:04-civil-service:3",
     "searchKeywords": "04-civil-service methodology school",
@@ -50053,7 +50053,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0PM4VVNBEHXMHM649",
     "catalogKey": "meth:04-civil-service:4",
     "searchKeywords": "04-civil-service methodology school",
@@ -50166,7 +50166,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Full civil-service exam mastery (quantitative, verbal, logic, policy essay, structured interview) and ethical public-sector leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0HRYQHTP217J3CKZA",
     "catalogKey": "meth:04-civil-service:5",
     "searchKeywords": "04-civil-service methodology school",
@@ -50280,7 +50280,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M06W4Q01RXERAJ808M",
     "catalogKey": "skill:04-consulting-career",
     "searchKeywords": "04-consulting-career phase-4 finance_biz",
@@ -50389,7 +50389,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Breaking big problems into 3 neat buckets (MECE play — e.g. organizing toys, homework, or badminton gear), asking \"why?\" 3 times"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680NZ13VJSBZRZ153V6",
     "catalogKey": "age:04-consulting-career:6-9",
     "searchKeywords": "04-consulting-career age-6-9 finance_biz",
@@ -50499,7 +50499,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Issue-tree brainstorming for school/family projects, back-of-the-envelope estimation games (\"how many shuttlecocks in a city?\"), 2-minute top-down summaries"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680PHK0RMCX9YNFG8A3",
     "catalogKey": "age:04-consulting-career:10-12",
     "searchKeywords": "04-consulting-career age-10-12 finance_biz",
@@ -50609,7 +50609,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Structured Pyramid Principle presentations, basic profitability trees (Revenue - Cost), market sizing, and team case competitions"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680YY1FY8432HNBXH0A",
     "catalogKey": "age:04-consulting-career:13-15",
     "searchKeywords": "04-consulting-career age-13-15 finance_biz",
@@ -50720,7 +50720,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Full business case frameworks, quantitative exhibit reading, hypothesis-driven problem solving, crisp slide storytelling"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680RPVHQGK6G4CXK53S",
     "catalogKey": "age:04-consulting-career:16-18",
     "searchKeywords": "04-consulting-career age-16-18 finance_biz",
@@ -50829,7 +50829,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88868036WREVHP62MNBZZT",
     "catalogKey": "age:04-consulting-career:19+",
     "searchKeywords": "04-consulting-career age-19+ finance_biz",
@@ -50939,7 +50939,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0S2Y8SES9APPCA7TW",
     "catalogKey": "mod:04-consulting-career:0",
     "searchKeywords": "04-consulting-career module finance_biz",
@@ -51056,7 +51056,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0R2850B016R2X281R",
     "catalogKey": "mod:04-consulting-career:1",
     "searchKeywords": "04-consulting-career module finance_biz",
@@ -51173,7 +51173,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0K4C25868YER8WWT0",
     "catalogKey": "mod:04-consulting-career:2",
     "searchKeywords": "04-consulting-career module finance_biz",
@@ -51287,7 +51287,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0N7JEHJCDDXVVW1T8",
     "catalogKey": "mod:04-consulting-career:3",
     "searchKeywords": "04-consulting-career module finance_biz",
@@ -51402,7 +51402,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0BK8T8K51WN96D8NN",
     "catalogKey": "mod:04-consulting-career:4",
     "searchKeywords": "04-consulting-career module finance_biz",
@@ -51515,7 +51515,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0AVSYWQPGV9DSG28C",
     "catalogKey": "mod:04-consulting-career:5",
     "searchKeywords": "04-consulting-career module finance_biz",
@@ -51631,7 +51631,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG09JXHMXDD4ZNJ0NW8",
     "catalogKey": "meth:04-consulting-career:0",
     "searchKeywords": "04-consulting-career methodology finance_biz",
@@ -51745,7 +51745,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0VQRY8AB8WWH8DF9K",
     "catalogKey": "meth:04-consulting-career:1",
     "searchKeywords": "04-consulting-career methodology finance_biz",
@@ -51858,7 +51858,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0HZYW12XK8QRF8972",
     "catalogKey": "meth:04-consulting-career:2",
     "searchKeywords": "04-consulting-career methodology finance_biz",
@@ -51974,7 +51974,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0Z34V1WHRQYF7M7MF",
     "catalogKey": "meth:04-consulting-career:3",
     "searchKeywords": "04-consulting-career methodology finance_biz",
@@ -52091,7 +52091,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0J8KJTPWNBAGJQ1VZ",
     "catalogKey": "meth:04-consulting-career:4",
     "searchKeywords": "04-consulting-career methodology finance_biz",
@@ -52205,7 +52205,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "MBB-grade case interview mastery, executive stakeholder synthesis, corporate strategy & operational transformation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0ZH004ZS7QYCGXKAR",
     "catalogKey": "meth:04-consulting-career:5",
     "searchKeywords": "04-consulting-career methodology finance_biz",
@@ -52322,7 +52322,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M0GRQ9E6GVGCVJKW1D",
     "catalogKey": "skill:04-finance-career",
     "searchKeywords": "04-finance-career phase-4 finance_biz",
@@ -52431,7 +52431,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Understanding what banks, businesses, and investors do using simple lemonade-stand and piggy-bank stories"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886803W2M23VRV7Z2RF3H",
     "catalogKey": "age:04-finance-career:6-9",
     "searchKeywords": "04-finance-career age-6-9 finance_biz",
@@ -52523,7 +52523,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Reading simple price/profit tables, compound growth math tables, understanding why companies raise capital to grow"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680G6BX0F1A9QM9144Q",
     "catalogKey": "age:04-finance-career:10-12",
     "searchKeywords": "04-finance-career age-10-12 finance_biz",
@@ -52629,7 +52629,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Intro to financial statements (Income, Balance Sheet, Cash Flow), stock/index literacy, risk vs return, and valuation intuition"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886801HNPGQ9PQJ6Q5XH7",
     "catalogKey": "age:04-finance-career:13-15",
     "searchKeywords": "04-finance-career age-13-15 finance_biz",
@@ -52738,7 +52738,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Time value of money (NPV/IRR), ratio analysis, mock portfolio management, fintech/quant career tracks, ethics in markets"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680HJ165DW5CBYYVN6K",
     "catalogKey": "age:04-finance-career:16-18",
     "searchKeywords": "04-finance-career age-16-18 finance_biz",
@@ -52847,7 +52847,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680HMMRR2Y34A235HPK",
     "catalogKey": "age:04-finance-career:19+",
     "searchKeywords": "04-finance-career age-19+ finance_biz",
@@ -52961,7 +52961,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0B6824DAZT6WRXNEG",
     "catalogKey": "mod:04-finance-career:0",
     "searchKeywords": "04-finance-career module finance_biz",
@@ -53076,7 +53076,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW00KP9V0DJPKNXYCZB",
     "catalogKey": "mod:04-finance-career:1",
     "searchKeywords": "04-finance-career module finance_biz",
@@ -53191,7 +53191,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0APEPR25SZJ7DKK6N",
     "catalogKey": "mod:04-finance-career:2",
     "searchKeywords": "04-finance-career module finance_biz",
@@ -53304,7 +53304,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0EPEJYMMMTXB793Z9",
     "catalogKey": "mod:04-finance-career:3",
     "searchKeywords": "04-finance-career module finance_biz",
@@ -53419,7 +53419,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0ZH4V8F22P6YMANRZ",
     "catalogKey": "mod:04-finance-career:4",
     "searchKeywords": "04-finance-career module finance_biz",
@@ -53534,7 +53534,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0J654HA5M2PFRP7S5",
     "catalogKey": "mod:04-finance-career:5",
     "searchKeywords": "04-finance-career module finance_biz",
@@ -53650,7 +53650,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG08PEJPA3G2XQJGHXR",
     "catalogKey": "meth:04-finance-career:0",
     "searchKeywords": "04-finance-career methodology finance_biz",
@@ -53763,7 +53763,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0NK4BHF2J9VFEGQPP",
     "catalogKey": "meth:04-finance-career:1",
     "searchKeywords": "04-finance-career methodology finance_biz",
@@ -53876,7 +53876,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0KY00B1Z5X8MYG1RV",
     "catalogKey": "meth:04-finance-career:2",
     "searchKeywords": "04-finance-career methodology finance_biz",
@@ -53989,7 +53989,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG09F62J1V54394QAA0",
     "catalogKey": "meth:04-finance-career:3",
     "searchKeywords": "04-finance-career methodology finance_biz",
@@ -54100,7 +54100,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0MCAXEJ3XYHAXRCGY",
     "catalogKey": "meth:04-finance-career:4",
     "searchKeywords": "04-finance-career methodology finance_biz",
@@ -54208,7 +54208,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Valuation modeling (DCF/comps), capital markets, private equity/venture analysis, quantitative risk & institutional finance careers"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG00TZDZJBCQHQDSMHH",
     "catalogKey": "meth:04-finance-career:5",
     "searchKeywords": "04-finance-career methodology finance_biz",
@@ -54329,7 +54329,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M0EQ0V6EH355MT5G80",
     "catalogKey": "skill:04-fullstack-webapp",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp phase-4 ai_tech pembuatan produk digital aplikasi web fullstack coding software leverage",
@@ -54442,7 +54442,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Design paper/wireframe mockups of apps for daily life, understand client vs server using simple analogies"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680XZ44STBP0DN0J82Q",
     "catalogKey": "age:04-fullstack-webapp:6-9",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp age-6-9 ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -54554,7 +54554,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Build interactive single-page tools (HTML/Tailwind/JS + localStorage) with Socratic AI guidance"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886804XY5M5V4MHPV5YVW",
     "catalogKey": "age:04-fullstack-webapp:10-12",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp age-10-12 ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -54666,7 +54666,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Next.js/React + TypeScript + database CRUD + offline-first IndexedDB apps deployed to production"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88868011DWRFS6KSVJVVGC",
     "catalogKey": "age:04-fullstack-webapp:13-15",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp age-13-15 ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -54778,7 +54778,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Auth, RLS security, scalable indexing, automated testing, AI SDK streaming & real user analytics"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88868096PRWPSJJ09A0MKN",
     "catalogKey": "age:04-fullstack-webapp:16-18",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp age-16-18 ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -54890,7 +54890,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680R7TPJ192C0N6JSJ6",
     "catalogKey": "age:04-fullstack-webapp:19+",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp age-19+ ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55007,7 +55007,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0K70PMBGCWQF6YJK2",
     "catalogKey": "mod:04-fullstack-webapp:0",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55126,7 +55126,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW057KW5GDNEDYJSXRE",
     "catalogKey": "mod:04-fullstack-webapp:1",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55245,7 +55245,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0JNW2D05X6NSH3JJ6",
     "catalogKey": "mod:04-fullstack-webapp:2",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55361,7 +55361,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0YKDY86P1CHNRJ38R",
     "catalogKey": "mod:04-fullstack-webapp:3",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55477,7 +55477,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0ECP4B7RXS38S85VP",
     "catalogKey": "mod:04-fullstack-webapp:4",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55597,7 +55597,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW09AEHHHAPJRW6F4Y2",
     "catalogKey": "mod:04-fullstack-webapp:5",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55715,7 +55715,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0PPSQ9H68FC7M4Y8D",
     "catalogKey": "mod:04-fullstack-webapp:6",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55832,7 +55832,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW06V9CRHMM4NKNXEJT",
     "catalogKey": "mod:04-fullstack-webapp:7",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -55950,7 +55950,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW077P1ZJW0M4JNRMBH",
     "catalogKey": "mod:04-fullstack-webapp:8",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56067,7 +56067,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW02J9H47Q74SFX2Y8C",
     "catalogKey": "mod:04-fullstack-webapp:9",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56185,7 +56185,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0J2KQAH4ZTMF0WZ3T",
     "catalogKey": "mod:04-fullstack-webapp:10",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56301,7 +56301,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0H15PJQTYPWXKSEDH",
     "catalogKey": "mod:04-fullstack-webapp:11",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp module ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56418,7 +56418,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0E3B5Z8DHP3BV86F7",
     "catalogKey": "meth:04-fullstack-webapp:0",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp methodology ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56537,7 +56537,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0G640CWXZP3RM17BP",
     "catalogKey": "meth:04-fullstack-webapp:1",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp methodology ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56653,7 +56653,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0WSA4BJRJC4EGSRN2",
     "catalogKey": "meth:04-fullstack-webapp:2",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp methodology ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56771,7 +56771,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG02HDQGHMZERTAF2EN",
     "catalogKey": "meth:04-fullstack-webapp:3",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp methodology ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -56887,7 +56887,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0WKWQPF11Z4Q92KYF",
     "catalogKey": "meth:04-fullstack-webapp:4",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp methodology ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -57003,7 +57003,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Multi-tenant SaaS architecture, million-row query optimization, global distribution & monetization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0GJ0DZQH5VN92VQAP",
     "catalogKey": "meth:04-fullstack-webapp:5",
     "searchKeywords": "pembuatan produk digital aplikasi web fullstack coding software leverage saas nextjs react pwa offline 04-fullstack-webapp methodology ai_tech pembuatan produk digital aplikasi web fullstack",
@@ -57118,7 +57118,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M04PA8NZ9XNCEDBT9B",
     "catalogKey": "skill:04-interview-prep",
     "searchKeywords": "04-interview-prep phase-4 communication",
@@ -57227,7 +57227,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Making warm eye contact, introducing oneself clearly in 30 seconds, answering \"what did you enjoy learning?\" with confidence"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680W4BCH3DEPBJVG0YG",
     "catalogKey": "age:04-interview-prep:6-9",
     "searchKeywords": "04-interview-prep age-6-9 communication",
@@ -57331,7 +57331,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Sharing short stories with Beginning-Challenge-Result structure, listening carefully before answering, polite Q&A in school clubs"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680737GKK6Z5604B5X8",
     "catalogKey": "age:04-interview-prep:10-12",
     "searchKeywords": "04-interview-prep age-10-12 communication",
@@ -57443,7 +57443,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "STAR story bank from competitions/projects, club & scholarship interview role-play, thinking aloud on logic/coding puzzles"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680G58Z9ARJABW1Z9G4",
     "catalogKey": "age:04-interview-prep:13-15",
     "searchKeywords": "04-interview-prep age-13-15 communication",
@@ -57549,7 +57549,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "University admissions & internship interviews, technical/case mock drills, crisp follow-up questions, handling curveballs calmly"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680RDENM1WQR32YVVHS",
     "catalogKey": "age:04-interview-prep:16-18",
     "searchKeywords": "04-interview-prep age-16-18 communication",
@@ -57660,7 +57660,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680YSNQMNXNBCMEJCB4",
     "catalogKey": "age:04-interview-prep:19+",
     "searchKeywords": "04-interview-prep age-19+ communication",
@@ -57767,7 +57767,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0TG81TKAHBV3CDJ9B",
     "catalogKey": "mod:04-interview-prep:0",
     "searchKeywords": "04-interview-prep module communication",
@@ -57830,7 +57830,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW044X3KWFFB6Y21VP8",
     "catalogKey": "mod:04-interview-prep:1",
     "searchKeywords": "04-interview-prep module communication",
@@ -57946,7 +57946,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0Y0W6EBCYCXB6Q3EY",
     "catalogKey": "mod:04-interview-prep:2",
     "searchKeywords": "04-interview-prep module communication",
@@ -58063,7 +58063,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0TSEMB5CNTRAY28CQ",
     "catalogKey": "mod:04-interview-prep:3",
     "searchKeywords": "04-interview-prep module communication",
@@ -58176,7 +58176,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW05TKR2CEKG3W0MVWN",
     "catalogKey": "mod:04-interview-prep:4",
     "searchKeywords": "04-interview-prep module communication",
@@ -58246,7 +58246,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0XV40CVE7GMZ8ES9Q",
     "catalogKey": "mod:04-interview-prep:5",
     "searchKeywords": "04-interview-prep module communication",
@@ -58363,7 +58363,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0Y6ZFAXCZNB10W1D1",
     "catalogKey": "mod:04-interview-prep:6",
     "searchKeywords": "04-interview-prep module communication",
@@ -58477,7 +58477,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0YPWX6DH6R64FHHPS",
     "catalogKey": "mod:04-interview-prep:7",
     "searchKeywords": "04-interview-prep module communication",
@@ -58590,7 +58590,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0EM464WRRMP6HXJKJ",
     "catalogKey": "mod:04-interview-prep:8",
     "searchKeywords": "04-interview-prep module communication",
@@ -58704,7 +58704,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0DP5HNHS0R96WA4ZQ",
     "catalogKey": "mod:04-interview-prep:9",
     "searchKeywords": "04-interview-prep module communication",
@@ -58820,7 +58820,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0ARA8NX4F2JN2A4VX",
     "catalogKey": "mod:04-interview-prep:10",
     "searchKeywords": "04-interview-prep module communication",
@@ -58933,7 +58933,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW04H8RGAJWC77E2HVK",
     "catalogKey": "mod:04-interview-prep:11",
     "searchKeywords": "04-interview-prep module communication",
@@ -59046,7 +59046,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0MWVT7NBFJG5FWN2J",
     "catalogKey": "meth:04-interview-prep:0",
     "searchKeywords": "04-interview-prep methodology communication",
@@ -59148,7 +59148,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0K0SS3NFEF17P69ZP",
     "catalogKey": "meth:04-interview-prep:1",
     "searchKeywords": "04-interview-prep methodology communication",
@@ -59245,7 +59245,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0FK6ZJJQAA65MHS32",
     "catalogKey": "meth:04-interview-prep:2",
     "searchKeywords": "04-interview-prep methodology communication",
@@ -59341,7 +59341,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG099N32R9PZCGNPE27",
     "catalogKey": "meth:04-interview-prep:3",
     "searchKeywords": "04-interview-prep methodology communication",
@@ -59436,7 +59436,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0Z265764KMXZ161ZV",
     "catalogKey": "meth:04-interview-prep:4",
     "searchKeywords": "04-interview-prep methodology communication",
@@ -59530,7 +59530,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Senior technical, behavioral, system-design, and executive interviews with calibrated storytelling and offer negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0GSREJ9NVWK88G5F3",
     "catalogKey": "meth:04-interview-prep:5",
     "searchKeywords": "04-interview-prep methodology communication",
@@ -59635,7 +59635,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YQ0M0QG90FG10T1PF3KB2",
     "catalogKey": "skill:04-tech-career",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career phase-4 ai_tech coding scratch python logika pemrograman produk digital software engineering",
@@ -59747,7 +59747,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Computational thinking puzzles, Scratch block logic, typing fluency, curiosity about how apps and games work"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680S0759HPQWRCWVKD9",
     "catalogKey": "age:04-tech-career:6-9",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career age-6-9 ai_tech coding scratch python",
@@ -59860,7 +59860,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Python fundamentals, HTML/CSS/JS mini-pages, debugging habits (\"what did I expect vs what happened?\")"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680D16TCRWXS6ZZXQ6C",
     "catalogKey": "age:04-tech-career:10-12",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career age-10-12 ai_tech coding scratch python",
@@ -59975,7 +59975,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Data structures & algorithms basics, Git/GitHub portfolio, building small open-source utilities & API integrations"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886809NVRJKCH0TN23Q6F",
     "catalogKey": "age:04-tech-career:13-15",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career age-13-15 ai_tech coding scratch python",
@@ -60087,7 +60087,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "System design fundamentals, full-stack shipping, technical problem decomposition, collaborative code reviews"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8886800DAZBKG7Q7D87ZXV",
     "catalogKey": "age:04-tech-career:16-18",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career age-16-18 ai_tech coding scratch python",
@@ -60199,7 +60199,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF888680JC6AQ3B7BEW31AVB",
     "catalogKey": "age:04-tech-career:19+",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career age-19+ ai_tech coding scratch python",
@@ -60316,7 +60316,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW05PAZYFFY8JB4SBSV",
     "catalogKey": "mod:04-tech-career:0",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -60433,7 +60433,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0X8KNWSYQZA8GS3E9",
     "catalogKey": "mod:04-tech-career:1",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -60552,7 +60552,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0ZCN8CN5VH2H3V7XJ",
     "catalogKey": "mod:04-tech-career:2",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -60672,7 +60672,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW05G5B3HE158MRBFST",
     "catalogKey": "mod:04-tech-career:3",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -60790,7 +60790,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0V8DMDWME72CVP7VN",
     "catalogKey": "mod:04-tech-career:4",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -60908,7 +60908,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0SBC1MYR21PJG48N1",
     "catalogKey": "mod:04-tech-career:5",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -61026,7 +61026,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0XY9AKNW2CCZ1AME6",
     "catalogKey": "mod:04-tech-career:6",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -61146,7 +61146,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW0GPT6QAKV0JXBFWF9",
     "catalogKey": "mod:04-tech-career:7",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -61264,7 +61264,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW04E1V89HRBH6EK47C",
     "catalogKey": "mod:04-tech-career:8",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -61381,7 +61381,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HSBW06BV2H3HX374WVTXS",
     "catalogKey": "mod:04-tech-career:9",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career module ai_tech coding scratch python",
@@ -61500,7 +61500,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG05VE6N45K6K2T6QVK",
     "catalogKey": "meth:04-tech-career:0",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career methodology ai_tech coding scratch python",
@@ -61619,7 +61619,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG03CHXR56BFSC3309D",
     "catalogKey": "meth:04-tech-career:1",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career methodology ai_tech coding scratch python",
@@ -61735,7 +61735,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0MTXC4VJVSDTEC66X",
     "catalogKey": "meth:04-tech-career:2",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career methodology ai_tech coding scratch python",
@@ -61853,7 +61853,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0887KP93156HA76SH",
     "catalogKey": "meth:04-tech-career:3",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career methodology ai_tech coding scratch python",
@@ -61973,7 +61973,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0H46CP4DGNKJAV4WJ",
     "catalogKey": "meth:04-tech-career:4",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career methodology ai_tech coding scratch python",
@@ -62089,7 +62089,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Distributed systems architecture, AI engineering leadership, open-source leverage & technical entrepreneurship"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VAHG0DWS1EF6V1A96SYHC",
     "catalogKey": "meth:04-tech-career:5",
     "searchKeywords": "coding scratch python logika pemrograman produk digital software engineering karir teknologi leverage 04-tech-career methodology ai_tech coding scratch python",
@@ -62211,7 +62211,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YT290WJ7TXJSF5ZM87MRX",
     "catalogKey": "skill:05-communication-skills",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills phase-5 communication komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching",
@@ -62323,7 +62323,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Weekly 5-minute show-and-tell presentation to parents/family (clear opening, 3 main points, confident posture)"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0SGEVJN45GW5H3SHE",
     "catalogKey": "age:05-communication-skills:6-9",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills age-6-9 communication komunikasi storytelling presentasi 5 menit",
@@ -62438,7 +62438,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Storytelling structure (Situation-Complication-Resolution), active listening summaries, clear slide design"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0C3CSTM0MYX62EC9H",
     "catalogKey": "age:05-communication-skills:10-12",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills age-10-12 communication komunikasi storytelling presentasi 5 menit",
@@ -62552,7 +62552,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Rhetorical triangle (Ethos, Pathos, Logos), persuasive speeches, constructive peer feedback, clear written proposals"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0K83J0BKN41KTKR1R",
     "catalogKey": "age:05-communication-skills:13-15",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills age-13-15 communication komunikasi storytelling presentasi 5 menit",
@@ -62665,7 +62665,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Executive pitching, difficult conversations, conference/competition public speaking, crisp analytical memos"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X06EDKQCW9CXP36D3G",
     "catalogKey": "age:05-communication-skills:16-18",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills age-16-18 communication komunikasi storytelling presentasi 5 menit",
@@ -62778,7 +62778,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X026MBTRXB138KCF5H",
     "catalogKey": "age:05-communication-skills:19+",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills age-19+ communication komunikasi storytelling presentasi 5 menit",
@@ -62898,7 +62898,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH03K9KMR58EGMWXYWC",
     "catalogKey": "mod:05-communication-skills:0",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63014,7 +63014,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH08P45EJH5REW910T1",
     "catalogKey": "mod:05-communication-skills:1",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63130,7 +63130,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0K3RJRSWJH85ERV4F",
     "catalogKey": "mod:05-communication-skills:2",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63248,7 +63248,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH083S44JK7HRG98DGB",
     "catalogKey": "mod:05-communication-skills:3",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63366,7 +63366,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0MV2X4SXJ6FQ81GXA",
     "catalogKey": "mod:05-communication-skills:4",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63483,7 +63483,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH08MJZJDRGD701BY29",
     "catalogKey": "mod:05-communication-skills:5",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63601,7 +63601,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH01NWZDAQRHR110M7B",
     "catalogKey": "mod:05-communication-skills:6",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills module communication komunikasi storytelling presentasi 5 menit",
@@ -63720,7 +63720,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50AZDHBV8KB32FY1ER",
     "catalogKey": "meth:05-communication-skills:0",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills methodology communication komunikasi storytelling presentasi 5 menit",
@@ -63837,7 +63837,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK509F6G0CV8XTC7TSTB",
     "catalogKey": "meth:05-communication-skills:1",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills methodology communication komunikasi storytelling presentasi 5 menit",
@@ -63957,7 +63957,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50DHG8CG91WH2VG7PP",
     "catalogKey": "meth:05-communication-skills:2",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills methodology communication komunikasi storytelling presentasi 5 menit",
@@ -64073,7 +64073,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50DF3PY2YK5M6NYDT2",
     "catalogKey": "meth:05-communication-skills:3",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills methodology communication komunikasi storytelling presentasi 5 menit",
@@ -64192,7 +64192,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK509T4NK2YPE5J9SMJ7",
     "catalogKey": "meth:05-communication-skills:4",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills methodology communication komunikasi storytelling presentasi 5 menit",
@@ -64308,7 +64308,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Investor & board storytelling, cross-cultural keynote leadership, inspiring high-trust teams"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50WJ6N0AEB4W5GFT4G",
     "catalogKey": "meth:05-communication-skills:5",
     "searchKeywords": "komunikasi storytelling presentasi 5 menit public speaking meyakinkan tim pitching membangun tim 05-communication-skills methodology communication komunikasi storytelling presentasi 5 menit",
@@ -64428,7 +64428,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YT290GDX120CX9NBM32KD",
     "catalogKey": "skill:05-cross-cultural",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural phase-5 communication lintas budaya global etika internasional bahasa budaya",
@@ -64540,7 +64540,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Respecting friends from different backgrounds, learning greetings from world cultures, curiosity without stereotyping"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0FP5FPJF13PDV26SX",
     "catalogKey": "age:05-cross-cultural:6-9",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural age-6-9 communication lintas budaya global etika internasional",
@@ -64653,7 +64653,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Understanding high-context vs low-context politeness across Indonesia & global cultures, pen-pal/global reading perspectives"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X04DQZFE9A5ZS82CK9",
     "catalogKey": "age:05-cross-cultural:10-12",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural age-10-12 communication lintas budaya global etika internasional",
@@ -64767,7 +64767,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Collaborating cleanly in international online/school teams, navigating different communication norms and holiday/Sabbath boundaries with grace"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0RW0P4EHTSQTPYWMB",
     "catalogKey": "age:05-cross-cultural:13-15",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural age-13-15 communication lintas budaya global etika internasional",
@@ -64879,7 +64879,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Hofstede & Meyer cultural dimensions in practice, global debate etiquette, adapting presentations for international audiences"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0QZ7DP1VWP29RHAVT",
     "catalogKey": "age:05-cross-cultural:16-18",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural age-16-18 communication lintas budaya global etika internasional",
@@ -64993,7 +64993,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0BD0RF5RQJEBGVZTT",
     "catalogKey": "age:05-cross-cultural:19+",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural age-19+ communication lintas budaya global etika internasional",
@@ -65113,7 +65113,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0G2RKGG0EMV20PA3R",
     "catalogKey": "mod:05-cross-cultural:0",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural module communication lintas budaya global etika internasional",
@@ -65229,7 +65229,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0KY4ZDXMWGVKMM694",
     "catalogKey": "mod:05-cross-cultural:1",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural module communication lintas budaya global etika internasional",
@@ -65345,7 +65345,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH07MFDNPH9P1ZR7CW1",
     "catalogKey": "mod:05-cross-cultural:2",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural module communication lintas budaya global etika internasional",
@@ -65464,7 +65464,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH021VZB2ZK19YPJH37",
     "catalogKey": "mod:05-cross-cultural:3",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural module communication lintas budaya global etika internasional",
@@ -65580,7 +65580,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH076H8RE6RZNDD19R2",
     "catalogKey": "mod:05-cross-cultural:4",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural module communication lintas budaya global etika internasional",
@@ -65697,7 +65697,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH01J6N1A1NTTY5ECSJ",
     "catalogKey": "mod:05-cross-cultural:5",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural module communication lintas budaya global etika internasional",
@@ -65815,7 +65815,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50DWRZNW1H5X223VWS",
     "catalogKey": "meth:05-cross-cultural:0",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural methodology communication lintas budaya global etika internasional",
@@ -65932,7 +65932,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK503TMM2J2AEXZ08EW3",
     "catalogKey": "meth:05-cross-cultural:1",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural methodology communication lintas budaya global etika internasional",
@@ -66048,7 +66048,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK508QSKXFZ0K0HKER1Q",
     "catalogKey": "meth:05-cross-cultural:2",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural methodology communication lintas budaya global etika internasional",
@@ -66167,7 +66167,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK5091KBGTVQHVE9BAGN",
     "catalogKey": "meth:05-cross-cultural:3",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural methodology communication lintas budaya global etika internasional",
@@ -66287,7 +66287,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK500CSV6Y0E0MXCZZR1",
     "catalogKey": "meth:05-cross-cultural:4",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural methodology communication lintas budaya global etika internasional",
@@ -66405,7 +66405,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Leading globally distributed teams, cross-border partnerships & negotiations, deep cultural fluency across Asia, US, and Europe"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK502FTBVXS9M97BYTC7",
     "catalogKey": "meth:05-cross-cultural:5",
     "searchKeywords": "lintas budaya global etika internasional bahasa budaya 05-cross-cultural methodology communication lintas budaya global etika internasional",
@@ -66525,7 +66525,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YT290B3WYMTZ4VYKS18YQ",
     "catalogKey": "skill:05-emotional-intelligence",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence phase-5 communication empati kecerdasan emosi eq regulasi emosi resilience mental bangkit",
@@ -66637,7 +66637,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Name emotions accurately (\"kecewa saat kalah badminton\"), 4-4-6 breathing reset, empathy for teammates & friends"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0NSMJASE0ZB658589",
     "catalogKey": "age:05-emotional-intelligence:6-9",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence age-6-9 communication empati kecerdasan emosi eq",
@@ -66753,7 +66753,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Impulse pause (stimulus -> space -> response), sportsmanship under pressure, apologizing & repairing trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0JB7R8NPWB36NGJRX",
     "catalogKey": "age:05-emotional-intelligence:10-12",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence age-10-12 communication empati kecerdasan emosi eq",
@@ -66865,7 +66865,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Emotional self-regulation during exams/competitions, reading non-verbal cues, constructive conflict resolution"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0MZNK2RG2V3P2N3G6",
     "catalogKey": "age:05-emotional-intelligence:13-15",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence age-13-15 communication empati kecerdasan emosi eq",
@@ -66978,7 +66978,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Stress resilience, psychological safety in group projects, feedback without defensiveness"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X09X1P5PD737FAFZCJ",
     "catalogKey": "age:05-emotional-intelligence:16-18",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence age-16-18 communication empati kecerdasan emosi eq",
@@ -67094,7 +67094,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0GJ7N41VE4VYTWP3P",
     "catalogKey": "age:05-emotional-intelligence:19+",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence age-19+ communication empati kecerdasan emosi eq",
@@ -67212,7 +67212,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0KQTAEW313MN27W8N",
     "catalogKey": "mod:05-emotional-intelligence:0",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -67328,7 +67328,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0P9CSJ8NDRQ8VVVTV",
     "catalogKey": "mod:05-emotional-intelligence:1",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -67444,7 +67444,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0G3YV84DNDHBHYAB4",
     "catalogKey": "mod:05-emotional-intelligence:2",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -67562,7 +67562,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH03T7Y14B4A8B0KTY6",
     "catalogKey": "mod:05-emotional-intelligence:3",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -67680,7 +67680,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0M4ZMKJV13E1MBT3J",
     "catalogKey": "mod:05-emotional-intelligence:4",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -67796,7 +67796,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0JD300EPKWQFB3S3B",
     "catalogKey": "mod:05-emotional-intelligence:5",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -67914,7 +67914,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0904YJENT3TC0VZEM",
     "catalogKey": "mod:05-emotional-intelligence:6",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68033,7 +68033,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH04ECZFDXY7DAERPTE",
     "catalogKey": "mod:05-emotional-intelligence:7",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68153,7 +68153,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0QJ3XV30YB0DVKCDT",
     "catalogKey": "mod:05-emotional-intelligence:8",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68265,7 +68265,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH05W0K49V5GWZS47TB",
     "catalogKey": "mod:05-emotional-intelligence:9",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68383,7 +68383,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0SH94MBY73T2KN30A",
     "catalogKey": "mod:05-emotional-intelligence:10",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68499,7 +68499,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0HJ1BF28FFB72W8A3",
     "catalogKey": "mod:05-emotional-intelligence:11",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68615,7 +68615,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0EH0H5DVE115EQZF9",
     "catalogKey": "mod:05-emotional-intelligence:12",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68721,7 +68721,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH09TFWA9XKDPFC03EF",
     "catalogKey": "mod:05-emotional-intelligence:13",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68841,7 +68841,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0J5806RJD4P7ZXKYA",
     "catalogKey": "mod:05-emotional-intelligence:14",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -68958,7 +68958,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0QHA427D0T4QZQ9AK",
     "catalogKey": "mod:05-emotional-intelligence:15",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -69074,7 +69074,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH079EHFG5NRANG7TY6",
     "catalogKey": "mod:05-emotional-intelligence:16",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence module communication empati kecerdasan emosi eq",
@@ -69194,7 +69194,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50G8V12JPHGGRY3S02",
     "catalogKey": "meth:05-emotional-intelligence:0",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence methodology communication empati kecerdasan emosi eq",
@@ -69310,7 +69310,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK5096JA2NVDXGYY5XDA",
     "catalogKey": "meth:05-emotional-intelligence:1",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence methodology communication empati kecerdasan emosi eq",
@@ -69428,7 +69428,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50MHF2SYP1F7ARF6JV",
     "catalogKey": "meth:05-emotional-intelligence:2",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence methodology communication empati kecerdasan emosi eq",
@@ -69545,7 +69545,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50STXVC9XXW6DZ6344",
     "catalogKey": "meth:05-emotional-intelligence:3",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence methodology communication empati kecerdasan emosi eq",
@@ -69662,7 +69662,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50BV1KJNP2B7J2PB9Y",
     "catalogKey": "meth:05-emotional-intelligence:4",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence methodology communication empati kecerdasan emosi eq",
@@ -69779,7 +69779,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive composure in crises, coaching team morale, servant leadership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK5001554KEP2TBVPGSW",
     "catalogKey": "meth:05-emotional-intelligence:5",
     "searchKeywords": "empati kecerdasan emosi eq regulasi emosi resilience mental bangkit 05-emotional-intelligence methodology communication empati kecerdasan emosi eq",
@@ -69898,7 +69898,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YT290GE9EFC2RH15CG4ES",
     "catalogKey": "skill:05-negotiation-persuasion",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion phase-5 communication negosiasi persuasi win-win solusi menang-menang batna kesepakatan",
@@ -70014,7 +70014,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Win-win sharing & fair trading games, expressing needs respectfully without whining or forcing"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0M6XP9RDHHGK10H99",
     "catalogKey": "age:05-negotiation-persuasion:6-9",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion age-6-9 communication negosiasi persuasi win-win",
@@ -70127,7 +70127,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Separate people from the problem, identify interests behind positions (\"why do we both want this?\"), ethical fairness check"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0CD934XGSJ3Q0N3TC",
     "catalogKey": "age:05-negotiation-persuasion:10-12",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion age-10-12 communication negosiasi persuasi win-win",
@@ -70239,7 +70239,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "BATNA preparation, objective criteria, recognizing Cialdini's influence principles and resisting peer pressure"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0QE0AZPKC9NCBPT8Q",
     "catalogKey": "age:05-negotiation-persuasion:13-15",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion age-13-15 communication negosiasi persuasi win-win",
@@ -70352,7 +70352,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Contract & partnership role-play simulations, anchoring with research, value-expanding integrative bargaining"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X01RMD0RP2Q2EA568Y",
     "catalogKey": "age:05-negotiation-persuasion:16-18",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion age-16-18 communication negosiasi persuasi win-win",
@@ -70467,7 +70467,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X03R8BABEA2VXDVFX7",
     "catalogKey": "age:05-negotiation-persuasion:19+",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion age-19+ communication negosiasi persuasi win-win",
@@ -70584,7 +70584,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0RJ18ZRYQCB221N2W",
     "catalogKey": "mod:05-negotiation-persuasion:0",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -70703,7 +70703,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0CCAXAMST9DHC608C",
     "catalogKey": "mod:05-negotiation-persuasion:1",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -70822,7 +70822,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0000SH4XEB8C9FD9T",
     "catalogKey": "mod:05-negotiation-persuasion:2",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -70913,7 +70913,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0AKTK5FECRA95ZZD0",
     "catalogKey": "mod:05-negotiation-persuasion:3",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71033,7 +71033,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0G1H9BFP24BXS0GQF",
     "catalogKey": "mod:05-negotiation-persuasion:4",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71150,7 +71150,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0J7M2J41QPGHAJPJC",
     "catalogKey": "mod:05-negotiation-persuasion:5",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71266,7 +71266,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH00TV64JBMG4CMC1YY",
     "catalogKey": "mod:05-negotiation-persuasion:6",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71383,7 +71383,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0VG617HWGNJ5EB0QD",
     "catalogKey": "mod:05-negotiation-persuasion:7",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71499,7 +71499,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0G9Q5Y563N1F8RXXS",
     "catalogKey": "mod:05-negotiation-persuasion:8",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71615,7 +71615,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH073KXWBZSF72GP0KX",
     "catalogKey": "mod:05-negotiation-persuasion:9",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71732,7 +71732,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0G7EFFN94QW7SKKAB",
     "catalogKey": "mod:05-negotiation-persuasion:10",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71825,7 +71825,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH09CKAYWKA47N9CHT9",
     "catalogKey": "mod:05-negotiation-persuasion:11",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -71941,7 +71941,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH01PCTC1E5YQ125TY3",
     "catalogKey": "mod:05-negotiation-persuasion:12",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -72057,7 +72057,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH09KTKG5XQAARHPDMC",
     "catalogKey": "mod:05-negotiation-persuasion:13",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -72175,7 +72175,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0ZGGPTSGY7S4SSBF0",
     "catalogKey": "mod:05-negotiation-persuasion:14",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -72295,7 +72295,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH05XCPBFXNHCWF2WMP",
     "catalogKey": "mod:05-negotiation-persuasion:15",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -72412,7 +72412,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0XY5RQ9E20ZPMS851",
     "catalogKey": "mod:05-negotiation-persuasion:16",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion module communication negosiasi persuasi win-win",
@@ -72532,7 +72532,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK508C7KTX4EA0541Z9E",
     "catalogKey": "meth:05-negotiation-persuasion:0",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion methodology communication negosiasi persuasi win-win",
@@ -72652,7 +72652,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK508ZTTBA65P3780K39",
     "catalogKey": "meth:05-negotiation-persuasion:1",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion methodology communication negosiasi persuasi win-win",
@@ -72768,7 +72768,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK5003WGZ16MB7RJ26TB",
     "catalogKey": "meth:05-negotiation-persuasion:2",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion methodology communication negosiasi persuasi win-win",
@@ -72885,7 +72885,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50EZ8T49RNSQQH57EB",
     "catalogKey": "meth:05-negotiation-persuasion:3",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion methodology communication negosiasi persuasi win-win",
@@ -73003,7 +73003,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50RJ9WV4M8MMW1KG07",
     "catalogKey": "meth:05-negotiation-persuasion:4",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion methodology communication negosiasi persuasi win-win",
@@ -73120,7 +73120,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "M&A, enterprise deals, multi-party cross-cultural negotiations with long-term trust"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50PAPJMVEZ1MEA4HGZ",
     "catalogKey": "meth:05-negotiation-persuasion:5",
     "searchKeywords": "negosiasi persuasi win-win solusi menang-menang batna kesepakatan 05-negotiation-persuasion methodology communication negosiasi persuasi win-win",
@@ -73243,7 +73243,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YT290CS5VZP66BBZ1HFA4",
     "catalogKey": "skill:05-social-intelligence",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence phase-5 communication kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan",
@@ -73356,7 +73356,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Greeting elders warmly, active listening during conversation, remembering friends' interests, teamwork etiquette"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0BQN1SXBNRM9K89WR",
     "catalogKey": "age:05-social-intelligence:6-9",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence age-6-9 communication kecerdasan sosial relasi kerja tim",
@@ -73470,7 +73470,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Reading group dynamics, collaborative roles in school/church clubs, gratitude notes & thoughtful kindness"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0W43HT3NG7CC4Q1KS",
     "catalogKey": "age:05-social-intelligence:10-12",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence age-10-12 communication kecerdasan sosial relasi kerja tim",
@@ -73583,7 +73583,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Building genuine mentor relationships, cross-cultural respect, networking through shared curiosity and helpfulness"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0C23BE2KCT90RJJN7",
     "catalogKey": "age:05-social-intelligence:13-15",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence age-13-15 communication kecerdasan sosial relasi kerja tim",
@@ -73698,7 +73698,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Stakeholder alignment, high-trust community building, navigating formal & informal social contexts gracefully"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X03NX9FAM69VA5WN89",
     "catalogKey": "age:05-social-intelligence:16-18",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence age-16-18 communication kecerdasan sosial relasi kerja tim",
@@ -73812,7 +73812,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88B7X0Q0VRN3F7310AZ24C",
     "catalogKey": "age:05-social-intelligence:19+",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence age-19+ communication kecerdasan sosial relasi kerja tim",
@@ -73930,7 +73930,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0PBBDX8NSBBHHKHGX",
     "catalogKey": "mod:05-social-intelligence:0",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74039,7 +74039,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0E55V7Y9J7YYT5VAR",
     "catalogKey": "mod:05-social-intelligence:1",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74158,7 +74158,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0153J75W1YM13PNWW",
     "catalogKey": "mod:05-social-intelligence:2",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74274,7 +74274,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0DZAN17DKV90BR3QR",
     "catalogKey": "mod:05-social-intelligence:3",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74391,7 +74391,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH01KF4FXVG7J7GTWBP",
     "catalogKey": "mod:05-social-intelligence:4",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74508,7 +74508,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0484WGFZ3707S52HY",
     "catalogKey": "mod:05-social-intelligence:5",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74627,7 +74627,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0ZVBQ3H66DXG65Y6M",
     "catalogKey": "mod:05-social-intelligence:6",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74743,7 +74743,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0VJTVSSW90KJZTBMT",
     "catalogKey": "mod:05-social-intelligence:7",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74862,7 +74862,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HWDH0NM8BFX25C4TMK17X",
     "catalogKey": "mod:05-social-intelligence:8",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence module communication kecerdasan sosial relasi kerja tim",
@@ -74978,7 +74978,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50A7091NRSAN0929JY",
     "catalogKey": "meth:05-social-intelligence:0",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence methodology communication kecerdasan sosial relasi kerja tim",
@@ -75096,7 +75096,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50T1MW6YZD1XN7EVDW",
     "catalogKey": "meth:05-social-intelligence:1",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence methodology communication kecerdasan sosial relasi kerja tim",
@@ -75214,7 +75214,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK500G4TMRZ3DTBWT9HZ",
     "catalogKey": "meth:05-social-intelligence:2",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence methodology communication kecerdasan sosial relasi kerja tim",
@@ -75332,7 +75332,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK50HR6PKTV8B05Y9V3W",
     "catalogKey": "meth:05-social-intelligence:3",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence methodology communication kecerdasan sosial relasi kerja tim",
@@ -75449,7 +75449,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Strategic alliances, executive presence, nurturing long-term high-integrity networks"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VDK505FZ6MBFVYW3NBG45",
     "catalogKey": "meth:05-social-intelligence:4",
     "searchKeywords": "kecerdasan sosial relasi kerja tim kolaborasi kebutuhan orang lain kepemimpinan 05-social-intelligence methodology communication kecerdasan sosial relasi kerja tim",
@@ -75570,7 +75570,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YX3Y0KM24NJ4CJ744GB4X",
     "catalogKey": "skill:06-athletics-sports",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports phase-6 sports olahraga badminton bulutangkis berenang renang stamina",
@@ -75684,7 +75684,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Coordination, split-step games, basic badminton grip/rally consistency, freestyle/backstroke water confidence, joyful 45-120 min sessions with zero burnout"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J073VDHKWXJPGRHX77",
     "catalogKey": "age:06-athletics-sports:6-9",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports age-6-9 sports olahraga badminton bulutangkis",
@@ -75796,7 +75796,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "6-corner badminton footwork, tactical rally construction, 4-stroke swimming proficiency, interval pacing, basic warm-up/stretch ownership"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0S1NC9F5401C40CB3",
     "catalogKey": "age:06-athletics-sports:10-12",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports age-10-12 sports olahraga badminton bulutangkis",
@@ -75908,7 +75908,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Agility ladder & speed endurance, deceptive shot combinations, competitive match journaling, heart-rate zone awareness, injury prevention habits"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0W8CSHRE982G62PRQ",
     "catalogKey": "age:06-athletics-sports:13-15",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports age-13-15 sports olahraga badminton bulutangkis",
@@ -76021,7 +76021,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Periodized strength & conditioning, video stroke/footwork analysis, tournament pressure management, nutrition periodization"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0XDA2YSEK8KMZXN6C",
     "catalogKey": "age:06-athletics-sports:16-18",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports age-16-18 sports olahraga badminton bulutangkis",
@@ -76135,7 +76135,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J07CSA8QZ28M15FPBD",
     "catalogKey": "age:06-athletics-sports:19+",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports age-19+ sports olahraga badminton bulutangkis",
@@ -76255,7 +76255,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60ZEE492CW7ATAM12D",
     "catalogKey": "mod:06-athletics-sports:0",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports module sports olahraga badminton bulutangkis",
@@ -76371,7 +76371,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60ZHJ7CEG9XA0D6KSJ",
     "catalogKey": "mod:06-athletics-sports:1",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports module sports olahraga badminton bulutangkis",
@@ -76488,7 +76488,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60KM8GRFVYQ1MJC1XM",
     "catalogKey": "mod:06-athletics-sports:2",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports module sports olahraga badminton bulutangkis",
@@ -76605,7 +76605,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0GAF18097GM41177R",
     "catalogKey": "meth:06-athletics-sports:0",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports methodology sports olahraga badminton bulutangkis",
@@ -76724,7 +76724,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0A2KYDQZHA6JSKQZ5",
     "catalogKey": "meth:06-athletics-sports:1",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports methodology sports olahraga badminton bulutangkis",
@@ -76841,7 +76841,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0JPZT255JNSMFBX14",
     "catalogKey": "meth:06-athletics-sports:2",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports methodology sports olahraga badminton bulutangkis",
@@ -76958,7 +76958,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT09MA0S4TZKPSNV9W8",
     "catalogKey": "meth:06-athletics-sports:3",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports methodology sports olahraga badminton bulutangkis",
@@ -77075,7 +77075,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Lifelong VO2max & mobility maintenance, executive energy optimization, stress resilience, mentoring younger athletes"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0NEMJDJ1SYJDSMPHG",
     "catalogKey": "meth:06-athletics-sports:4",
     "searchKeywords": "olahraga badminton bulutangkis berenang renang stamina footwork daya tahan fisik resilience 06-athletics-sports methodology sports olahraga badminton bulutangkis",
@@ -77198,7 +77198,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YX3Y0X8KHHW4P2HDP37QJ",
     "catalogKey": "skill:06-creativity-innovation",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation phase-6 learning_meta inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking",
@@ -77311,7 +77311,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Weekly \"1 problem -> 5 ideas\" sketch game, playful SCAMPER (combine/modify everyday objects), Divergent before Convergent"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0F2Q9JASP4V223WVE",
     "catalogKey": "age:06-creativity-innovation:6-9",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation age-6-9 learning_meta inovasi kreativitas scamper",
@@ -77424,7 +77424,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Rapid paper/digital prototyping, Design Thinking empathy interviews with family/friends, iterating v1 -> v2"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J09Q7XXEA7EZHP2WX1",
     "catalogKey": "age:06-creativity-innovation:10-12",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation age-10-12 learning_meta inovasi kreativitas scamper",
@@ -77537,7 +77537,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Six Thinking Hats, lateral thinking & cross-pollination across math, music, sports, and coding"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0YPEWDZB5XXEK74PW",
     "catalogKey": "age:06-creativity-innovation:13-15",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation age-13-15 learning_meta inovasi kreativitas scamper",
@@ -77649,7 +77649,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "TRIZ contradiction solving, constrained 48-hour product sprints, user validation loops"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0VN5XWGJ413WHN8BB",
     "catalogKey": "age:06-creativity-innovation:16-18",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation age-16-18 learning_meta inovasi kreativitas scamper",
@@ -77762,7 +77762,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J08VAB7BW6MZDP0HK1",
     "catalogKey": "age:06-creativity-innovation:19+",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation age-19+ learning_meta inovasi kreativitas scamper",
@@ -77878,7 +77878,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF603DZXCQ53AQ2RN51F",
     "catalogKey": "mod:06-creativity-innovation:0",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation module learning_meta inovasi kreativitas scamper",
@@ -77997,7 +77997,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60C3EBC41KT05B2MH9",
     "catalogKey": "mod:06-creativity-innovation:1",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation module learning_meta inovasi kreativitas scamper",
@@ -78114,7 +78114,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60V379XQW72B9KCPS7",
     "catalogKey": "mod:06-creativity-innovation:2",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation module learning_meta inovasi kreativitas scamper",
@@ -78233,7 +78233,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60CWEF1XNTGWJ34FX4",
     "catalogKey": "mod:06-creativity-innovation:3",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation module learning_meta inovasi kreativitas scamper",
@@ -78350,7 +78350,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF603Q8HF5B2E24NNHPE",
     "catalogKey": "mod:06-creativity-innovation:4",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation module learning_meta inovasi kreativitas scamper",
@@ -78468,7 +78468,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60M52ERMS4JNBV6K6X",
     "catalogKey": "mod:06-creativity-innovation:5",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation module learning_meta inovasi kreativitas scamper",
@@ -78585,7 +78585,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0SHEBKHBNQ8CHSPDA",
     "catalogKey": "meth:06-creativity-innovation:0",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation methodology learning_meta inovasi kreativitas scamper",
@@ -78701,7 +78701,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT088QQZ7X95YHMXWBC",
     "catalogKey": "meth:06-creativity-innovation:1",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation methodology learning_meta inovasi kreativitas scamper",
@@ -78818,7 +78818,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0XX66H61E1FHHYMM9",
     "catalogKey": "meth:06-creativity-innovation:2",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation methodology learning_meta inovasi kreativitas scamper",
@@ -78934,7 +78934,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT09Y4B8RW5HZTNDRBR",
     "catalogKey": "meth:06-creativity-innovation:3",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation methodology learning_meta inovasi kreativitas scamper",
@@ -79052,7 +79052,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT02680D96ZPWFFQ8CR",
     "catalogKey": "meth:06-creativity-innovation:4",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation methodology learning_meta inovasi kreativitas scamper",
@@ -79168,7 +79168,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Category-creating product innovation, interdisciplinary breakthroughs, R&D systems"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT08WYGTZT8FRJ1RVQC",
     "catalogKey": "meth:06-creativity-innovation:5",
     "searchKeywords": "inovasi kreativitas scamper 1 masalah per minggu solusi kreatif design thinking ide produk 06-creativity-innovation methodology learning_meta inovasi kreativitas scamper",
@@ -79288,7 +79288,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YX3Y0N6Z2C02DZCWRSB6D",
     "catalogKey": "skill:06-critical-thinking",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking phase-6 learning_meta berpikir kritis logika verifikasi fakta bias kognitif first principles",
@@ -79402,7 +79402,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "Ask \"What is the evidence?\", spot fake vs real claims in media/games, check math estimates before trusting an answer"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0ACYTFPSBE3H3NJJZ",
     "catalogKey": "age:06-critical-thinking:6-9",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking age-6-9 learning_meta berpikir kritis logika verifikasi fakta",
@@ -79518,7 +79518,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Identify basic logical fallacies, compare two sides of a story, double-check AI outputs against trusted facts"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J01PNXTGS3Q902RM2A",
     "catalogKey": "age:06-critical-thinking:10-12",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking age-10-12 learning_meta berpikir kritis logika verifikasi fakta",
@@ -79630,7 +79630,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Socratic cross-examination, causal vs correlation thinking, Steelmanning opposing arguments"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0X5JG9A2Z9ZDZVQKX",
     "catalogKey": "age:06-critical-thinking:13-15",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking age-13-15 learning_meta berpikir kritis logika verifikasi fakta",
@@ -79742,7 +79742,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Bayesian updating, formal logic, cognitive bias auditing, primary-source verification"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J09ACX91PBE3WT2H2G",
     "catalogKey": "age:06-critical-thinking:16-18",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking age-16-18 learning_meta berpikir kritis logika verifikasi fakta",
@@ -79855,7 +79855,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J09P9G2VS7EA1A64BC",
     "catalogKey": "age:06-critical-thinking:19+",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking age-19+ learning_meta berpikir kritis logika verifikasi fakta",
@@ -79974,7 +79974,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60M7674R5K3XJC0YMY",
     "catalogKey": "mod:06-critical-thinking:0",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80090,7 +80090,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60G9ZP90ZPKFZY4209",
     "catalogKey": "mod:06-critical-thinking:1",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80210,7 +80210,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60EBVR9QVQ3JGTMD7Z",
     "catalogKey": "mod:06-critical-thinking:2",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80328,7 +80328,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60ZTMCYFJSBKG8PB5G",
     "catalogKey": "mod:06-critical-thinking:3",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80444,7 +80444,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60SMM8KFR020XF0D7G",
     "catalogKey": "mod:06-critical-thinking:4",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80562,7 +80562,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60AFK69J6C3J8ZN0Z4",
     "catalogKey": "mod:06-critical-thinking:5",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80680,7 +80680,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF602H9V8PNQX4NF5SHA",
     "catalogKey": "mod:06-critical-thinking:6",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80797,7 +80797,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60CASMC238P4B7JGV5",
     "catalogKey": "mod:06-critical-thinking:7",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -80916,7 +80916,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60KN35RR0ST5QE3E3F",
     "catalogKey": "mod:06-critical-thinking:8",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81032,7 +81032,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60K5KWHT7YMWV5CX70",
     "catalogKey": "mod:06-critical-thinking:9",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81148,7 +81148,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60JKNFGS3ZJSTJ4W97",
     "catalogKey": "mod:06-critical-thinking:10",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81264,7 +81264,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60VE4RS48P4YZ8HW47",
     "catalogKey": "mod:06-critical-thinking:11",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81382,7 +81382,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60NHKDGQJ63JS0FW74",
     "catalogKey": "mod:06-critical-thinking:12",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81500,7 +81500,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF602EBW5BTE7F36YZXE",
     "catalogKey": "mod:06-critical-thinking:13",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81618,7 +81618,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF607JVKWASQYMYDH3FJ",
     "catalogKey": "mod:06-critical-thinking:14",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking module learning_meta berpikir kritis logika verifikasi fakta",
@@ -81735,7 +81735,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0TX5W50K6DD7D83WA",
     "catalogKey": "meth:06-critical-thinking:0",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking methodology learning_meta berpikir kritis logika verifikasi fakta",
@@ -81855,7 +81855,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0GJQT88PMK1WC1ZSY",
     "catalogKey": "meth:06-critical-thinking:1",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking methodology learning_meta berpikir kritis logika verifikasi fakta",
@@ -81975,7 +81975,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0MYHHA56QPQZ8QVDK",
     "catalogKey": "meth:06-critical-thinking:2",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking methodology learning_meta berpikir kritis logika verifikasi fakta",
@@ -82094,7 +82094,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0Z1CSSTB2D35FQ6M1",
     "catalogKey": "meth:06-critical-thinking:3",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking methodology learning_meta berpikir kritis logika verifikasi fakta",
@@ -82210,7 +82210,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0B64F4J5AXRP7RMN8",
     "catalogKey": "meth:06-critical-thinking:4",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking methodology learning_meta berpikir kritis logika verifikasi fakta",
@@ -82327,7 +82327,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "High-stakes strategic decision trees under uncertainty, systems-level risk analysis"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0ZVDB86PWZS88B13M",
     "catalogKey": "meth:06-critical-thinking:5",
     "searchKeywords": "berpikir kritis logika verifikasi fakta bias kognitif first principles 06-critical-thinking methodology learning_meta berpikir kritis logika verifikasi fakta",
@@ -82448,7 +82448,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YX3Y0GS5Q7R8VEVB4ZKD0",
     "catalogKey": "skill:06-entrepreneurship-leverage",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage phase-6 finance_biz kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung",
@@ -82562,7 +82562,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "4-bucket money jars (Give/Invest/Save/Spend), spot 1 problem per week, lemonade/craft/digital-card mini-experiment tracking basic cost vs revenue, 3-minute show-and-tell pitch"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0EHG5VEM87MGDWZYC",
     "catalogKey": "age:06-entrepreneurship-leverage:6-9",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage age-6-9 finance_biz kewirausahaan miliarder leverage",
@@ -82678,7 +82678,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Simple spreadsheet profit/loss tracker, unit economics of a small school/community project, build a tiny web/Scratch utility using AI as Socratic guide, practice win-win negotiation"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0GKGNZMB9VA325RFH",
     "catalogKey": "age:06-entrepreneurship-leverage:10-12",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage age-10-12 finance_biz kewirausahaan miliarder leverage",
@@ -82791,7 +82791,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Launch an online micro-product or content channel, understand compound index investing math, customer interviews, basic branding & copywriting, lead a team project"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0XGPW7GZ8VFC2C3SQ",
     "catalogKey": "age:06-entrepreneurship-leverage:13-15",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage age-13-15 finance_biz kewirausahaan miliarder leverage",
@@ -82906,7 +82906,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Build and ship a real SaaS/AI/commerce MVP, analyze real company financial statements, unit economics (CAC/LTV), tax & legal basics, mentor younger builders"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0J4QA9BVRQVRVBJFW",
     "catalogKey": "age:06-entrepreneurship-leverage:16-18",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage age-16-18 finance_biz kewirausahaan miliarder leverage",
@@ -83022,7 +83022,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0DZFA8XTV6SYG06PT",
     "catalogKey": "age:06-entrepreneurship-leverage:19+",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage age-19+ finance_biz kewirausahaan miliarder leverage",
@@ -83141,7 +83141,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF605FE3F7YV6QPRNKED",
     "catalogKey": "mod:06-entrepreneurship-leverage:0",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage module finance_biz kewirausahaan miliarder leverage",
@@ -83258,7 +83258,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60XS8FX5ND65F72TQR",
     "catalogKey": "mod:06-entrepreneurship-leverage:1",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage module finance_biz kewirausahaan miliarder leverage",
@@ -83375,7 +83375,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF604Z2R4VBH98BXQQ3G",
     "catalogKey": "mod:06-entrepreneurship-leverage:2",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage module finance_biz kewirausahaan miliarder leverage",
@@ -83492,7 +83492,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT097M974Y0ZR6EA9NA",
     "catalogKey": "meth:06-entrepreneurship-leverage:0",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage methodology finance_biz kewirausahaan miliarder leverage",
@@ -83609,7 +83609,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT00D4MN08XCDZ6HQTY",
     "catalogKey": "meth:06-entrepreneurship-leverage:1",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage methodology finance_biz kewirausahaan miliarder leverage",
@@ -83725,7 +83725,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0BGAJYCAN11QMVJWV",
     "catalogKey": "meth:06-entrepreneurship-leverage:2",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage methodology finance_biz kewirausahaan miliarder leverage",
@@ -83844,7 +83844,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0WD44MRC464JA0Z7Z",
     "catalogKey": "meth:06-entrepreneurship-leverage:3",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage methodology finance_biz kewirausahaan miliarder leverage",
@@ -83962,7 +83962,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Venture-scale distribution, capital allocation, team hiring & equity design, moats & network effects, cross-cultural partnerships"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0TMYV4D846C4685JB",
     "catalogKey": "meth:06-entrepreneurship-leverage:4",
     "searchKeywords": "kewirausahaan miliarder leverage compound interest eksperimen bisnis mini modal biaya untung persepuluhan aset startup produk skala besar 06-entrepreneurship-leverage methodology finance_biz kewirausahaan miliarder leverage",
@@ -84081,7 +84081,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YX3Y0QFEAKBK40HPDT50K",
     "catalogKey": "skill:06-financial-literacy",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy phase-6 finance_biz literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan",
@@ -84196,7 +84196,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "4-jar money habit (Tithe/Give, Invest, Save, Spend), needs vs wants, understanding compound time advantage starting young"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J08B4JS1RJMMTQ4EX3",
     "catalogKey": "age:06-financial-literacy:6-9",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy age-6-9 finance_biz literasi keuangan compound interest bunga majemuk",
@@ -84308,7 +84308,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "30-day expense tracking, asset vs liability sorting, simple interest vs compound interest table, scam awareness in games/online"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J09Q84RZWVBX92NJZN",
     "catalogKey": "age:06-financial-literacy:10-12",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy age-10-12 finance_biz literasi keuangan compound interest bunga majemuk",
@@ -84420,7 +84420,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Budgeting 50/30/20, index fund & diversification concepts, risk vs return, inflation math"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0W077QY6PMJV3T168",
     "catalogKey": "age:06-financial-literacy:13-15",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy age-13-15 finance_biz literasi keuangan compound interest bunga majemuk",
@@ -84532,7 +84532,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Tax & banking literacy, emergency fund discipline, portfolio asset allocation, avoiding predatory debt"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0K79YNCSVM0KNH9DP",
     "catalogKey": "age:06-financial-literacy:16-18",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy age-16-18 finance_biz literasi keuangan compound interest bunga majemuk",
@@ -84645,7 +84645,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0QRYBQ3JYBCJ8FWFP",
     "catalogKey": "age:06-financial-literacy:19+",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy age-19+ finance_biz literasi keuangan compound interest bunga majemuk",
@@ -84764,7 +84764,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60P1N40BG91MZSBARG",
     "catalogKey": "mod:06-financial-literacy:0",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -84884,7 +84884,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF604V95M76K23VF0JJ6",
     "catalogKey": "mod:06-financial-literacy:1",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85003,7 +85003,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60J023S5YNJE6XEYJW",
     "catalogKey": "mod:06-financial-literacy:2",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85119,7 +85119,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60X9AAG0PC0E3DBW1P",
     "catalogKey": "mod:06-financial-literacy:3",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85238,7 +85238,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60ZNZHQE6BV5YJ5K29",
     "catalogKey": "mod:06-financial-literacy:4",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85354,7 +85354,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60QPVFSTRF5CCGZWX8",
     "catalogKey": "mod:06-financial-literacy:5",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85470,7 +85470,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60W17HKA268RABZDBC",
     "catalogKey": "mod:06-financial-literacy:6",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85588,7 +85588,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60HCW6ZWTZF0R33S1F",
     "catalogKey": "mod:06-financial-literacy:7",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy module finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85704,7 +85704,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT07FZVWBRYXH1ZQW57",
     "catalogKey": "meth:06-financial-literacy:0",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy methodology finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85821,7 +85821,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT01W8ZTKB66Y071KH8",
     "catalogKey": "meth:06-financial-literacy:1",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy methodology finance_biz literasi keuangan compound interest bunga majemuk",
@@ -85940,7 +85940,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0FM47APT78ADWKABP",
     "catalogKey": "meth:06-financial-literacy:2",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy methodology finance_biz literasi keuangan compound interest bunga majemuk",
@@ -86057,7 +86057,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT07462BA47X1MKTJ5S",
     "catalogKey": "meth:06-financial-literacy:3",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy methodology finance_biz literasi keuangan compound interest bunga majemuk",
@@ -86176,7 +86176,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0KS7HAXBY1KED4AWZ",
     "catalogKey": "meth:06-financial-literacy:4",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy methodology finance_biz literasi keuangan compound interest bunga majemuk",
@@ -86295,7 +86295,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Tax-advantaged wealth compounding, real estate/equity evaluation, capital preservation & philanthropy"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0CKST7WXV8E0Q1EWA",
     "catalogKey": "meth:06-financial-literacy:5",
     "searchKeywords": "literasi keuangan compound interest bunga majemuk persepuluhan berbagi tabungan investasi belanja aset vs liabilitas uang saku 06-financial-literacy methodology finance_biz literasi keuangan compound interest bunga majemuk",
@@ -86416,7 +86416,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF7YX3Y05HZXE5VJB1841TV2",
     "catalogKey": "skill:06-health-wellness",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness phase-6 wellness manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat",
@@ -86529,7 +86529,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "6-9": "9-10 hours nightly sleep, whole-food hydration habits, screen-off wind-down 30 min before bed, joyful Sabbath rest"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0C1M40NAAYA022MCY",
     "catalogKey": "age:06-health-wellness:6-9",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness age-6-9 wellness manajemen energi kesehatan tidur 9 jam",
@@ -86643,7 +86643,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "10-12": "Balanced athlete nutrition (protein + complex carbs around training), eye/posture breaks during study, stress breathing"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0EH7XC4F8JG4J5KVN",
     "catalogKey": "age:06-health-wellness:10-12",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness age-10-12 wellness manajemen energi kesehatan tidur 9 jam",
@@ -86756,7 +86756,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "13-15": "Sleep-cycle & circadian protection, growth-spurt nutrition & hydration math, digital balance & mental wellness"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0EXGD64K6JHXFQ42S",
     "catalogKey": "age:06-health-wellness:13-15",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness age-13-15 wellness manajemen energi kesehatan tidur 9 jam",
@@ -86871,7 +86871,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "16-18": "Sustainable exam/training energy periodization, emotional burnout prevention, preventive checkups"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J0AV094WMJ8JTS4R1T",
     "catalogKey": "age:06-health-wellness:16-18",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness age-16-18 wellness manajemen energi kesehatan tidur 9 jam",
@@ -86983,7 +86983,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF88E9J06E68SG40VXMQXG1E",
     "catalogKey": "age:06-health-wellness:19+",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness age-19+ wellness manajemen energi kesehatan tidur 9 jam",
@@ -87103,7 +87103,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60FFBGZV10RFMT9B22",
     "catalogKey": "mod:06-health-wellness:0",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87219,7 +87219,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF600N36TWJ20DZ964D8",
     "catalogKey": "mod:06-health-wellness:1",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87335,7 +87335,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF6021BPZ0TTAYFF56AA",
     "catalogKey": "mod:06-health-wellness:2",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87451,7 +87451,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60SN2P0GRP3Y01JKBF",
     "catalogKey": "mod:06-health-wellness:3",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87570,7 +87570,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF6059WY6KSJT04CHDAR",
     "catalogKey": "mod:06-health-wellness:4",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87686,7 +87686,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60F4V72X8TQNPGKMQT",
     "catalogKey": "mod:06-health-wellness:5",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87804,7 +87804,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8HZF60A6G2CH4XRWEN3SYM",
     "catalogKey": "mod:06-health-wellness:6",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness module wellness manajemen energi kesehatan tidur 9 jam",
@@ -87920,7 +87920,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0345TNWK2FQ4XSWB0",
     "catalogKey": "meth:06-health-wellness:0",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness methodology wellness manajemen energi kesehatan tidur 9 jam",
@@ -88036,7 +88036,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0974DP232RX6528QS",
     "catalogKey": "meth:06-health-wellness:1",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness methodology wellness manajemen energi kesehatan tidur 9 jam",
@@ -88155,7 +88155,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0AXN59E9MHPX3EBYF",
     "catalogKey": "meth:06-health-wellness:2",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness methodology wellness manajemen energi kesehatan tidur 9 jam",
@@ -88272,7 +88272,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0HP3AGH9Q1NG2C29T",
     "catalogKey": "meth:06-health-wellness:3",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness methodology wellness manajemen energi kesehatan tidur 9 jam",
@@ -88390,7 +88390,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT01FT3V91AQTFWSVW6",
     "catalogKey": "meth:06-health-wellness:4",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness methodology wellness manajemen energi kesehatan tidur 9 jam",
@@ -88509,7 +88509,7 @@ export const scheduleCatalogSeed: ScheduleCatalogObject[] = [
       "19+": "Executive longevity, metabolic & cardiovascular health, lifelong Sabbath & recovery architecture"
     },
     "version": 1,
-    "updatedAt": "2026-12-02T01:56:59.709Z",
+    "updatedAt": "2026-12-03T10:23:15.623Z",
     "id": "01HF8VGMT0JN5VHY5N797E3P0E",
     "catalogKey": "meth:06-health-wellness:5",
     "searchKeywords": "manajemen energi kesehatan tidur 9 jam istirahat nutrisi sabat pemulihan otak energi 06-health-wellness methodology wellness manajemen energi kesehatan tidur 9 jam",

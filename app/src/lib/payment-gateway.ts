@@ -567,7 +567,8 @@ export const NERIAHPRO_LARAVEL_PROXY_SNIPPET = `<?php
 // Letakkan di neriahpro.com -> app/Http/Controllers/Api/MidtransProxyController.php
 // Route (routes/api.php):
 // Route::post('/midtrans/proxy/qris', [MidtransProxyController::class, 'createQris']);
-// Di webhook Midtrans existing neriahpro.com: bila order_id diawali "NPRO-SCH-", forward ke callback_url ScheduleX!
+// Pastikan APP_DEBUG=false di .env produksi neriahpro.com agar 404/error tidak menampilkan stack trace!
+// Di webhook Midtrans existing neriahpro.com: bila order_id diawali "NPRO-SCH-", forward ke callback_url ScheduleX + header X-NeriahPro-Signature (HMAC-SHA256).
 
 namespace App\\Http\\Controllers\\Api;
 
@@ -579,9 +580,20 @@ class MidtransProxyController extends Controller
 {
     public function createQris(Request $request)
     {
-        $token = $request->bearerToken();
-        if (!$token || !hash_equals((string) env('SCHEDULEX_PROXY_API_KEY'), $token)) {
+        $expectedKey = (string) config('services.schedulex.proxy_api_key', env('SCHEDULEX_PROXY_API_KEY'));
+        $token = (string) $request->bearerToken();
+        if (!$expectedKey || !$token || !hash_equals($expectedKey, $token)) {
             return response()->json(['error' => 'Unauthorized proxy token'], 401);
+        }
+
+        // Opsional tapi sangat disarankan: verifikasi HMAC-SHA256 dari X-NeriahPro-Signature
+        $webhookSecret = (string) config('services.schedulex.webhook_secret', env('SCHEDULEX_WEBHOOK_SECRET'));
+        $sig = (string) $request->header('X-NeriahPro-Signature', '');
+        if ($webhookSecret !== '') {
+            $expectedSig = hash_hmac('sha256', $request->getContent(), $webhookSecret);
+            if (!$sig || !hash_equals($expectedSig, $sig)) {
+                return response()->json(['error' => 'Invalid HMAC signature'], 401);
+            }
         }
 
         $data = $request->validate([
@@ -614,7 +626,7 @@ class MidtransProxyController extends Controller
                 ],
             ]);
 
-        $json = $resp->json();
+        $json = $resp->json() ?? [];
         $qrUrl = collect($json['actions'] ?? [])->firstWhere('name', 'generate-qr-code')['url'] ?? null;
 
         return response()->json([
