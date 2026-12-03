@@ -1,11 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import { Eye, EyeOff, KeyRound, Lock, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ActionButton } from "@/components/ui/action-button";
 import { notify } from "@/components/ui/toast";
+
+function friendlyPasswordError(raw: string, isId: boolean): string {
+  const m = raw.toLowerCase();
+  if (m.includes("same password") || m.includes("different from the old"))
+    return isId
+      ? "Kata sandi baru harus berbeda dari kata sandi lama."
+      : "New password must be different from your current password.";
+  if (m.includes("weak") || m.includes("short") || m.includes("at least"))
+    return isId
+      ? "Kata sandi terlalu lemah. Gunakan minimal 8 karakter kombinasi huruf & angka."
+      : "Password is too weak. Use at least 8 characters with letters and numbers.";
+  if (m.includes("session") || m.includes("auth") || m.includes("reauthenticate"))
+    return isId
+      ? "Sesi login Anda perlu diperbarui. Silakan keluar lalu masuk kembali sebelum mengganti sandi."
+      : "Please sign out and sign back in before changing your password.";
+  return raw;
+}
 
 export function ChangePasswordPanel({
   email,
@@ -16,6 +34,7 @@ export function ChangePasswordPanel({
 }) {
   const isId = useLocale() === "id";
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -23,22 +42,35 @@ export function ChangePasswordPanel({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const d = dialogRef.current;
-    if (d && !d.open) d.showModal();
-    const handleClose = () => onClose();
-    d?.addEventListener("close", handleClose);
-    return () => d?.removeEventListener("close", handleClose);
+    onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (!d.open) d.showModal();
+    const handleClose = () => onCloseRef.current();
+    d.addEventListener("close", handleClose);
+    return () => {
+      d.removeEventListener("close", handleClose);
+      if (d.open) d.close();
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError("");
     if (newPassword.length < 8) {
-      setError(isId ? "Kata sandi minimal 8 karakter." : "Password must be at least 8 characters.");
+      const msg = isId ? "Kata sandi minimal 8 karakter." : "Password must be at least 8 characters.";
+      setError(msg);
+      notify.error(msg, { id: "pw-validation" });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError(isId ? "Konfirmasi kata sandi tidak cocok." : "Passwords do not match.");
+      const msg = isId ? "Konfirmasi kata sandi tidak cocok." : "Passwords do not match.";
+      setError(msg);
+      notify.error(msg, { id: "pw-validation" });
       return;
     }
 
@@ -47,35 +79,40 @@ export function ChangePasswordPanel({
       const supabase = createClient();
       const { error: err } = await supabase.auth.updateUser({ password: newPassword });
       if (err) throw err;
-      notify.updated(isId ? "Kata sandi diperbarui" : "Password updated", {
+      notify.updated(isId ? "Kata sandi berhasil diperbarui" : "Password updated", {
         description: email,
       });
       dialogRef.current?.close();
     } catch (err) {
-      setError(
+      const msg = friendlyPasswordError(
         err instanceof Error
           ? err.message
           : isId
             ? "Gagal memperbarui kata sandi."
-            : "Failed to update password."
+            : "Failed to update password.",
+        isId
       );
+      setError(msg);
+      notify.error(msg, { id: "pw-error" });
     } finally {
       setBusy(false);
     }
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <dialog
       ref={dialogRef}
       aria-labelledby="change-pw-title"
-      className="m-auto w-[min(420px,calc(100vw-2rem))] rounded-[14px] border border-[var(--node-border)] bg-[var(--node-surface)] p-0 text-foreground shadow-2xl backdrop:bg-background/70"
+      className="m-auto w-[min(420px,calc(100vw-2rem))] rounded-[14px] border border-[var(--node-border)] bg-[var(--node-surface)] p-0 text-foreground shadow-2xl backdrop:bg-background/75 backdrop:backdrop-blur-sm"
     >
       <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-[9px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]">
             <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 id="change-pw-title" className="text-base font-bold">
               {isId ? "Ubah Kata Sandi" : "Change Password"}
             </h2>
@@ -92,7 +129,7 @@ export function ChangePasswordPanel({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3.5 px-5 py-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5 px-5 py-4">
         <label className="block space-y-1">
           <span className="text-xs font-medium text-muted-foreground">
             {isId ? "Kata sandi baru (min. 8 karakter)" : "New password (min. 8 chars)"}
@@ -103,10 +140,9 @@ export function ChangePasswordPanel({
               type={showPass ? "text" : "password"}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              minLength={8}
-              required
               autoFocus
               autoComplete="new-password"
+              placeholder={isId ? "Minimal 8 karakter" : "At least 8 characters"}
               className="w-full rounded-[8px] border border-border bg-background py-2 pl-9 pr-9 text-sm text-foreground outline-none focus:border-[var(--phase-0-accent)] focus:ring-1 focus:ring-[var(--phase-0-accent)]"
             />
             <button
@@ -128,15 +164,14 @@ export function ChangePasswordPanel({
             type={showPass ? "text" : "password"}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            minLength={8}
-            required
             autoComplete="new-password"
+            placeholder={isId ? "Ketik ulang kata sandi baru" : "Re-type new password"}
             className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-[var(--phase-0-accent)] focus:ring-1 focus:ring-[var(--phase-0-accent)]"
           />
         </label>
 
         {error && (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className="rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {error}
           </p>
         )}
@@ -159,6 +194,7 @@ export function ChangePasswordPanel({
           </ActionButton>
         </div>
       </form>
-    </dialog>
+    </dialog>,
+    document.body
   );
 }

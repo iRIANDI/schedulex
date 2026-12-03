@@ -77,7 +77,6 @@ function computeLevel(xp: number): number {
 export function xpToNextLevel(data: StreakData): { current: number; needed: number } {
   let cumulative = 0;
   for (let l = 1; l < data.level; l++) cumulative += l * 100;
-  const nextThreshold = cumulative + data.level * 100;
   return { current: data.totalXP - cumulative, needed: data.level * 100 };
 }
 
@@ -117,7 +116,8 @@ const XP_REWARDS = {
 };
 
 /** Record a learning activity and earn XP */
-export function earnXP(amount: number, source: string): StreakData {
+export function earnXP(amount: number, source?: string): StreakData {
+  void source;
   const data = getStreakData();
   const today = getToday();
 

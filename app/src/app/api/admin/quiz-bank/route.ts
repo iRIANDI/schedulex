@@ -1,51 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
-import { isMfaSatisfied, MFA_REQUIRED_ERROR } from "@/lib/supabase/mfa-guard";
+import {
+  getServiceSupabaseClient as getServiceClient,
+  verifyAdminRequest,
+} from "@/lib/admin-auth";
 import { generateUlid, isValidUlid } from "@/lib/ulid";
-import { hasPermission, getRequiredPlanForLevel, normalizePlanTier, normalizeRbacRole } from "@/lib/rbac";
+import { getRequiredPlanForLevel } from "@/lib/rbac";
 
-function getAdminEmails(): string[] {
-  return `${process.env.ADMIN_EMAILS ?? ""},${process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? ""}`
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function getServiceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return null;
-  return createSupabaseAdmin(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-async function verifyQuizBankAdmin() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false as const, status: 401, error: "Authentication required" };
-  if (!(await isMfaSatisfied(supabase, user))) {
-    return { ok: false as const, status: 403, error: MFA_REQUIRED_ERROR };
-  }
-
-  const isEnvAdmin = getAdminEmails().includes((user.email || "").toLowerCase());
-  const { data: prof } = await supabase
-    .from("profiles")
-    .select("plan, rbac_role")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const plan = normalizePlanTier(prof?.plan);
-  const role = normalizeRbacRole(prof?.rbac_role, prof?.plan, isEnvAdmin);
-  if (!hasPermission(role, plan, "admin:quiz_bank")) {
-    return { ok: false as const, status: 403, error: "Quiz Bank Admin/Mentor access required" };
-  }
-  return { ok: true as const, user };
-}
+const verifyQuizBankAdmin = () =>
+  verifyAdminRequest("admin:quiz_bank", "Quiz Bank Admin/Mentor access required");
 
 const CreateQuestionSchema = z.object({
   skillSlug: z.string().trim().min(2).max(100),

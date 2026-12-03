@@ -333,13 +333,12 @@ export function ChatContainer({ skill }: { skill: Skill }) {
   }, [skill.slug, messages]);
 
   // Auto-trigger social gen when user seems to be done (5s after last assistant message)
+  const lastMsgRole = messages[messages.length - 1]?.role;
   useEffect(() => {
-    if (status !== "ready" || messages.length < 4) return;
-    const lastMsg = messages[messages.length - 1];
-    if (lastMsg?.role !== "assistant") return;
+    if (status !== "ready" || messages.length < 4 || lastMsgRole !== "assistant") return;
     const timer = setTimeout(() => triggerSocialGen(), 5000);
     return () => clearTimeout(timer);
-  }, [status, messages.length, triggerSocialGen]);
+  }, [status, messages.length, lastMsgRole, triggerSocialGen]);
 
   const handleExerciseAnswer = useCallback((question: string, answer: string | number, correct: boolean) => {
     const tutorObj = activeTutorRef.current ? getTutorByKey(activeTutorRef.current) : undefined;

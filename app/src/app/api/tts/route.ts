@@ -4,7 +4,7 @@
  * Returns audio/mpeg stream.
  */
 
-import { detectProxyUrl, createProxyFetch } from "@/lib/openai-client";
+import { createProxyFetch } from "@/lib/openai-client";
 
 const proxyFetch = createProxyFetch();
 
@@ -49,37 +49,6 @@ function pickVoice(text: string, tutorKey?: string): string {
   }
   const lang = detectLanguage(text);
   return EDGE_VOICES[`${lang}-female`] || "en-US-JennyNeural";
-}
-
-/**
- * Edge TTS via Microsoft's Bing TTS endpoint.
- * This is the same API that Microsoft Edge browser uses — free and high quality.
- */
-async function edgeTTS(text: string, voice: string): Promise<ArrayBuffer | null> {
-  const fetchFn = proxyFetch || globalThis.fetch;
-
-  // Use the Edge TTS REST endpoint
-  const endpoint = "https://api.edge-tts.com/api/tts";
-
-  // Fallback: use the SSML approach via Azure cognitive services free endpoint
-  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>
-    <voice name='${voice}'>
-      ${text.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c] || c))}
-    </voice>
-  </speak>`;
-
-  try {
-    // Try Azure free TTS endpoint
-    const tokenRes = await fetchFn(
-      "https://azure.microsoft.com/en-us/products/ai-services/text-to-speech/",
-      { method: "GET" }
-    );
-    // This approach is unreliable. Let's use a simpler method.
-  } catch {
-    // ignore
-  }
-
-  return null;
 }
 
 export async function POST(req: Request) {

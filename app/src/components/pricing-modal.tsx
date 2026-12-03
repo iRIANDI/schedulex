@@ -140,6 +140,7 @@ export function QrisCheckoutView({
         <div className="flex flex-col items-center gap-4 rounded-[12px] border border-[var(--node-border)] bg-background p-5 text-center">
           {qrRenderUrl ? (
             <div className="rounded-[12px] border border-border bg-white p-3 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element -- dynamic Midtrans/QRIS image URL */}
               <img
                 src={qrRenderUrl}
                 alt={`QRIS ${order.merchantDisplayName}`}

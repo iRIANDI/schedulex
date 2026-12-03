@@ -92,7 +92,8 @@ export const GENERIC_TEMPLATES: PBLTemplate[] = [
 ];
 
 /** Get templates for a skill (returns generic + any skill-specific ones) */
-export function getTemplatesForSkill(_skillSlug: string): PBLTemplate[] {
+export function getTemplatesForSkill(skillSlug?: string): PBLTemplate[] {
+  void skillSlug;
   // For now, return generic templates. Can be extended with skill-specific ones.
   return GENERIC_TEMPLATES;
 }

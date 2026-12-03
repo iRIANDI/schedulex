@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   downloadFromCloud,
@@ -50,6 +50,13 @@ const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 
+const PLAN_LIMITS: Record<string, number> = {
+  free: 15,
+  basic: 120,
+  pro: Infinity,
+  admin: Infinity,
+};
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -63,14 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
   const [serverIsAdmin, setServerIsAdmin] = useState(false);
 
-  const PLAN_LIMITS: Record<string, number> = {
-    free: 15,
-    basic: 120,
-    pro: Infinity,
-    admin: Infinity,
-  };
-
-  const fetchPlanInfo = async (userId: string, userEmail: string) => {
+  const fetchPlanInfo = useCallback(async (userId: string, userEmail: string) => {
     try {
       const supabase = createClient();
       const isEnvAdmin = ADMIN_EMAILS.includes(userEmail.toLowerCase());
@@ -157,7 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore errors
     }
-  };
+  }, []);
 
   const refreshPlan = async () => {
     if (user?.email) {
@@ -222,7 +222,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [fetchPlanInfo]);
 
   // Periodically refresh plan info (catches webhook updates after payment)
   // Also refresh when tab becomes visible (user returns from payment page)
@@ -246,7 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [user?.id, user?.email]);
+  }, [user?.id, user?.email, fetchPlanInfo]);
 
   const isAdmin =
     serverIsAdmin ||

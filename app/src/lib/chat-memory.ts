@@ -183,7 +183,9 @@ export function clearSkillMemory(slug: string) {
 
 // ── Legacy compat ──
 
-export function saveLastMessages(slug: string, messages: ChatMessage[]) {
+export function saveLastMessages(_slug?: string, _messages?: ChatMessage[]) {
+  void _slug;
+  void _messages;
   // No-op — now handled by saveSession
 }
 

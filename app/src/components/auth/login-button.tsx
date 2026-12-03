@@ -44,11 +44,10 @@ export function triggerLoginModal() {
 
 export function LoginButton() {
   const { user, loading, isAdmin, planInfo, signOut } = useAuth();
-  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [activeDialog, setActiveDialog] = useState<
+    "none" | "account" | "pricing" | "twofa" | "password"
+  >("none");
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showPricing, setShowPricing] = useState(false);
-  const [showTwoFactor, setShowTwoFactor] = useState(false);
-  const [showChangePassword, setShowChangePassword] = useState(false);
   const { brand } = useRouteTransition();
   const t = useTranslations("auth");
 
@@ -102,11 +101,12 @@ export function LoginButton() {
     <>
       <button
         type="button"
-        onClick={() => setShowAccountModal(true)}
+        onClick={() => setActiveDialog("account")}
         aria-haspopup="dialog"
         className="inline-flex cursor-pointer items-center gap-2 rounded-[8px] border border-border bg-secondary/60 px-2 py-1 text-foreground transition-colors hover:bg-accent"
       >
         {avatar ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- external OAuth avatar URL */
           <img
             src={avatar}
             alt={name}
@@ -131,44 +131,37 @@ export function LoginButton() {
         <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
       </button>
 
-      {showAccountModal && (
+      {activeDialog === "account" && (
         <AccountCommandDialog
           name={name}
           email={user.email || ""}
           avatar={avatar}
           isAdmin={isAdmin}
           planInfo={planInfo}
-          onClose={() => setShowAccountModal(false)}
-          onOpenPricing={() => {
-            setShowAccountModal(false);
-            setShowPricing(true);
-          }}
-          onOpenSecurity={() => {
-            setShowAccountModal(false);
-            setShowTwoFactor(true);
-          }}
-          onOpenChangePassword={() => {
-            setShowAccountModal(false);
-            setShowChangePassword(true);
-          }}
+          onClose={() => setActiveDialog("none")}
+          onOpenPricing={() => setActiveDialog("pricing")}
+          onOpenSecurity={() => setActiveDialog("twofa")}
+          onOpenChangePassword={() => setActiveDialog("password")}
           onSignOut={async () => {
             await signOut();
-            setShowAccountModal(false);
+            setActiveDialog("none");
           }}
         />
       )}
 
-      {showPricing && <PricingModal onClose={() => setShowPricing(false)} />}
-      {showTwoFactor && (
+      {activeDialog === "pricing" && (
+        <PricingModal onClose={() => setActiveDialog("none")} />
+      )}
+      {activeDialog === "twofa" && (
         <TwoFactorPanel
           issuer={brand?.brandTitle}
-          onClose={() => setShowTwoFactor(false)}
+          onClose={() => setActiveDialog("none")}
         />
       )}
-      {showChangePassword && (
+      {activeDialog === "password" && (
         <ChangePasswordPanel
           email={user.email || ""}
-          onClose={() => setShowChangePassword(false)}
+          onClose={() => setActiveDialog("none")}
         />
       )}
     </>
@@ -205,6 +198,7 @@ function AccountCommandDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const pressedOutsideRef = useRef(false);
+  const onCloseRef = useRef(onClose);
   const router = useRouter();
   const { startRouteTransition } = useRouteTransition();
   const t = useTranslations("auth");
@@ -243,6 +237,10 @@ function AccountCommandDialog({
   };
 
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) {
@@ -250,13 +248,13 @@ function AccountCommandDialog({
     }
     animateSurfaceEntrance(surfaceRef.current);
 
-    const handleClose = () => onClose();
+    const handleClose = () => onCloseRef.current();
     dialog.addEventListener("close", handleClose);
     return () => {
       dialog.removeEventListener("close", handleClose);
       if (dialog.open) dialog.close();
     };
-  }, [onClose]);
+  }, []);
 
   const isPointerOutside = (e: React.PointerEvent<HTMLDialogElement>) => {
     const d = dialogRef.current;
@@ -281,7 +279,9 @@ function AccountCommandDialog({
       ? Math.min(100, Math.round((planInfo.todayUsed / planInfo.dailyLimit) * 100))
       : 0;
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <dialog
       ref={dialogRef}
       aria-labelledby="account-modal-title"
@@ -293,7 +293,7 @@ function AccountCommandDialog({
           dialogRef.current?.close();
         }
       }}
-      className="m-auto w-[min(440px,calc(100vw-2rem))] overflow-visible rounded-[14px] border border-[var(--node-border)] bg-transparent p-0 shadow-2xl"
+      className="m-auto w-[min(440px,calc(100vw-2rem))] overflow-visible rounded-[14px] border border-[var(--node-border)] bg-transparent p-0 shadow-2xl backdrop:bg-background/75 backdrop:backdrop-blur-sm"
     >
       <div
         ref={surfaceRef}
@@ -303,6 +303,7 @@ function AccountCommandDialog({
         <div className="flex items-start justify-between gap-3 border-b border-border bg-secondary/35 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             {avatar ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- external OAuth avatar URL */
               <img
                 src={avatar}
                 alt={name}
@@ -515,7 +516,8 @@ function AccountCommandDialog({
           </ActionButton>
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body
   );
 }
 
@@ -560,7 +562,8 @@ function LoginModal({ onClose }: { onClose: () => void }) {
   }>({ google: false, github: false, loaded: false });
   const surfaceRef = useRef<HTMLDivElement>(null);
   const t = useTranslations("auth");
-  const isIdLocale = useLocale() === "id";
+  const currentLocale = useLocale();
+  const isIdLocale = currentLocale === "id";
   const supabase = createClient();
 
   useEffect(() => {
@@ -623,40 +626,52 @@ function LoginModal({ onClose }: { onClose: () => void }) {
     if (submitting) return;
     setError("");
     setMessage("");
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setError(isIdLocale ? "Masukkan alamat email yang valid." : "Please enter a valid email address.");
+      return;
+    }
+    if (view !== "forgot" && password.length < 6) {
+      setError(isIdLocale ? "Kata sandi minimal 6 karakter." : "Password must be at least 6 characters.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       if (view === "signup") {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: trimmedEmail,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/api/auth/callback?next=/${currentLocale}`,
           },
         });
         if (error) throw error;
         setView("signupSent");
       } else if (view === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/api/auth/callback?next=/&type=recovery`,
+        const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+          redirectTo: `${window.location.origin}/api/auth/callback?next=/${currentLocale}&type=recovery`,
         });
         if (error) throw error;
+        notify.created(t("resetEmailSent"), { description: trimmedEmail });
         setView("resetSent");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: trimmedEmail,
           password,
         });
         if (error) throw error;
         onClose();
       }
     } catch (err: unknown) {
-      setError(
-        friendlyAuthError(
-          err instanceof Error ? err.message : isIdLocale ? "Autentikasi gagal" : "Authentication failed",
-          isIdLocale
-        )
+      const msg = friendlyAuthError(
+        err instanceof Error ? err.message : isIdLocale ? "Autentikasi gagal" : "Authentication failed",
+        isIdLocale
       );
+      setError(msg);
+      notify.error(msg, { id: "auth-error" });
     } finally {
       setSubmitting(false);
     }
@@ -761,7 +776,7 @@ function LoginModal({ onClose }: { onClose: () => void }) {
               {t("loginBenefit")}
             </p>
 
-            <form onSubmit={handleEmailAuth} className="space-y-3">
+            <form onSubmit={handleEmailAuth} noValidate className="space-y-3">
               <input
                 type="email"
                 value={email}

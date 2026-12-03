@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { PRESET_TUTORS, type TutorCharacter, setActiveTutorKey, setTutorMode } from "@/lib/tutors";
-import { STORY_BACKGROUNDS, type StoryBackground, setStoryConfig } from "@/lib/story-backgrounds";
+import { PRESET_TUTORS, setActiveTutorKey, setTutorMode } from "@/lib/tutors";
+import { STORY_BACKGROUNDS, setStoryConfig } from "@/lib/story-backgrounds";
 
 export function TutorSetupDialog({
   skillSlug,

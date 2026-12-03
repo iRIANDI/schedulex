@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTranslations } from "next-intl";
 
 export function WorkspacePanel({
   open,
@@ -18,7 +17,6 @@ export function WorkspacePanel({
   onTabChange: (tab: string) => void;
   tabs: { key: string; label: string; icon?: React.ReactNode }[];
 }) {
-  const t = useTranslations("teaching");
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {

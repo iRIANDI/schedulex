@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import {
   ReactFlow,
   Background,
@@ -25,13 +25,6 @@ function stageBg(stage: number): string {
   if (stage >= 3) return "rgba(59,130,246,0.15)";
   if (stage >= 1) return "rgba(168,85,247,0.15)";
   return "rgba(245,158,11,0.15)";
-}
-
-function stageLabel(stage: number): string {
-  if (stage >= 5) return "Mastered";
-  if (stage >= 3) return "Reviewing";
-  if (stage >= 1) return "Learning";
-  return "New";
 }
 
 export function KpKnowledgeGraph({
@@ -73,7 +66,7 @@ export function KpKnowledgeGraph({
     const ns: Node[] = [];
     let groupX = 0;
 
-    tutorGroups.forEach((groupKps, tutorKey) => {
+    tutorGroups.forEach((groupKps) => {
       groupKps.forEach((kp, i) => {
         const y = i * 90;
         ns.push({

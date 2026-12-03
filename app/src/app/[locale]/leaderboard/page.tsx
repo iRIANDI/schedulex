@@ -330,6 +330,7 @@ export default function LeaderboardPage() {
                   </div>
 
                   {row.avatar_url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element -- external OAuth avatar URL */
                     <img
                       src={row.avatar_url}
                       alt={row.display_name}

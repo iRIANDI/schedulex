@@ -256,7 +256,7 @@ export function ActivityMentorDrawer({
   useEffect(() => {
     setFormError("");
     if (block) {
-      setFormTitle(localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles));
+      setFormTitle(localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles, profile.gradeLabel, activeAge));
       setFormI18nTitles(block.i18nTitles);
       setFormSkillSlug(block.skillSlug ?? null);
       setFormCatalogId(block.catalogObjectId ?? null);
@@ -287,7 +287,7 @@ export function ActivityMentorDrawer({
       setAutoSmartTime(true);
       setSmartDurationMin(30);
     }
-  }, [block, initialDay, open, locale]);
+  }, [block, initialDay, open, locale, profile.gradeLabel, activeAge]);
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -679,7 +679,7 @@ export function ActivityMentorDrawer({
                 )}
               </div>
               <h2 className="mt-1 truncate text-base font-semibold text-foreground">
-                {block ? localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles) : t("aiHeaderTitle")}
+                {block ? localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles, profile.gradeLabel, activeAge) : t("aiHeaderTitle")}
               </h2>
             </div>
             <button
@@ -1098,7 +1098,7 @@ export function ActivityMentorDrawer({
                 {[
                   block
                     ? t("quickPromptBreakdown", {
-                        title: localizeScheduleBlockTitle(block.objectTitle, locale),
+                        title: localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles, profile.gradeLabel, activeAge),
                       })
                     : t("quickPromptOverview"),
                   t("quickPromptBored"),
@@ -1500,7 +1500,7 @@ export function ActivityMentorDrawer({
                             .slice(0, 2)
                             .map(
                               (b) =>
-                                `${localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles)} (${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)})`
+                                `${localizeScheduleBlockTitle(b.objectTitle, locale, b.i18nTitles, profile.gradeLabel, activeAge)} (${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)})`
                             )
                             .join(" · ")}
                         </p>

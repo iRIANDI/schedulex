@@ -122,6 +122,7 @@ import {
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import {
   formatUserGradeLabel,
+  inferExactGradeForAge,
   localizeAgeBand,
   localizeScheduleBlockTitle,
 } from "@/lib/schedule-i18n";
@@ -324,10 +325,6 @@ export function ScheduleWorkspace() {
   const realAge = useMemo(() => calculateAgeYears(profile.birthDate), [profile.birthDate]);
   const activeAge = Math.min(99, Math.max(4, realAge + simulatedAgeOffset));
   const activeAgeBand = useMemo(() => getAgeBandForAge(activeAge), [activeAge]);
-  const localizedActiveBand = useMemo(
-    () => localizeAgeBand(activeAgeBand.key, locale),
-    [activeAgeBand.key, locale]
-  );
 
   const sabbathWindow = useMemo(
     () => computeWeeklySabbathWindow(new Date(), profile),
@@ -505,7 +502,7 @@ export function ScheduleWorkspace() {
         const previewProfile = createInitialLearnerProfile({
           id: DEFAULT_PROFILE_ID,
           displayName: t("guestPreviewTitle"),
-          gradeLabel: "",
+          gradeLabel: "Kelas 4",
           longTermGoal: t("guestPreviewSubtitle"),
         });
         const previewBlocks = generateDynamicScheduleTemplate(
@@ -826,7 +823,7 @@ export function ScheduleWorkspace() {
             profileId: profile.id,
             catalogObjectId: catalogMap.get("skill:01-k12-exam-systems")?.id ?? null,
             skillSlug: "01-k12-exam-systems",
-            objectTitle: `${win.label} · ${formatUserGradeLabel(profile.gradeLabel, "id") || activeAgeBand.gradeLabel}`,
+            objectTitle: `${win.label} · ${formatUserGradeLabel(profile.gradeLabel, "id") || inferExactGradeForAge(activeAge, "id")}`,
             category: "school",
             recurrenceType: "weekly",
             dayOfWeek: win.dayOfWeek,
@@ -1274,7 +1271,7 @@ export function ScheduleWorkspace() {
     await saveBlocksBatchOfflineFirst(adapted, user?.id);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    const displayGrade = formatUserGradeLabel(profile.gradeLabel, locale) || localizedActiveBand.gradeLabel;
+    const displayGrade = formatUserGradeLabel(profile.gradeLabel, locale) || inferExactGradeForAge(activeAge, locale);
     notify.updated(tt("adaptedToAge", { age: activeAge }), {
       description: tt("adaptedToAgeDesc", { count: adapted.length, grade: displayGrade }),
     });
@@ -1640,7 +1637,7 @@ export function ScheduleWorkspace() {
       sabbathWindow,
       days,
       activeAge,
-      gradeLabel: formatUserGradeLabel(profile.gradeLabel, locale) || localizedActiveBand.gradeLabel,
+      gradeLabel: formatUserGradeLabel(profile.gradeLabel, locale) || inferExactGradeForAge(activeAge, locale),
       modeLabel: presetLabel,
       locale,
       categoryLabels: buildCategoryLabels(),
@@ -1779,7 +1776,7 @@ export function ScheduleWorkspace() {
                   age: activeAge,
                   grade:
                     formatUserGradeLabel(profile.gradeLabel, locale) ||
-                    localizedActiveBand.gradeLabel,
+                    inferExactGradeForAge(activeAge, locale),
                 })}
               </span>
               <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-3-accent)]">
@@ -1816,7 +1813,7 @@ export function ScheduleWorkspace() {
                         age: activeAge,
                         grade:
                           formatUserGradeLabel(profile.gradeLabel, locale) ||
-                          localizedActiveBand.gradeLabel,
+                          inferExactGradeForAge(activeAge, locale),
                       })}
                     </span>
                   </div>
@@ -2752,7 +2749,7 @@ export function ScheduleWorkspace() {
                     {tux("nextUp")}, {nextBlockStatus.toLowerCase()}
                   </p>
                   <h2 className="truncate text-base font-bold tracking-[-0.01em] text-foreground sm:text-lg">
-                    {localizeScheduleBlockTitle(nextBlock.objectTitle, locale, nextBlock.i18nTitles, profile.gradeLabel)}
+                    {localizeScheduleBlockTitle(nextBlock.objectTitle, locale, nextBlock.i18nTitles, profile.gradeLabel, activeAge)}
                   </h2>
                   <p className="font-mono text-xs tabular-nums text-muted-foreground">
                     {minutesToHHMM(nextBlock.startMin)}–{minutesToHHMM(nextBlock.endMin)}
@@ -2999,7 +2996,8 @@ export function ScheduleWorkspace() {
                     b.objectTitle,
                     locale,
                     b.i18nTitles,
-                    profile.gradeLabel
+                    profile.gradeLabel,
+                    activeAge
                   );
                   const syl = syllabusMap[b.id];
                   const totalMods =

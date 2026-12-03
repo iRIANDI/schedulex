@@ -74,6 +74,7 @@ export function BrandLogo({
     >
       {brand.logoMode === "image" && brand.logoUrl ? (
         <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--node-border)] bg-[var(--node-surface)]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided logo URL/data URI */}
           <img
             src={brand.logoUrl}
             alt={brand.brandTitle}

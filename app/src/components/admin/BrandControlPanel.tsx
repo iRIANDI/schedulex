@@ -231,6 +231,7 @@ export function BrandControlPanel({ locale }: { locale: string }) {
             <div className="flex items-center gap-2.5">
               {logoMode === "image" && logoUrl ? (
                 <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--node-border)] bg-background">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided logo URL/data URI */}
                   <img src={logoUrl} alt={brandTitle} className="h-full w-full object-contain p-0.5" />
                 </span>
               ) : (

@@ -424,31 +424,71 @@ export function formatUserGradeLabel(
 }
 
 /**
+ * Infer a single concrete school grade label from an exact learner age (never a confusing range like "Kelas 1–4").
+ */
+export function inferExactGradeForAge(age: number, locale?: string): string {
+  const loc = normLocale(locale);
+  const a = Math.max(4, Math.min(99, Math.round(age)));
+  if (a <= 5) {
+    if (loc === "id") return "TK / PAUD";
+    if (loc === "zh") return "幼儿园";
+    if (loc === "ja") return "幼稚園";
+    return "Pre-K";
+  }
+  if (a >= 6 && a <= 11) {
+    const g = a - 5; // 6->1, 7->2, 8->3, 9->4, 10->5, 11->6
+    if (loc === "id") return `Kelas ${g}`;
+    if (loc === "zh") return `小学 ${g} 年级`;
+    if (loc === "ja") return `小学${g}年`;
+    return `Grade ${g}`;
+  }
+  if (a >= 12 && a <= 14) {
+    const g = a - 5; // 12->7, 13->8, 14->9
+    if (loc === "id") return `SMP Kelas ${g}`;
+    if (loc === "zh") return `初中 ${g} 年级`;
+    if (loc === "ja") return `中学${g - 6}年`;
+    return `Grade ${g}`;
+  }
+  if (a >= 15 && a <= 17) {
+    const g = a - 5; // 15->10, 16->11, 17->12
+    if (loc === "id") return `SMA Kelas ${g}`;
+    if (loc === "zh") return `高中 ${g} 年级`;
+    if (loc === "ja") return `高校${g - 9}年`;
+    return `Grade ${g}`;
+  }
+  if (a <= 22) {
+    if (loc === "id") return "Kuliah / Mahasiswa";
+    if (loc === "zh") return "大学阶段";
+    if (loc === "ja") return "大学";
+    return "University";
+  }
+  if (loc === "id") return "Profesional";
+  if (loc === "zh") return "职场专业";
+  if (loc === "ja") return "社会人";
+  return "Professional";
+}
+
+/**
  * Localizes built-in & custom Tier-1 bilingual schedule block titles cleanly across /id and /en.
- * When `profileGradeLabel` is provided, school blocks ALWAYS display the learner's exact entered grade
- * (e.g. "4" -> "Sekolah · Kelas 4"), never falling back to a range like "Kelas 1–4".
+ * School blocks ALWAYS resolve BEFORE cached i18nTitles so user-entered `profileGradeLabel`
+ * (or exact age grade via `fallbackAge`) immediately replaces legacy range labels like "Kelas 1–4".
  */
 export function localizeScheduleBlockTitle(
   rawTitle: string,
   locale?: string,
   i18nTitles?: { id?: string; en?: string },
-  profileGradeLabel?: string | null
+  profileGradeLabel?: string | null,
+  fallbackAge?: number
 ): string {
   const loc = normLocale(locale);
   const title = rawTitle.trim();
   if (!title) return title;
 
-  const exactUserGrade = formatUserGradeLabel(profileGradeLabel, loc);
+  const exactUserGrade =
+    formatUserGradeLabel(profileGradeLabel, loc) ||
+    (typeof fallbackAge === "number" ? inferExactGradeForAge(fallbackAge, loc) : "");
 
-  // 0. Explicit Tier-1 bilingual title pair or registered custom course (e.g. "Les Berenang" <-> "Swimming Lesson")
-  const bilingualHit = lookupBilingualTitle(title, loc, i18nTitles);
-  if (bilingualHit) return bilingualHit;
-
-  // 1. Exact built-in match
-  const exact = EXACT_EVENT_TITLES[title];
-  if (exact) return exact[loc];
-
-  // 2. Friday School: "Sekolah (Jumat) (...)" or "School (Fri) · ..."
+  // 0a. Friday School: ALWAYS respect explicit user grade / exact age BEFORE stale cached i18nTitles
   const friSchool = /^(?:Sekolah\s*\(Jumat\)|Sekolah\s+Jumat|Friday\s+School|School\s*\(Fri\))\s*(?:·\s*|\()?(.*)$/i.exec(title);
   if (friSchool) {
     const grade = exactUserGrade || mapGradeSnippet(friSchool[1] || "", loc);
@@ -458,7 +498,7 @@ export function localizeScheduleBlockTitle(
     return grade ? `Friday School · ${grade}` : "Friday School";
   }
 
-  // 3. Regular School: "Sekolah (...)" or "School · ..."
+  // 0b. Regular School: ALWAYS respect explicit user grade / exact age BEFORE stale cached i18nTitles
   const regSchool = /^(?:Sekolah|School)\s*(?:·\s*|\()(.+)$/i.exec(title);
   if (regSchool) {
     const grade = exactUserGrade || mapGradeSnippet(regSchool[1] || "", loc);
@@ -467,6 +507,14 @@ export function localizeScheduleBlockTitle(
     if (loc === "ja") return `学校 · ${grade}`;
     return `School · ${grade}`;
   }
+
+  // 1. Explicit Tier-1 bilingual title pair or registered custom course (e.g. "Les Berenang" <-> "Swimming Lesson")
+  const bilingualHit = lookupBilingualTitle(title, loc, i18nTitles);
+  if (bilingualHit) return bilingualHit;
+
+  // 2. Exact built-in match
+  const exact = EXACT_EVENT_TITLES[title];
+  if (exact) return exact[loc];
 
   // 4. Math Exploration: "Matematika Eksplorasi (30m)"
   const mathExp = /^Matematika Eksplorasi\s*\((\d+m)\)$/i.exec(title);

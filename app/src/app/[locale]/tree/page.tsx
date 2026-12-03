@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations, useLocale } from "next-intl";
 import { Search, LayoutGrid, Network, CalendarDays, X } from "lucide-react";
-import { SkillTreeCanvas } from "@/components/skill-tree/skill-tree-canvas";
 import { SkillListView } from "@/components/skill-tree/skill-list-view";
 import { ReviewReminder } from "@/components/review-reminder";
 import { StreakBar } from "@/components/ui/streak-bar";
@@ -11,6 +11,12 @@ import { getSkillIndex } from "@/lib/skills-index";
 import { PHASES } from "@/lib/constants";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useRouteTransition } from "@/components/route-transition-loader";
+
+// Lazy-load ReactFlow canvas so @xyflow/react CSS is never preloaded unused on /admin or mobile list views
+const SkillTreeCanvas = dynamic(
+  () => import("@/components/skill-tree/skill-tree-canvas").then((m) => m.SkillTreeCanvas),
+  { ssr: false }
+);
 
 export default function TreePage() {
   const [isMobile, setIsMobile] = useState(false);

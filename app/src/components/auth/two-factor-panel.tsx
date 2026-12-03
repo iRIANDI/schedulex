@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import { Copy, KeyRound, Loader2, ShieldCheck, ShieldOff, Smartphone, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -45,11 +46,16 @@ export function TwoFactorPanel({ onClose, issuer }: { onClose: () => void; issue
   const isId = useLocale() === "id";
   const supabaseRef = useRef(createClient());
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
   const [factors, setFactors] = useState<Factor[] | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const refresh = useCallback(async () => {
     const { data, error: err } = await supabaseRef.current.auth.mfa.listFactors();
@@ -63,12 +69,16 @@ export function TwoFactorPanel({ onClose, issuer }: { onClose: () => void; issue
 
   useEffect(() => {
     const d = dialogRef.current;
-    if (d && !d.open) d.showModal();
-    const onCloseEvt = () => onClose();
-    d?.addEventListener("close", onCloseEvt);
+    if (!d) return;
+    if (!d.open) d.showModal();
+    const onCloseEvt = () => onCloseRef.current();
+    d.addEventListener("close", onCloseEvt);
     void refresh();
-    return () => d?.removeEventListener("close", onCloseEvt);
-  }, [onClose, refresh]);
+    return () => {
+      d.removeEventListener("close", onCloseEvt);
+      if (d.open) d.close();
+    };
+  }, [refresh]);
 
   const startEnroll = async () => {
     setError("");
@@ -141,7 +151,9 @@ export function TwoFactorPanel({ onClose, issuer }: { onClose: () => void; issue
 
   const active = factors?.find((f) => f.status === "verified");
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <dialog
       ref={dialogRef}
       aria-labelledby="twofa-title"
@@ -341,6 +353,7 @@ export function TwoFactorPanel({ onClose, issuer }: { onClose: () => void; issue
           </p>
         )}
       </div>
-    </dialog>
+    </dialog>,
+    document.body
   );
 }

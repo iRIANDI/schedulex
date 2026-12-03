@@ -1,44 +1,56 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { EmailOtpType } from "@supabase/supabase-js";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const type = searchParams.get("type"); // "recovery" for password reset
-  // "next" param allows redirecting to a specific page after login
-  const next = searchParams.get("next") ?? "/";
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type"); // "recovery" | "signup" | "email" | "magiclink"
+  const rawNext = searchParams.get("next") ?? "/id";
+  const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/id";
+
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
 
   if (code) {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          },
-        },
-      }
-    );
-
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      // For password recovery, redirect to reset password page
+      const sep = safeNext.includes("?") ? "&" : "?";
       if (type === "recovery") {
-        return NextResponse.redirect(`${origin}${next}?auth=recovery`);
+        return NextResponse.redirect(`${origin}${safeNext}${sep}auth=recovery`);
       }
-      // For email confirmation, add success indicator
-      return NextResponse.redirect(`${origin}${next}?auth=confirmed`);
+      return NextResponse.redirect(`${origin}${safeNext}${sep}auth=confirmed`);
+    }
+  } else if (tokenHash && type) {
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type as EmailOtpType,
+    });
+    if (!error) {
+      const sep = safeNext.includes("?") ? "&" : "?";
+      if (type === "recovery") {
+        return NextResponse.redirect(`${origin}${safeNext}${sep}auth=recovery`);
+      }
+      return NextResponse.redirect(`${origin}${safeNext}${sep}auth=confirmed`);
     }
   }
 
-  // If auth fails, redirect to home page
-  return NextResponse.redirect(`${origin}/`);
+  return NextResponse.redirect(`${origin}/id`);
 }

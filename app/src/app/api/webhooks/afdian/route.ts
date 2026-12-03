@@ -20,15 +20,34 @@ function getServiceSupabase() {
 function verifyAfdianSign(
   token: string,
   userId: string,
-  params: string
+  params: string,
+  ts: string
 ): string {
-  const signStr = token + "params" + params + "ts" + userId + "user_id";
+  const signStr = token + "params" + params + "ts" + ts + "user_id" + userId;
   return crypto.createHash("md5").update(signStr).digest("hex");
 }
 
 export async function POST(req: Request) {
   try {
+    // Fail-closed: reject requests if Afdian webhook credentials are not configured
+    if (!AFDIAN_USER_ID || !AFDIAN_API_TOKEN) {
+      return Response.json({ error: "Afdian webhook disabled" }, { status: 403 });
+    }
+
     const body = await req.json();
+
+    // Verify Afdian signature when provided, or reject unsigned payloads
+    const providedSign = typeof body.sign === "string" ? body.sign : "";
+    const ts = String(body.ts ?? "");
+    const params = typeof body.params === "string" ? body.params : JSON.stringify(body.data ?? {});
+    const expectedSign = verifyAfdianSign(AFDIAN_API_TOKEN, AFDIAN_USER_ID, params, ts);
+    if (
+      !providedSign ||
+      providedSign.length !== expectedSign.length ||
+      !crypto.timingSafeEqual(Buffer.from(providedSign), Buffer.from(expectedSign))
+    ) {
+      return Response.json({ error: "Invalid signature" }, { status: 401 });
+    }
 
     if (body.ec !== 200 || !body.data?.order) {
       return Response.json({ ec: 200 });

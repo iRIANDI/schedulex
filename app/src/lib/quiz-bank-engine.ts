@@ -5,19 +5,12 @@
  */
 
 import { generateTextWithFallback } from "./ai-provider-router";
-import { getAllSkills, getSkillBySlug } from "./skills";
+import { getSkillBySlug } from "./skills";
 import { generateUlid } from "./ulid";
 import { getRequiredPlanForLevel } from "./rbac";
-import type { ScheduleCategory } from "@/types/schedule";
 import {
   EDUCATION_STAGES,
-  LEAGUE_DIVISIONS,
-  inferEducationStageFromAge,
-  resolveLeagueTierFromXp,
-  getCurrentLeagueWeek,
-  resolveSkillSlugForScheduleBlock,
   type EducationStage,
-  type LeagueTier,
 } from "./quiz-meta";
 
 export * from "./quiz-meta";
