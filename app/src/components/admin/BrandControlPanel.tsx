@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { notify } from "@/components/ui/toast";
 import {
   Palette,
   Upload,
@@ -25,7 +27,18 @@ export function BrandControlPanel({ locale }: { locale: string }) {
   const isId = locale === "id";
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const tt = useTranslations("toast");
+  // Errors stay inline near the form and are announced as Ledger Toasts; successes are toasts only
+  const [feedback, setFeedbackState] = useState<{ ok: boolean; msg: string } | null>(null);
+  const setFeedback = useCallback((f: { ok: boolean; msg: string } | null) => {
+    if (!f || f.ok) {
+      setFeedbackState(null);
+      if (f?.ok) notify.updated(f.msg);
+      return;
+    }
+    setFeedbackState(f);
+    notify.error(f.msg, { id: "brand-error" });
+  }, []);
 
   const [brandTitle, setBrandTitle] = useState("Human Skill Tree");
   const [brandTaglineId, setBrandTaglineId] = useState(
@@ -123,14 +136,13 @@ export function BrandControlPanel({ locale }: { locale: string }) {
       }
       setUpdatedAt(json.settings.updatedAt);
       dispatchBrandUpdated(json.settings);
-      setFeedback({
-        ok: true,
-        msg: isId
-          ? "Logo & Judul Brand tersimpan di Supabase dan langsung aktif di seluruh halaman!"
-          : "Brand Logo & Title saved to Supabase and applied live site-wide!",
+      setFeedback(null);
+      notify.updated(tt("adminSaved", { section: "Brand & Logo" }), {
+        id: "brand-saved",
+        description: json.settings.brandTitle,
       });
     } catch {
-      setFeedback({ ok: false, msg: "Network error" });
+      setFeedback({ ok: false, msg: tt("networkError") });
     } finally {
       setSaving(false);
     }

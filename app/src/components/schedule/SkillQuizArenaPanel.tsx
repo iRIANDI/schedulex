@@ -33,6 +33,8 @@ import {
 } from "@/lib/quiz-bank-engine";
 import { getRequiredPlanForLevel } from "@/lib/rbac";
 import { animateTactilePop } from "@/lib/motion";
+import { notify } from "@/components/ui/toast";
+import { useTranslations } from "next-intl";
 import type { ScheduleBlock } from "@/types/schedule";
 
 interface QuizQuestionClient {
@@ -109,6 +111,7 @@ export function SkillQuizArenaPanel({
   profileId: string;
 }) {
   const isId = locale === "id";
+  const tt = useTranslations("toast");
   const { user, planInfo } = useAuth();
   const skillSlug = useMemo(
     () => resolveSkillSlugForScheduleBlock(block.skillSlug, block.category, block.objectTitle),
@@ -219,6 +222,7 @@ export function SkillQuizArenaPanel({
     }
     setGenerating(true);
     setErrorMsg(null);
+    notify.progress(tt("quizGenerating"), { id: "arena-gen", category: block.category });
     try {
       const res = await fetch("/api/quiz/generate", {
         method: "POST",
@@ -235,17 +239,26 @@ export function SkillQuizArenaPanel({
       });
       const json = await res.json();
       if (res.status === 403 && json.locked) {
+        notify.dismiss("arena-gen");
         setLockedTier(json.requiredPlan === "pro" ? "pro" : "basic");
         setShowPaywall(true);
         return;
       }
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error || "AI gagal menyusun soal.");
+        const msg = json.error || tt("saveFailed");
+        setErrorMsg(msg);
+        notify.error(msg, { id: "arena-gen", onRetry: () => handleGenerateAiQuestions() });
         return;
       }
       setQuestions(json.questions ?? []);
+      notify.created(tt("quizGenerated", { count: json.questions?.length ?? 0 }), {
+        id: "arena-gen",
+        description: tt("quizGeneratedDesc"),
+        category: block.category,
+      });
     } catch {
-      setErrorMsg("Koneksi terputus saat AI menyusun soal.");
+      setErrorMsg(tt("networkError"));
+      notify.error(tt("networkError"), { id: "arena-gen", onRetry: () => handleGenerateAiQuestions() });
     } finally {
       setGenerating(false);
     }
@@ -319,9 +332,23 @@ export function SkillQuizArenaPanel({
       const json = await res.json();
       if (res.ok && json.ok) {
         setResult(json);
+        const div = LEAGUE_DIVISIONS.find((d) => d.id === json.leagueTier) || LEAGUE_DIVISIONS[0];
+        notify.reward(tt("quizFinished"), {
+          xp: json.xpEarned,
+          description: tt("quizFinishedDesc", {
+            correct: json.correctCount,
+            total: json.totalQuestions,
+            division: isId ? div.labelId : div.labelEn,
+          }),
+          category: block.category,
+        });
       } else {
-        setErrorMsg(json.error || "Gagal menyimpan skor.");
+        const msg = json.error || tt("saveFailed");
+        setErrorMsg(msg);
+        notify.error(msg);
       }
+    } catch {
+      notify.error(tt("networkError"));
     } finally {
       setSubmitting(false);
       setPlaying(false);

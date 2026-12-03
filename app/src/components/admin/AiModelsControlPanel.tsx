@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { notify } from "@/components/ui/toast";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowDown,
@@ -90,8 +91,15 @@ export function AiModelsControlPanel({ onConfigUpdated }: AiModelsControlPanelPr
   const [deterministicFallback, setDeterministicFallback] = useState(true);
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
 
-  const [statusMessage, setStatusMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  // Success lines become Ledger Toasts; errors stay inline and are also announced as toasts
+  const setStatusMessage = useCallback((msg: string) => {
+    if (msg) notify.updated(msg, { id: "ai-status" });
+  }, []);
+  const [errorMessage, setErrorMessageState] = useState("");
+  const setErrorMessage = useCallback((msg: string) => {
+    setErrorMessageState(msg);
+    if (msg) notify.error(msg, { id: "ai-error" });
+  }, []);
   const [testResult, setTestResult] = useState<ConnectivityTestResult | null>(null);
   const [providerTestResults, setProviderTestResults] = useState<
     Partial<Record<AiProviderId, ConnectivityTestResult>>
@@ -140,7 +148,7 @@ export function AiModelsControlPanel({ onConfigUpdated }: AiModelsControlPanelPr
     } finally {
       setLoading(false);
     }
-  }, [hydrateFromConfig]);
+  }, [hydrateFromConfig, setErrorMessage]);
 
   useEffect(() => {
     void loadConfig();
@@ -317,21 +325,6 @@ export function AiModelsControlPanel({ onConfigUpdated }: AiModelsControlPanelPr
           <div className="flex items-center gap-2 rounded-[9px] border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
             <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
-          </div>
-        )}
-        {statusMessage && (
-          <div className="flex items-center justify-between rounded-[9px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-4 py-2.5 text-xs text-[var(--phase-2-accent)]">
-            <span className="inline-flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {statusMessage}
-            </span>
-            <button
-              type="button"
-              onClick={() => setStatusMessage("")}
-              className="cursor-pointer font-semibold underline"
-            >
-              OK
-            </button>
           </div>
         )}
       </div>

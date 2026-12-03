@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { notify } from "@/components/ui/toast";
 import { useTranslations } from "next-intl";
 import {
   Bot,
@@ -67,8 +68,15 @@ export function SeoGeoControlPanel() {
   const [storageSource, setStorageSource] = useState<"supabase" | "default">("default");
   const [readiness, setReadiness] = useState<ReadinessData | null>(null);
 
-  const [notice, setNotice] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  // Success lines become Ledger Toasts; errors stay inline (near the form) and are also announced as toasts
+  const setNotice = useCallback((msg: string) => {
+    if (msg) notify.updated(msg, { id: "seo-notice" });
+  }, []);
+  const [errorMsg, setErrorMsgState] = useState("");
+  const setErrorMsg = useCallback((msg: string) => {
+    setErrorMsgState(msg);
+    if (msg) notify.error(msg, { id: "seo-error" });
+  }, []);
 
   const hydrate = useCallback((s: SeoGeoSettings, r: ReadinessData) => {
     setSiteName(s.siteName);
@@ -116,7 +124,7 @@ export function SeoGeoControlPanel() {
     } finally {
       setLoading(false);
     }
-  }, [hydrate]);
+  }, [hydrate, setErrorMsg]);
 
   useEffect(() => {
     void loadPanel();
@@ -221,17 +229,6 @@ export function SeoGeoControlPanel() {
           <div className="flex items-center gap-2 rounded-[9px] border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
             <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             {errorMsg}
-          </div>
-        )}
-        {notice && (
-          <div className="flex items-center justify-between rounded-[9px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-4 py-2.5 text-xs text-[var(--phase-2-accent)]">
-            <span className="inline-flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {notice}
-            </span>
-            <button type="button" onClick={() => setNotice("")} className="cursor-pointer font-semibold underline">
-              OK
-            </button>
           </div>
         )}
       </div>

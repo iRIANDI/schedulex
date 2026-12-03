@@ -41,6 +41,8 @@ import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { ActionButton } from "@/components/ui/action-button";
+import { notify } from "@/components/ui/toast";
+import { HairlineFigureHost } from "@/components/hairline-figure";
 import {
   animateSurfaceEntrance,
   animateTactilePop,
@@ -156,6 +158,8 @@ export function ScheduleWorkspace() {
   const { user, loading: authLoading } = useAuth();
   const canEdit = Boolean(user);
   const t = useTranslations("schedule");
+  const tt = useTranslations("toast");
+  const tux = useTranslations("ux");
   const locale = useLocale();
   const days = useMemo(
     () => [t("day0"), t("day1"), t("day2"), t("day3"), t("day4"), t("day5"), t("day6")],
@@ -186,10 +190,36 @@ export function ScheduleWorkspace() {
   const [hideRest, setHideRest] = useState(false);
   const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  // Focus mode (default): advanced tools tucked away so first-time learners see one clear path.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("hst:tools-open") === "1") setMobileToolsOpen(true);
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
+  const toggleTools = () => {
+    const next = !mobileToolsOpen;
+    setMobileToolsOpen(next);
+    try {
+      window.localStorage.setItem("hst:tools-open", next ? "1" : "0");
+    } catch {
+      /* storage blocked */
+    }
+    if (!next) notify.info(tt("focusOn"), { id: "focus-mode", description: tt("focusOnDesc") });
+  };
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dragOverDay, setDragOverDay] = useState<number | null>(null);
   const [spotlightCat, setSpotlightCat] = useState<ScheduleCategory | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string>("");
+  // Every status line is now a Ledger Toast (info kind unless a handler calls notify.* with a richer kind)
+  const setStatusMessage = useCallback((msg: string) => {
+    if (msg) notify.info(msg);
+  }, []);
   const [syncBusy, setSyncBusy] = useState(false);
   const [bgSyncing, setBgSyncing] = useState(false);
   const [seedCatalogItems, setSeedCatalogItems] = useState<ScheduleCatalogObject[]>([]);
@@ -609,9 +639,9 @@ export function ScheduleWorkspace() {
     setRecentLogs([]);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(
-      t("wizardCompletedMsg", { name: newProfile.displayName, count: generated.length })
-    );
+    notify.created(tt("wizardDone"), {
+      description: t("wizardCompletedMsg", { name: newProfile.displayName, count: generated.length }),
+    });
   };
 
   const switchProfile = async (targetProfileId: string) => {
@@ -642,7 +672,7 @@ export function ScheduleWorkspace() {
     setBlocks(savedBlocks);
     setSyllabusMap(sylRecord);
     setRecentLogs(logPage.items);
-    setStatusMessage(`Switched profile → "${found.displayName}".`);
+    notify.info(tt("profileSwitched", { name: found.displayName }), { id: "profile-switch" });
   };
 
   const handleSaveProfileModal = async (next: LearnerProfile, isNew: boolean) => {
@@ -662,7 +692,9 @@ export function ScheduleWorkspace() {
       setProfile(next);
       setBlocks(starterBlocks);
       setSyllabusMap({});
-      setStatusMessage(`Profile "${next.displayName}" created.`);
+      notify.created(tt("profileCreated"), {
+        description: tt("profileCreatedDesc", { name: next.displayName }),
+      });
     } else {
       setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
       setProfile(next);
@@ -696,7 +728,7 @@ export function ScheduleWorkspace() {
           });
         }
       }
-      setStatusMessage(`Profile "${next.displayName}" saved.`);
+      notify.updated(tt("profileSaved"), { id: `profile-save-${next.id}`, description: next.displayName });
     }
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
@@ -710,11 +742,13 @@ export function ScheduleWorkspace() {
         method: "DELETE",
       }).catch(() => undefined);
     }
+    const removedProfile = profiles.find((p) => p.id === profileId);
     const remaining = profiles.filter((p) => p.id !== profileId);
     setProfiles(remaining);
     if (remaining[0]) {
       await switchProfile(remaining[0].id);
     }
+    notify.deleted(tt("profileDeleted"), { description: removedProfile?.displayName });
   };
 
   const updateProfileQuick = async (patch: Partial<LearnerProfile>) => {
@@ -840,12 +874,13 @@ export function ScheduleWorkspace() {
     }));
     await updateProfileQuick({ schoolWindows: nextWindows });
     const updatedCount = await syncSchoolBlocksForWindows(nextWindows);
-    setStatusMessage(
+    notify.updated(
       t("uniformAppliedMsg", {
         count: updatedCount,
         start: minutesToHHMM(startMin),
         end: minutesToHHMM(stdEndMin),
-      })
+      }),
+      { category: "school" }
     );
   };
 
@@ -909,12 +944,13 @@ export function ScheduleWorkspace() {
     }
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(
+    notify.updated(
       t("afternoonNapAppliedMsg", {
         start: minutesToHHMM(baseStartMin),
         duration: dur,
         count: selectedSet.size,
-      })
+      }),
+      { category: "rest" }
     );
   };
 
@@ -943,15 +979,40 @@ export function ScheduleWorkspace() {
     });
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(t("afternoonNapClearedMsg", { count: deleted.length }));
+    notify.deleted(t("afternoonNapClearedMsg", { count: deleted.length }), {
+      category: "rest",
+      restoredTitle: tt("blockRestored"),
+      onUndo: async () => {
+        const stamp = new Date().toISOString();
+        const revived = existingNaps.map((b) => ({ ...b, deletedAt: null, version: b.version + 2, updatedAt: stamp }));
+        await saveBlocksBatchOfflineFirst(revived, user?.id);
+        setBlocks((prev) => {
+          const map = new Map(prev.map((x) => [x.id, x]));
+          for (const blk of revived) map.set(blk.id, blk);
+          return Array.from(map.values());
+        });
+      },
+    });
   };
 
-  const handleSaveBlock = async (block: ScheduleBlock) => {
+  const describeWhen = (b: ScheduleBlock) =>
+    tt("whenAt", { day: days[b.dayOfWeek] ?? "", time: `${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)}` });
+
+  const handleSaveBlock = async (block: ScheduleBlock, opts?: { silent?: boolean }) => {
     if (!canEdit) {
       triggerLoginModal();
       return;
     }
-    await saveBlockOfflineFirst(block, user?.id);
+    const prevBlock = blocksRef.current.find((b) => b.id === block.id);
+    try {
+      await saveBlockOfflineFirst(block, user?.id);
+    } catch (err) {
+      notify.error(tt("saveFailed"), {
+        description: err instanceof Error ? err.message : undefined,
+        onRetry: () => handleSaveBlock(block, opts),
+      });
+      return;
+    }
     setBlocks((prev) => {
       const idx = prev.findIndex((b) => b.id === block.id);
       if (idx >= 0) {
@@ -961,6 +1022,24 @@ export function ScheduleWorkspace() {
       }
       return [...prev, block];
     });
+    if (!opts?.silent && !block.deletedAt) {
+      const title = localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles, profile.gradeLabel);
+      if (!prevBlock) {
+        notify.created(tt("blockCreated"), {
+          description: `${title}, ${describeWhen(block)}`,
+          category: block.category,
+        });
+      } else {
+        const before = describeWhen(prevBlock);
+        const after = describeWhen(block);
+        notify.updated(tt("blockUpdated"), {
+          id: `block-upd-${block.id}`,
+          description: title,
+          diff: before !== after ? { from: before, to: after } : undefined,
+          category: block.category,
+        });
+      }
+    }
     if (block.category === "school" && !block.deletedAt) {
       const nextWindows = profile.schoolWindows.map((w) =>
         w.dayOfWeek === block.dayOfWeek
@@ -1007,7 +1086,9 @@ export function ScheduleWorkspace() {
     }
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(t("batchUpdatedMsg", { count: updatedBlocks.length }));
+    notify.updated(tt("batchUpdated", { count: updatedBlocks.length }), {
+      category: updatedBlocks[0]?.category,
+    });
   };
 
   // 1-Click Direct Card Time Shift (-15m / +15m)
@@ -1027,7 +1108,7 @@ export function ScheduleWorkspace() {
     });
   };
 
-  const handleDeleteBlock = async (block: ScheduleBlock) => {
+  const handleDeleteBlock = async (block: ScheduleBlock, opts?: { silent?: boolean }) => {
     if (!canEdit) {
       triggerLoginModal();
       return;
@@ -1038,11 +1119,38 @@ export function ScheduleWorkspace() {
       version: block.version + 1,
       updatedAt: new Date().toISOString(),
     };
-    await saveBlockOfflineFirst(deleted, user?.id);
+    try {
+      await saveBlockOfflineFirst(deleted, user?.id);
+    } catch (err) {
+      notify.error(tt("deleteFailed"), {
+        description: err instanceof Error ? err.message : undefined,
+        onRetry: () => handleDeleteBlock(block, opts),
+      });
+      return;
+    }
     setBlocks((prev) => prev.filter((b) => b.id !== block.id));
     setActiveBlockId(null);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
+    if (!opts?.silent) {
+      notify.deleted(tt("blockDeleted"), {
+        description: `${localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles, profile.gradeLabel)}, ${describeWhen(block)}`,
+        category: block.category,
+        restoredTitle: tt("blockRestored"),
+        onUndo: async () => {
+          const revived: ScheduleBlock = {
+            ...block,
+            deletedAt: null,
+            version: deleted.version + 1,
+            updatedAt: new Date().toISOString(),
+          };
+          await saveBlockOfflineFirst(revived, user?.id);
+          setBlocks((prev) => [...prev.filter((b) => b.id !== revived.id), revived]);
+          const pend = await getPendingOutbox();
+          setPendingSyncCount(pend.length);
+        },
+      });
+    }
   };
 
   const handleSaveSyllabus = async (progress: ActivitySyllabusProgress) => {
@@ -1050,10 +1158,32 @@ export function ScheduleWorkspace() {
       triggerLoginModal();
       return;
     }
+    const prevProgress = syllabusMap[progress.blockId];
     setSyllabusMap((prev) => ({ ...prev, [progress.blockId]: progress }));
     await saveSyllabusProgressOfflineFirst(progress, user?.id);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
+    const owner = blocksRef.current.find((b) => b.id === progress.blockId);
+    const ownerTitle = owner
+      ? localizeScheduleBlockTitle(owner.objectTitle, locale, owner.i18nTitles, profile.gradeLabel)
+      : undefined;
+    const before = prevProgress?.checkedModuleIds.length ?? 0;
+    const after = progress.checkedModuleIds.length;
+    if (after > before) {
+      notify.created(tt("syllabusChecked"), {
+        id: `syl-${progress.blockId}`,
+        description: ownerTitle,
+        category: owner?.category,
+      });
+    } else if (after < before) {
+      notify.info(tt("syllabusUnchecked"), { id: `syl-${progress.blockId}`, description: ownerTitle });
+    } else {
+      notify.updated(tt("syllabusSaved"), {
+        id: `syl-${progress.blockId}`,
+        description: ownerTitle,
+        category: owner?.category,
+      });
+    }
   };
 
   const handleApplyAiMutations = async (mutations: AiClientMutation[]) => {
@@ -1064,11 +1194,11 @@ export function ScheduleWorkspace() {
     for (const mut of mutations) {
       if (mut.type === "upsert_block") {
         const blk = mut.payload as unknown as ScheduleBlock;
-        await handleSaveBlock(blk);
+        await handleSaveBlock(blk, { silent: true });
       } else if (mut.type === "delete_block") {
         const targetId = String(mut.payload.id || "");
         const found = blocks.find((b) => b.id === targetId);
-        if (found) await handleDeleteBlock(found);
+        if (found) await handleDeleteBlock(found, { silent: true });
       } else if (mut.type === "update_profile") {
         await updateProfileQuick(mut.payload as Partial<LearnerProfile>);
       } else if (mut.type === "toggle_syllabus_module") {
@@ -1100,7 +1230,7 @@ export function ScheduleWorkspace() {
         });
       }
     }
-    setStatusMessage(`AI Mentor applied ${mutations.length} CRUD update(s).`);
+    notify.created(tt("aiApplied"), { description: tt("aiAppliedDesc", { count: mutations.length }) });
   };
 
   const handlePresetSwitch = async (nextMode: "normal" | "exam" | "holiday") => {
@@ -1126,7 +1256,9 @@ export function ScheduleWorkspace() {
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
     const displayGrade = formatUserGradeLabel(profile.gradeLabel, locale) || localizedActiveBand.gradeLabel;
-    setStatusMessage(`${adapted.length} blocks adapted → Age ${activeAge} (${displayGrade}).`);
+    notify.updated(tt("adaptedToAge", { age: activeAge }), {
+      description: tt("adaptedToAgeDesc", { count: adapted.length, grade: displayGrade }),
+    });
   };
 
   const handleRegenerateTemplate = async () => {
@@ -1145,7 +1277,17 @@ export function ScheduleWorkspace() {
     setBlocks((prev) => [...prev.filter((b) => b.modePreset !== modePreset), ...fresh]);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(`Template "${modePreset}" regenerated.`);
+    notify.created(tt("templateRegenerated"), {
+      description: tt("templateRegeneratedDesc", { count: fresh.length }),
+      restoredTitle: tt("scheduleRestored"),
+      onUndo: async () => {
+        const stamp = new Date().toISOString();
+        const revived = toDelete.map((b) => ({ ...b, deletedAt: null, version: b.version + 1, updatedAt: stamp }));
+        const removedFresh = fresh.map((b) => ({ ...b, deletedAt: stamp, version: b.version + 1, updatedAt: stamp }));
+        await saveBlocksBatchOfflineFirst([...removedFresh, ...revived], user?.id);
+        setBlocks((prev) => [...prev.filter((b) => b.modePreset !== modePreset), ...revived]);
+      },
+    });
   };
 
   const handleClearCurrentModeBlocks = async () => {
@@ -1163,7 +1305,18 @@ export function ScheduleWorkspace() {
     setBlocks((prev) => prev.filter((b) => b.modePreset !== modePreset));
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(t("scheduleClearedMsg", { count: toDelete.length }));
+    notify.deleted(tt("scheduleCleared"), {
+      description: tt("scheduleClearedDesc", { count: toDelete.length }),
+      restoredTitle: tt("scheduleRestored"),
+      onUndo: async () => {
+        const stamp = new Date().toISOString();
+        const revived = toDelete.map((b) => ({ ...b, deletedAt: null, version: b.version + 1, updatedAt: stamp }));
+        await saveBlocksBatchOfflineFirst(revived, user?.id);
+        setBlocks((prev) => [...prev.filter((b) => b.modePreset !== modePreset), ...revived]);
+        const pend = await getPendingOutbox();
+        setPendingSyncCount(pend.length);
+      },
+    });
   };
 
   const handleToggleDoneToday = async (
@@ -1209,6 +1362,34 @@ export function ScheduleWorkspace() {
     }
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
+
+    const title = localizeScheduleBlockTitle(block.objectTitle, locale, block.i18nTitles, profile.gradeLabel);
+    if (doneToday) {
+      notify.info(tt("doneUnmarked"), { id: `done-${block.id}`, description: title });
+    } else {
+      const todayDow = (new Date().getDay() + 6) % 7;
+      const todaysBlocks = blocksRef.current.filter(
+        (b) => !b.deletedAt && b.modePreset === modePreset && b.dayOfWeek === todayDow && b.category !== "rest"
+      );
+      const doneCount = todaysBlocks.filter((b) =>
+        b.id === block.id ? true : b.completedDates?.includes(todayIso)
+      ).length;
+      if (todaysBlocks.length > 0 && doneCount >= todaysBlocks.length) {
+        notify.reward(tt("dayComplete"), {
+          id: "day-progress",
+          description: tt("dayCompleteDesc", { count: doneCount }),
+          category: block.category,
+        });
+      } else {
+        notify.created(tt("doneMarked"), {
+          id: "day-progress",
+          description: todaysBlocks.length > 0
+            ? `${tt("doneMarkedDesc", { title })}. ${tt("dayProgress", { done: doneCount, total: todaysBlocks.length })}`
+            : tt("doneMarkedDesc", { title }),
+          category: block.category,
+        });
+      }
+    }
   };
 
   const handleAutoFixSabbath = async () => {
@@ -1241,9 +1422,13 @@ export function ScheduleWorkspace() {
     for (const u of updated) await saveBlockOfflineFirst(u, user?.id);
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
-    setStatusMessage(
-      `Adjusted ${updated.length} block(s) before Sabbath prep (${minutesToHHMM(sabbathWindow.prepStartMin)}).`
-    );
+    notify.updated(tt("sabbathFixed"), {
+      description: tt("sabbathFixedDesc", {
+        count: updated.length,
+        time: minutesToHHMM(sabbathWindow.prepStartMin),
+      }),
+      category: "sabbath",
+    });
   };
 
   const handleManualSync = async () => {
@@ -1259,9 +1444,16 @@ export function ScheduleWorkspace() {
       const refreshed = await getBlocksLocal(profile.id);
       setBlocks(refreshed);
       setPendingSyncCount(pushRes.remaining);
-      setStatusMessage(
-        `Sync OK: ${pushRes.flushed} pushed, ${pullRes.merged} merged from Supabase.`
-      );
+      notify.synced(tt("syncDone"), {
+        id: "manual-sync",
+        description: tt("syncDoneDesc", { pushed: pushRes.flushed, merged: pullRes.merged }),
+      });
+    } catch (err) {
+      notify.error(tt("syncFailed"), {
+        id: "manual-sync",
+        description: err instanceof Error ? err.message : tt("networkError"),
+        onRetry: () => handleManualSync(),
+      });
     } finally {
       setSyncBusy(false);
     }
@@ -1291,7 +1483,15 @@ export function ScheduleWorkspace() {
           return Array.from(map.values());
         });
       }
-      setStatusMessage(res.message);
+      if (res.ok) {
+        notify.synced(tt("sheetsSynced"), { id: "sheets-sync", description: res.message });
+      } else {
+        notify.error(tt("syncFailed"), {
+          id: "sheets-sync",
+          description: res.message,
+          onRetry: () => handleDirectGoogleSheetsSync(mode),
+        });
+      }
     } finally {
       setSyncBusy(false);
     }
@@ -1322,7 +1522,7 @@ export function ScheduleWorkspace() {
         profile.id
       );
       if (imported.length === 0) {
-        setStatusMessage("CSV empty or invalid.");
+        notify.error(tt("importFailed"), { description: tt("importFailedDesc") });
         return;
       }
       for (const b of imported) await saveBlockOfflineFirst(b, user?.id);
@@ -1331,7 +1531,7 @@ export function ScheduleWorkspace() {
         for (const b of imported) map.set(b.id, b);
         return Array.from(map.values());
       });
-      setStatusMessage(`Imported ${imported.length} row(s) from CSV.`);
+      notify.synced(tt("importDone"), { description: tt("importDoneDesc", { count: imported.length }) });
     };
     reader.readAsText(file);
     e.target.value = "";
@@ -1344,7 +1544,7 @@ export function ScheduleWorkspace() {
     reader.onload = async () => {
       const parsed = parseScheduleWorkspaceJSON(String(reader.result || ""));
       if (!parsed) {
-        setStatusMessage("Invalid JSON backup.");
+        notify.error(tt("importFailed"), { description: tt("importFailedDesc") });
         return;
       }
       const nextProfile: LearnerProfile = {
@@ -1366,7 +1566,7 @@ export function ScheduleWorkspace() {
       await upsertBlocksLocal(normalizedBlocks);
       setProfile(nextProfile);
       setBlocks(normalizedBlocks);
-      setStatusMessage(`Restored ${normalizedBlocks.length} blocks from JSON.`);
+      notify.synced(tt("importDone"), { description: tt("importDoneDesc", { count: normalizedBlocks.length }) });
     };
     reader.readAsText(file);
     e.target.value = "";
@@ -1388,11 +1588,11 @@ export function ScheduleWorkspace() {
         script = `// Human Skill Tree — Google Sheets 2-Way Companion Bridge v3\nconst APP_SYNC_URL = "${deployUrl}/api/schedule/sync";`;
       }
       await navigator.clipboard.writeText(script);
-      setStatusMessage(
-        "Full Google Apps Script v3 copied! Paste into Google Sheets → Extensions → Apps Script."
-      );
+      notify.created(tt("copied"), {
+        description: tt("scriptPasteHint"),
+      });
     } catch {
-      setStatusMessage("Clipboard blocked — open /docs/google-sheets-apps-script.js directly.");
+      notify.error(tt("copyFailed"), { description: "/docs/google-sheets-apps-script.js" });
     }
   };
 
@@ -1426,7 +1626,8 @@ export function ScheduleWorkspace() {
       locale,
       categoryLabels: buildCategoryLabels(),
     });
-    setStatusMessage(ok ? t("pdfReadyMsg") : t("pdfPopupBlockedMsg"));
+    if (ok) notify.created(tt("exported"), { description: t("pdfReadyMsg") });
+    else notify.error(t("pdfPopupBlockedMsg"), { onRetry: () => handleExportDesignerPDF() });
   };
 
   const handleCopyGoogleSheetsTable = async (openSheetsNew: boolean) => {
@@ -1444,7 +1645,8 @@ export function ScheduleWorkspace() {
     if (openSheetsNew && typeof window !== "undefined") {
       window.open("https://sheets.new", "_blank", "noopener,noreferrer");
     }
-    setStatusMessage(ok ? t("sheetsCopiedReadyMsg") : t("sheetsCopyFailedMsg"));
+    if (ok) notify.created(tt("copied"), { description: t("sheetsCopiedReadyMsg") });
+    else notify.error(t("sheetsCopyFailedMsg"), { onRetry: () => handleCopyGoogleSheetsTable(openSheetsNew) });
   };
 
   const presetLabel =
@@ -1453,6 +1655,29 @@ export function ScheduleWorkspace() {
       : modePreset === "exam"
         ? t("presetExam")
         : t("presetHoliday");
+
+  // ── Today's path: the one next step, so a learner never has to decode the whole week to begin ──
+  const nowDate = new Date(nowTick);
+  const todayDowIdx = (nowDate.getDay() + 6) % 7;
+  const nowMinOfDay = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const todaysPath = visibleBlocks
+    .filter((b) => b.dayOfWeek === todayDowIdx && b.category !== "rest")
+    .sort((a, b) => a.startMin - b.startMin);
+  const todaysDoneCount = todaysPath.filter((b) => b.completedDates?.includes(todayIso)).length;
+  const pendingToday = todaysPath.filter((b) => !b.completedDates?.includes(todayIso));
+  const runningBlock = pendingToday.find((b) => b.startMin <= nowMinOfDay && b.endMin > nowMinOfDay);
+  const upcomingBlock = pendingToday.find((b) => b.startMin > nowMinOfDay);
+  const nextBlock = runningBlock ?? upcomingBlock ?? pendingToday[0] ?? null;
+  const nextBlockStatus = !nextBlock
+    ? ""
+    : runningBlock
+      ? tux("nowRunning")
+      : nextBlock.startMin > nowMinOfDay
+        ? nextBlock.startMin - nowMinOfDay <= 90
+          ? tux("startsIn", { min: nextBlock.startMin - nowMinOfDay })
+          : tux("startsLater", { time: minutesToHHMM(nextBlock.startMin) })
+        : tux("leftover");
+  const todaysPct = todaysPath.length > 0 ? Math.round((todaysDoneCount / todaysPath.length) * 100) : 0;
 
   if (authLoading || !workspaceReady) {
     return (
@@ -1509,7 +1734,7 @@ export function ScheduleWorkspace() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
           <div className="min-w-0 space-y-2">
             {/* Desktop/Tablet Metadata Strip (collapsed inside Mobile Tools on phones to prevent vertical bloat) */}
-            <div className={`${mobileToolsOpen ? "flex" : "hidden sm:flex"} flex-wrap items-center gap-1.5 text-xs sm:gap-2`}>
+            <div className={`${mobileToolsOpen ? "flex" : "hidden"} flex-wrap items-center gap-1.5 text-xs sm:gap-2`}>
               {!canEdit ? (
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-semibold text-[var(--phase-3-accent)]">
                   <Lock className="h-3 w-3" aria-hidden="true" />
@@ -1567,7 +1792,7 @@ export function ScheduleWorkspace() {
                     <h1 className="truncate text-base font-bold tracking-[-0.02em] text-foreground sm:text-xl">
                       {profile.displayName || t("guestPreviewTitle")}
                     </h1>
-                    <span className="inline-flex rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--phase-1-accent)] sm:hidden">
+                    <span className={`${mobileToolsOpen ? "hidden" : "inline-flex"} rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--phase-1-accent)]`}>
                       {t("ageBadge", {
                         age: activeAge,
                         grade:
@@ -1582,19 +1807,19 @@ export function ScheduleWorkspace() {
                 </div>
               </div>
 
-              {/* Compact Mobile Tools Drawer Toggle (Zero Toolbar Clutter on Phone!) */}
+              {/* Focus / All-tools switch: one clear path by default, the full deck on demand (persisted) */}
               <button
                 type="button"
-                onClick={() => setMobileToolsOpen((v) => !v)}
+                onClick={toggleTools}
                 aria-expanded={mobileToolsOpen}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:hidden ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
                   mobileToolsOpen
                     ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
-                    : "border-border bg-secondary text-foreground"
+                    : "border-border bg-secondary text-foreground hover:bg-accent"
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{locale === "id" ? "Alat" : "Tools"}</span>
+                <span>{mobileToolsOpen ? tux("focusMode") : tux("allTools")}</span>
                 <ChevronDown
                   className={`h-3 w-3 transition-transform duration-200 ${mobileToolsOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
@@ -1652,6 +1877,10 @@ export function ScheduleWorkspace() {
                   >
                     {t("exportStudioBtn")}
                   </ActionButton>
+                </div>
+
+                {/* Advanced tools: only in All-tools mode (any screen size) */}
+                <div className={`${mobileToolsOpen ? "grid grid-cols-2 gap-2 sm:contents" : "hidden"}`}>
                   <ActionButton
                     lockMs={140}
                     onClick={() => setOpenPanel((p) => (p === "roadmap" ? "none" : "roadmap"))}
@@ -1752,7 +1981,7 @@ export function ScheduleWorkspace() {
 
           <div
             className={`${
-              mobileToolsOpen ? "flex" : "hidden sm:flex"
+              mobileToolsOpen ? "flex" : "hidden"
             } flex-wrap items-center gap-3 lg:col-span-4`}
           >
             <div className="flex-1">
@@ -1793,7 +2022,7 @@ export function ScheduleWorkspace() {
 
           <div
             className={`${
-              mobileToolsOpen ? "flex" : "hidden sm:flex"
+              mobileToolsOpen ? "flex" : "hidden"
             } flex-wrap items-center gap-4 text-xs sm:justify-end lg:col-span-3`}
           >
             {canEdit && (
@@ -1945,7 +2174,7 @@ export function ScheduleWorkspace() {
                         `schedule-${modePreset}.ics`,
                         "text/calendar;charset=utf-8;"
                       );
-                      setStatusMessage("Exported .ics calendar file.");
+                      notify.created(tt("exported"), { description: `schedule-${modePreset}.ics` });
                     }}
                     icon={<CalendarArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
                     className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-1-accent)] hover:opacity-90"
@@ -2442,20 +2671,6 @@ export function ScheduleWorkspace() {
           </div>
         </div>
 
-        {statusMessage && (
-          <div className="flex items-center justify-between gap-2 rounded-[8px] border border-border bg-accent/60 px-3 py-2 text-xs text-foreground">
-            <span>{statusMessage}</span>
-            <button
-              type="button"
-              onClick={() => setStatusMessage("")}
-              aria-label={t("closeBtn")}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
         {conflictsMap.size > 0 && (
           <div className="flex flex-col justify-between gap-2 rounded-[9px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] p-3 sm:flex-row sm:items-center">
             <p className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
@@ -2477,6 +2692,94 @@ export function ScheduleWorkspace() {
           </div>
         )}
       </section>
+
+      {/* Today's Path: one next step, one progress bar, two calm actions */}
+      {todaysPath.length > 0 && (
+        <section
+          aria-label={tux("nextUp")}
+          className="rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-3.5 sm:p-4"
+          style={nextBlock ? getCategoryCssVars(nextBlock.category) : undefined}
+        >
+          {nextBlock ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border"
+                  style={{
+                    color: "var(--card-accent)",
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
+                  }}
+                >
+                  {(() => {
+                    const NextIcon = (CATEGORY_THEME[nextBlock.category] ?? CATEGORY_THEME.learning_meta).icon;
+                    return <NextIcon className="h-5 w-5" aria-hidden="true" />;
+                  })()}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">
+                    {tux("nextUp")}, {nextBlockStatus.toLowerCase()}
+                  </p>
+                  <h2 className="truncate text-base font-bold tracking-[-0.01em] text-foreground sm:text-lg">
+                    {localizeScheduleBlockTitle(nextBlock.objectTitle, locale, nextBlock.i18nTitles, profile.gradeLabel)}
+                  </h2>
+                  <p className="font-mono text-xs tabular-nums text-muted-foreground">
+                    {minutesToHHMM(nextBlock.startMin)}–{minutesToHHMM(nextBlock.endMin)}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => openBlockDrawer(nextBlock, "syllabus")}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98]"
+                >
+                  {tux("startFocus")}
+                </ActionButton>
+                <ActionButton
+                  lockMs={140}
+                  onClick={() => openBlockDrawer(nextBlock, "quiz")}
+                  icon={<Zap className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent active:scale-[0.98]"
+                >
+                  {tux("quickQuiz")}
+                </ActionButton>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-foreground">{tux("todayAllDone")}</h2>
+                <p className="mt-0.5 max-w-[60ch] text-xs text-muted-foreground">{tux("todayAllDoneDesc")}</p>
+              </div>
+              <ActionButton
+                lockMs={140}
+                onClick={() => openBlockDrawer(todaysPath[todaysPath.length - 1], "quiz")}
+                icon={<Zap className="h-3.5 w-3.5" aria-hidden="true" />}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                {tux("quickQuiz")}
+              </ActionButton>
+            </div>
+          )}
+
+          <div className="mt-3 space-y-1">
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>{tux("todayProgress", { done: todaysDoneCount, total: todaysPath.length })}</span>
+              <span className="font-mono tabular-nums">{todaysPct}%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+              <div
+                className="today-path-fill h-full origin-left rounded-full"
+                style={{
+                  transform: `scaleX(${todaysPct / 100})`,
+                  backgroundColor: nextBlock ? "var(--card-accent)" : "var(--phase-2-accent)",
+                }}
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Sticky Mobile & Tablet Day Selector Strip */}
       <div className="sticky top-16 z-30 -mx-4 flex gap-1.5 overflow-x-auto border-y border-border/70 bg-background/95 px-4 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:hidden">
@@ -2507,12 +2810,18 @@ export function ScheduleWorkspace() {
         })}
       </div>
 
-      {/* Clean Empty-Schedule State Banner (when cleared/reset) */}
+      {/* Empty week: the Hairline planner rack (holds nothing yet) above one clear first step */}
       {canEdit && visibleBlocks.length === 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/35 p-4">
+        <section className="grid grid-cols-1 items-center gap-4 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:p-5">
+          <HairlineFigureHost
+            src="/hairline/week.js"
+            label={tux("figureLabel")}
+            className="mx-auto w-full max-w-[240px]"
+          />
+          <div className="space-y-3">
           <div>
-            <p className="text-sm font-semibold text-foreground">{t("emptyScheduleTitle")}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("emptyScheduleDesc")}</p>
+            <h2 className="text-base font-bold text-foreground">{tux("emptyWeekTitle")}</h2>
+            <p className="mt-1 max-w-[56ch] text-xs leading-relaxed text-muted-foreground">{tux("emptyWeekDesc")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ActionButton
@@ -2529,6 +2838,7 @@ export function ScheduleWorkspace() {
             >
               {t("regenerateTemplate", { mode: presetLabel })}
             </ActionButton>
+          </div>
           </div>
         </section>
       )}
@@ -2576,35 +2886,38 @@ export function ScheduleWorkspace() {
                       other.startMin < moved.endMin &&
                       other.endMin > moved.startMin
                   );
-                  void handleSaveBlock(moved);
-                  setStatusMessage(
-                    clashes.length > 0
-                      ? t("movedWithOverlapMsg", {
-                          title: localizeScheduleBlockTitle(
-                            moved.objectTitle,
-                            locale,
-                            moved.i18nTitles,
-                            profile.gradeLabel
-                          ),
-                          day: dayName,
-                          clash: localizeScheduleBlockTitle(
-                            clashes[0].objectTitle,
-                            locale,
-                            clashes[0].i18nTitles,
-                            profile.gradeLabel
-                          ),
-                        })
-                      : t("movedCleanMsg", {
-                          title: localizeScheduleBlockTitle(
-                            moved.objectTitle,
-                            locale,
-                            moved.i18nTitles,
-                            profile.gradeLabel
-                          ),
-                          day: dayName,
-                          time: `${minutesToHHMM(moved.startMin)}–${minutesToHHMM(moved.endMin)}`,
-                        })
+                  void handleSaveBlock(moved, { silent: true });
+                  const movedTitle = localizeScheduleBlockTitle(
+                    moved.objectTitle,
+                    locale,
+                    moved.i18nTitles,
+                    profile.gradeLabel
                   );
+                  const movedOpts = {
+                    id: `block-upd-${moved.id}`,
+                    category: moved.category,
+                    diff: { from: describeWhen(found), to: describeWhen(moved) },
+                  };
+                  if (clashes.length > 0) {
+                    notify.updated(tt("blockMoved", { day: dayName }), {
+                      ...movedOpts,
+                      description: t("movedWithOverlapMsg", {
+                        title: movedTitle,
+                        day: dayName,
+                        clash: localizeScheduleBlockTitle(
+                          clashes[0].objectTitle,
+                          locale,
+                          clashes[0].i18nTitles,
+                          profile.gradeLabel
+                        ),
+                      }),
+                    });
+                  } else {
+                    notify.updated(tt("blockMoved", { day: dayName }), {
+                      ...movedOpts,
+                      description: movedTitle,
+                    });
+                  }
                 }
                 setDragBlockId(null);
               }}
@@ -2903,6 +3216,7 @@ export function ScheduleWorkspace() {
         onCustomCatalogCreated={(item) => {
           setCustomCatalogItems((prev) => [...prev, item]);
           setCatalogCount((c) => c + 1);
+          notify.created(tt("catalogCreated"), { description: item.title, category: item.category });
         }}
       />
     </div>

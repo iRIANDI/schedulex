@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { notify } from "@/components/ui/toast";
 import {
   CreditCard,
   QrCode,
@@ -37,7 +39,18 @@ export function PaymentsControlPanel({ locale }: { locale: string }) {
   const isId = locale === "id";
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const tt = useTranslations("toast");
+  // Errors stay inline near the form and are announced as Ledger Toasts; successes are toasts only
+  const [feedback, setFeedbackState] = useState<{ ok: boolean; msg: string } | null>(null);
+  const setFeedback = useCallback((f: { ok: boolean; msg: string } | null) => {
+    if (!f || f.ok) {
+      setFeedbackState(null);
+      if (f?.ok) notify.updated(f.msg);
+      return;
+    }
+    setFeedbackState(f);
+    notify.error(f.msg, { id: "payments-error" });
+  }, []);
 
   const [mode, setMode] = useState<PaymentGatewayMode>("neriahpro_proxy");
   const [merchantDisplayName, setMerchantDisplayName] = useState("Neriah Pro");
@@ -150,11 +163,10 @@ export function PaymentsControlPanel({ locale }: { locale: string }) {
       setNeriahproApiKey("");
       setNeriahproWebhookSecret("");
       setMidtransServerKey("");
-      setFeedback({
-        ok: true,
-        msg: isId
-          ? "Konfigurasi QRIS Neriah Pro & Harga Paket SaaS berhasil disimpan!"
-          : "Neriah Pro QRIS & SaaS tier pricing saved!",
+      setFeedback(null);
+      notify.updated(tt("adminSaved", { section: "QRIS Neriah Pro" }), {
+        id: "payments-saved",
+        description: merchantDisplayName,
       });
     } finally {
       setSaving(false);
@@ -175,13 +187,13 @@ export function PaymentsControlPanel({ locale }: { locale: string }) {
         setFeedback({ ok: false, msg: json.error || "Gagal memproses order." });
         return;
       }
-      setFeedback({
-        ok: true,
-        msg:
-          action === "verify_paid"
-            ? `Order ${orderCode} dikonfirmasi LUNAS & paket user otomatis di-upgrade!`
-            : `Order ${orderCode} dibatalkan.`,
-      });
+      if (action === "verify_paid") {
+        notify.created(tt("orderVerified", { code: orderCode }), {
+          description: tt("paymentConfirmedDesc"),
+        });
+      } else {
+        notify.deleted(tt("orderCancelled", { code: orderCode }));
+      }
       await loadData();
     } finally {
       setActionOrderCode(null);

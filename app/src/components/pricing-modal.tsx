@@ -21,6 +21,8 @@ import { triggerLoginModal } from "./auth/login-button";
 import { SAAS_TIERS, formatIdr } from "@/lib/rbac";
 import { ActionButton } from "@/components/ui/action-button";
 import { animateSurfaceEntrance } from "@/lib/motion";
+import { notify } from "@/components/ui/toast";
+import { useTranslations } from "next-intl";
 
 interface LivePrices {
   basicMonthlyIdr: number;
@@ -62,6 +64,7 @@ export function QrisCheckoutView({
   onBack: () => void;
 }) {
   const [status, setStatus] = useState(order.status);
+  const tt = useTranslations("toast");
   const [copiedCode, setCopiedCode] = useState(false);
   const [checking, setChecking] = useState(false);
 
@@ -75,7 +78,13 @@ export function QrisCheckoutView({
         const json = (await res.json()) as { status?: QrisOrderState["status"] };
         if (json.status) {
           setStatus(json.status);
-          if (json.status === "paid") onPaid();
+          if (json.status === "paid") {
+            notify.reward(tt("paymentConfirmed"), {
+              id: `pay-${order.orderCode}`,
+              description: tt("paymentConfirmedDesc"),
+            });
+            onPaid();
+          }
         }
       }
     } finally {
@@ -213,6 +222,7 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
   const { user, planInfo, refreshPlan } = useAuth();
   const locale = useLocale();
   const isId = locale === "id";
+  const tt = useTranslations("toast");
   const surfaceRef = useRef<HTMLDivElement>(null);
 
   const [cycle, setCycle] = useState<"monthly" | "annual">("annual");
@@ -254,12 +264,19 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
       });
       const json = (await res.json()) as QrisOrderState & { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrMsg(json.error || "Gagal membuat QRIS pembayaran.");
+        const msg = json.error || tt("saveFailed");
+        setErrMsg(msg);
+        notify.error(msg, { onRetry: () => handleStartCheckout(tier) });
         return;
       }
       setActiveOrder(json);
+      notify.created(tt("checkoutReady"), {
+        id: `pay-${json.orderCode}`,
+        description: tt("checkoutReadyDesc", { code: json.orderCode, merchant: json.merchantDisplayName }),
+      });
     } catch {
-      setErrMsg("Koneksi terputus saat membuat order QRIS.");
+      setErrMsg(tt("networkError"));
+      notify.error(tt("networkError"), { onRetry: () => handleStartCheckout(tier) });
     } finally {
       setCheckoutBusy(null);
     }

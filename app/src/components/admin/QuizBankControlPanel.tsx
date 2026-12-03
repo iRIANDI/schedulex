@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { notify } from "@/components/ui/toast";
 import {
   Brain,
   Sparkles,
@@ -42,7 +44,18 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const tt = useTranslations("toast");
+  // Errors stay inline near the form and are announced as Ledger Toasts; successes are toasts only
+  const [feedback, setFeedbackState] = useState<{ ok: boolean; msg: string } | null>(null);
+  const setFeedback = useCallback((f: { ok: boolean; msg: string } | null) => {
+    if (!f || f.ok) {
+      setFeedbackState(null);
+      if (f?.ok) notify.updated(f.msg);
+      return;
+    }
+    setFeedbackState(f);
+    notify.error(f.msg, { id: "quizbank-error" });
+  }, []);
 
   const [totalCount, setTotalCount] = useState(0);
   const [items, setItems] = useState<AdminQuestionRow[]>([]);
@@ -91,6 +104,7 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
   const handleGenerateAi = async () => {
     setGenerating(true);
     setFeedback(null);
+    notify.progress(tt("quizGenerating"), { id: "quizbank-gen" });
     try {
       const selectedSkill = allSkills.find((s) => s.slug === skillSlug);
       const res = await fetch("/api/quiz/generate", {
@@ -107,14 +121,18 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setFeedback({ ok: false, msg: json.error || "Gagal generate soal dengan AI." });
+        notify.dismiss("quizbank-gen");
+        setFeedback({ ok: false, msg: json.error || tt("saveFailed") });
         return;
       }
-      setFeedback({
-        ok: true,
-        msg: `Berhasil membuat ${json.count} soal baru via ${json.providerUsed} (${json.modelUsed}) untuk ${selectedSkill?.title || skillSlug} (${stage.toUpperCase()} · Lv.${level})!`,
+      notify.created(tt("quizGenerated", { count: json.count }), {
+        id: "quizbank-gen",
+        description: `${selectedSkill?.title || skillSlug}, ${stage.toUpperCase()}, Lv ${level}, ${json.providerUsed}`,
       });
       await fetchQuestions();
+    } catch {
+      notify.dismiss("quizbank-gen");
+      setFeedback({ ok: false, msg: tt("networkError") });
     } finally {
       setGenerating(false);
     }
@@ -122,7 +140,7 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
 
   const handleCreateManual = async () => {
     if (!qText.trim() || !opt0.trim() || !opt1.trim() || !opt2.trim() || !opt3.trim()) {
-      setFeedback({ ok: false, msg: "Isi pertanyaan dan ke-4 pilihan jawaban." });
+      setFeedback({ ok: false, msg: isId ? "Isi pertanyaan dan keempat pilihan jawaban" : "Fill in the question and all four options" });
       return;
     }
     setCreating(true);
@@ -147,6 +165,7 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
         setFeedback({ ok: false, msg: json.error || "Gagal menyimpan soal manual." });
         return;
       }
+      notify.created(tt("questionCreated"), { description: qText.slice(0, 80) });
       setQText("");
       setOpt0("");
       setOpt1("");
@@ -154,7 +173,6 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
       setOpt3("");
       setExplanation("");
       setShowManual(false);
-      setFeedback({ ok: true, msg: "Soal manual tersimpan dengan ULID!" });
       await fetchQuestions();
     } finally {
       setCreating(false);
@@ -166,8 +184,12 @@ export function QuizBankControlPanel({ locale }: { locale: string }) {
       method: "DELETE",
     });
     if (res.ok) {
+      const removed = items.find((x) => x.id === id);
       setItems((prev) => prev.filter((x) => x.id !== id));
       setTotalCount((c) => Math.max(0, c - 1));
+      notify.deleted(tt("questionDeleted"), { description: removed?.question_text.slice(0, 80) });
+    } else {
+      notify.error(tt("deleteFailed"), { onRetry: () => handleDelete(id) });
     }
   };
 

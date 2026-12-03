@@ -34,6 +34,7 @@ import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { ActionButton } from "@/components/ui/action-button";
+import { notify, type ToastKind } from "@/components/ui/toast";
 import { ROLE_DEFINITIONS, SAAS_TIERS, formatIdr, type RbacRole } from "@/lib/rbac";
 
 const AiModelsControlPanel = dynamic(
@@ -248,8 +249,15 @@ export default function AdminConsolePage() {
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
   const [creatingCat, setCreatingCat] = useState(false);
   const [translating, setTranslating] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [notice, setNotice] = useState("");
+  const [errorMsg, setErrorMsgState] = useState("");
+  const setErrorMsg = useCallback((msg: string) => {
+    setErrorMsgState(msg);
+    if (msg) notify.error(msg, { id: "admin-error" });
+  }, []);
+  // Admin successes are Ledger Toasts; kind tells the slip which glyph and rail to use
+  const setNotice = useCallback((msg: string, kind: ToastKind = "updated") => {
+    if (msg) notify.show({ kind, title: msg });
+  }, []);
 
   // Create global ULID catalog item form (Full Tier-1 Bilingual ID <-> EN)
   const [catTitleId, setCatTitleId] = useState("");
@@ -354,7 +362,7 @@ export default function AdminConsolePage() {
         setBusy(false);
       }
     },
-    []
+    [setErrorMsg]
   );
 
   useEffect(() => {
@@ -430,7 +438,8 @@ export default function AdminConsolePage() {
           upserted: json.upserted,
           total: json.totalCatalogInDb,
           ms: json.durationMs,
-        })
+        }),
+        "synced"
       );
       setCatalogSearch("");
       setCatalogCategoryFilter("");
@@ -516,7 +525,7 @@ export default function AdminConsolePage() {
       setCatTitleEn("");
       setCatSummary("");
       setCatTags("");
-      setNotice(`${t("catalogCreated")}: ${finalId} / ${finalEn} (${json.item?.id.slice(0, 10)}…)`);
+      setNotice(`${t("catalogCreated")}: ${finalId} / ${finalEn} (${json.item?.id.slice(0, 10)}…)`, "created");
       await loadOverview();
     } finally {
       setCreatingCat(false);
@@ -548,7 +557,7 @@ export default function AdminConsolePage() {
             }
           : prev
       );
-      setNotice(`${t("catalogDeleted")} (${catalogId.slice(0, 10)}…)`);
+      setNotice(`${t("catalogDeleted")} (${catalogId.slice(0, 10)}…)`, "deleted");
     } finally {
       setDeletingCatalogId(null);
     }
@@ -597,7 +606,8 @@ export default function AdminConsolePage() {
         t("resetSuccessMsg", {
           blocks: json.deleted.blocks,
           profiles: json.deleted.learnerProfiles,
-        })
+        }),
+        "deleted"
       );
       await loadOverview();
     } catch (err) {
@@ -712,22 +722,6 @@ export default function AdminConsolePage() {
         <div className="flex items-center gap-2 rounded-[9px] border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {errorMsg}
-        </div>
-      )}
-
-      {notice && (
-        <div className="flex items-center justify-between rounded-[9px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-4 py-2.5 text-xs text-[var(--phase-2-accent)]">
-          <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {notice}
-          </span>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            className="cursor-pointer font-semibold underline"
-          >
-            OK
-          </button>
         </div>
       )}
 

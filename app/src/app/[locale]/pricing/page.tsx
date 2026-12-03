@@ -21,10 +21,13 @@ import { SAAS_TIERS, formatIdr } from "@/lib/rbac";
 import { QrisCheckoutView } from "@/components/pricing-modal";
 import { ActionButton } from "@/components/ui/action-button";
 import { useStaggerEntrance } from "@/lib/motion";
+import { notify } from "@/components/ui/toast";
+import { useTranslations } from "next-intl";
 
 export default function PricingPage() {
   const locale = useLocale();
   const isId = locale === "id";
+  const tt = useTranslations("toast");
   const { user, planInfo, refreshPlan } = useAuth();
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -68,12 +71,19 @@ export default function PricingPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setErrMsg(json.error || "Gagal membuat pembayaran QRIS.");
+        const msg = json.error || tt("saveFailed");
+        setErrMsg(msg);
+        notify.error(msg, { onRetry: () => handleCheckout(tier) });
         return;
       }
       setActiveOrder(json);
+      notify.created(tt("checkoutReady"), {
+        id: `pay-${json.orderCode}`,
+        description: tt("checkoutReadyDesc", { code: json.orderCode, merchant: json.merchantDisplayName }),
+      });
     } catch {
-      setErrMsg("Koneksi gagal saat membuat QRIS.");
+      setErrMsg(tt("networkError"));
+      notify.error(tt("networkError"), { onRetry: () => handleCheckout(tier) });
     } finally {
       setBusyTier(null);
     }
