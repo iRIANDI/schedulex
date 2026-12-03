@@ -1,0 +1,551 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Check,
+  Clock,
+  GripVertical,
+  Lock,
+  Plus,
+  Sparkles,
+  Sunrise,
+  Zap,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import type {
+  LearnerProfile,
+  SabbathConflict,
+  ScheduleBlock,
+  ScheduleCategory,
+  SunsetWindow,
+} from "@/types/schedule";
+import { minutesToHHMM } from "@/lib/sunset-sabbath";
+import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
+import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import {
+  computeDayTimelineLayout,
+  computeTimelineHourRange,
+  DEFAULT_TIMELINE_PX_PER_MIN,
+  minutesFromTimelineOffset,
+} from "@/lib/schedule-timeline";
+
+interface ScheduleTimelineViewProps {
+  days: string[];
+  visibleBlocks: ScheduleBlock[];
+  profile: LearnerProfile;
+  activeAge: number;
+  locale: string;
+  canEdit: boolean;
+  dragModeEnabled: boolean;
+  mobileDay: number;
+  todayDowIdx: number;
+  todayIso: string;
+  nowMinOfDay: number;
+  sabbathWindow: SunsetWindow;
+  conflictsMap: Map<string, SabbathConflict>;
+  spotlightCat: ScheduleCategory | null;
+  onOpenBlockDrawer: (
+    block: ScheduleBlock | null,
+    tab: "syllabus" | "quiz" | "references" | "mindset" | "ai" | "edit",
+    dayIdx?: number
+  ) => void;
+  onOpenTimePopover: (block: ScheduleBlock) => void;
+  onToggleDoneToday: (block: ScheduleBlock, cardEl?: HTMLElement | null) => Promise<void>;
+  onDropBlockAt: (blockId: string, targetDayIdx: number, targetStartMin?: number) => void;
+  onRequireLogin: () => void;
+}
+
+export function ScheduleTimelineView({
+  days,
+  visibleBlocks,
+  profile,
+  activeAge,
+  locale,
+  canEdit,
+  dragModeEnabled,
+  mobileDay,
+  todayDowIdx,
+  todayIso,
+  nowMinOfDay,
+  sabbathWindow,
+  conflictsMap,
+  spotlightCat,
+  onOpenBlockDrawer,
+  onOpenTimePopover,
+  onToggleDoneToday,
+  onDropBlockAt,
+  onRequireLogin,
+}: ScheduleTimelineViewProps) {
+  const t = useTranslations("schedule");
+  const isId = locale === "id";
+  const pxPerMin = DEFAULT_TIMELINE_PX_PER_MIN;
+
+  const [dragBlockId, setDragBlockId] = useState<string | null>(null);
+  const [dropPreview, setDropPreview] = useState<{ dayIdx: number; startMin: number } | null>(
+    null
+  );
+
+  const { startHour, endHour } = useMemo(
+    () => computeTimelineHourRange(visibleBlocks),
+    [visibleBlocks]
+  );
+
+  const hours = useMemo(() => {
+    const arr: number[] = [];
+    for (let h = startHour; h <= endHour; h++) arr.push(h);
+    return arr;
+  }, [startHour, endHour]);
+
+  const totalHeightPx = Math.round((endHour - startHour) * 60 * pxPerMin);
+  const startWindowMin = startHour * 60;
+  const endWindowMin = endHour * 60;
+  const showNowLine = nowMinOfDay >= startWindowMin && nowMinOfDay <= endWindowMin;
+  const nowLineTopPx = Math.round((nowMinOfDay - startWindowMin) * pxPerMin);
+
+  const dayLayouts = useMemo(() => {
+    return days.map((_, dayIdx) => {
+      const dayItems = visibleBlocks.filter((b) => b.dayOfWeek === dayIdx);
+      return computeDayTimelineLayout(dayItems, {
+        startHour,
+        endHour,
+        pxPerMin,
+        minBlockHeightPx: 30,
+      });
+    });
+  }, [days, visibleBlocks, startHour, endHour, pxPerMin]);
+
+  const effectiveDrag = canEdit && dragModeEnabled;
+
+  const getSabbathZonePx = (dayIdx: number): { top: number; height: number } | null => {
+    if (!profile.sabbathEnabled) return null;
+    if (dayIdx === profile.sabbathStartDow) {
+      const fromMin = Math.max(startWindowMin, sabbathWindow.fridaySunsetMin);
+      if (fromMin >= endWindowMin) return null;
+      return {
+        top: Math.round((fromMin - startWindowMin) * pxPerMin),
+        height: Math.round((endWindowMin - fromMin) * pxPerMin),
+      };
+    }
+    if (dayIdx === profile.sabbathEndDow) {
+      const toMin = Math.min(endWindowMin, sabbathWindow.saturdaySunsetMin);
+      if (toMin <= startWindowMin) return null;
+      return {
+        top: 0,
+        height: Math.round((toMin - startWindowMin) * pxPerMin),
+      };
+    }
+    return null;
+  };
+
+  return (
+    <section
+      aria-label={isId ? "Jadwal Tampilan Garis Waktu Jam" : "Hourly Timeline Schedule View"}
+      className="overflow-hidden rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]"
+    >
+      {/* Timeline Info Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/35 px-3.5 py-2 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+          <Clock className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
+          {isId
+            ? `Garis Waktu Proporsional (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`
+            : `Proportional Hourly Timeline (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`}
+        </span>
+        <span>
+          {effectiveDrag
+            ? isId
+              ? "Mode Geser AKTIF: seret blok ke hari atau jam baru (snap 15 menit)."
+              : "Drag Mode ON: drop any unlocked block onto a new day or hour (15m snap)."
+            : isId
+              ? "Klik jam pada blok untuk ubah waktu di tempat (1 hari / seragam lintas hari)."
+              : "Click a block's time badge to adjust hours in place (single day or sync all days)."}
+        </span>
+      </div>
+
+      {/* Responsive Scroll Wrapper */}
+      <div className="overflow-x-auto">
+        <div className="min-w-0 lg:min-w-[960px]">
+          {/* Sticky Day Header Row */}
+          <div className="grid grid-cols-[54px_minmax(0,1fr)] border-b border-border bg-[var(--node-surface)] lg:grid-cols-[58px_repeat(7,minmax(0,1fr))]">
+            <div className="flex items-center justify-center border-r border-border/70 px-1 py-2.5 font-mono text-[10px] font-semibold text-muted-foreground">
+              WIB
+            </div>
+            {days.map((dayName, dayIdx) => {
+              const count = dayLayouts[dayIdx]?.length ?? 0;
+              const isToday = dayIdx === todayDowIdx;
+              const isSabbathDay = profile.sabbathEnabled && dayIdx === profile.sabbathEndDow;
+              const isVisibleOnMobile = mobileDay === dayIdx;
+
+              return (
+                <div
+                  key={dayName}
+                  className={`${
+                    isVisibleOnMobile ? "flex" : "hidden lg:flex"
+                  } items-center justify-between gap-1 border-r border-border/60 px-2.5 py-2.5 last:border-r-0 ${
+                    isToday
+                      ? "bg-[var(--phase-0-tint)]/70"
+                      : isSabbathDay
+                        ? "bg-[var(--cat-sabbath-bg)]/50"
+                        : ""
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      className={`truncate text-xs font-bold ${
+                        isToday ? "text-[var(--phase-0-accent)]" : "text-foreground"
+                      }`}
+                    >
+                      {dayName}
+                    </span>
+                    <span className="rounded-[4px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                      {count}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
+                      <span
+                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.fridaySunsetMin)}`}
+                        className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--cat-finance_biz-accent)]"
+                      >
+                        <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
+                        {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
+                      </span>
+                    )}
+                    {isSabbathDay && (
+                      <span
+                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                        className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--cat-sabbath-accent)]"
+                      >
+                        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                        {minutesToHHMM(sabbathWindow.saturdaySunsetMin)}
+                      </span>
+                    )}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenBlockDrawer(null, "edit", dayIdx)}
+                        aria-label={`${t("addActivityBtn")} ${dayName}`}
+                        title={`${t("addActivityBtn")} ${dayName}`}
+                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-[5px] border border-border bg-background text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <Plus className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Timeline Grid Body */}
+          <div
+            className="relative grid grid-cols-[54px_minmax(0,1fr)] lg:grid-cols-[58px_repeat(7,minmax(0,1fr))]"
+            style={{ height: totalHeightPx }}
+          >
+            {/* Left Hourly Time Ruler */}
+            <div className="relative border-r border-border/70 bg-secondary/20 select-none">
+              {hours.map((h) => {
+                const topPx = Math.round((h - startHour) * 60 * pxPerMin);
+                if (h === endHour) return null;
+                return (
+                  <div
+                    key={h}
+                    className="pointer-events-none absolute inset-x-0 flex items-start justify-end pr-2"
+                    style={{ transform: `translate3d(0, ${topPx}px, 0)` }}
+                  >
+                    <span className="-mt-1.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                      {String(h).padStart(2, "0")}:00
+                    </span>
+                  </div>
+                );
+              })}
+              {showNowLine && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-1 z-20 rounded-[4px] bg-[var(--phase-0-accent)] px-1 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-[var(--phase-on-accent)] shadow-xs"
+                  style={{ transform: `translate3d(0, ${Math.max(0, nowLineTopPx - 8)}px, 0)` }}
+                >
+                  {minutesToHHMM(nowMinOfDay)}
+                </div>
+              )}
+            </div>
+
+            {/* 7 Day Columns */}
+            {days.map((dayName, dayIdx) => {
+              const positioned = dayLayouts[dayIdx] ?? [];
+              const isToday = dayIdx === todayDowIdx;
+              const isSabbathDay = profile.sabbathEnabled && dayIdx === profile.sabbathEndDow;
+              const isVisibleOnMobile = mobileDay === dayIdx;
+              const sabbathZone = getSabbathZonePx(dayIdx);
+              const isDropDay = dropPreview?.dayIdx === dayIdx;
+
+              return (
+                <div
+                  key={dayName}
+                  data-timeline-day={dayIdx}
+                  onDragOver={(e) => {
+                    if (!effectiveDrag || !dragBlockId) return;
+                    e.preventDefault();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const dragged = visibleBlocks.find((x) => x.id === dragBlockId);
+                    const dur = dragged ? Math.max(15, dragged.endMin - dragged.startMin) : 30;
+                    const snappedMin = minutesFromTimelineOffset(
+                      e.clientY - rect.top,
+                      startHour,
+                      pxPerMin,
+                      15,
+                      dur
+                    );
+                    if (
+                      !dropPreview ||
+                      dropPreview.dayIdx !== dayIdx ||
+                      dropPreview.startMin !== snappedMin
+                    ) {
+                      setDropPreview({ dayIdx, startMin: snappedMin });
+                    }
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      if (dropPreview?.dayIdx === dayIdx) setDropPreview(null);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!effectiveDrag || !dragBlockId) {
+                      setDropPreview(null);
+                      return;
+                    }
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const dragged = visibleBlocks.find((x) => x.id === dragBlockId);
+                    const dur = dragged ? Math.max(15, dragged.endMin - dragged.startMin) : 30;
+                    const snappedMin = minutesFromTimelineOffset(
+                      e.clientY - rect.top,
+                      startHour,
+                      pxPerMin,
+                      15,
+                      dur
+                    );
+                    onDropBlockAt(dragBlockId, dayIdx, snappedMin);
+                    setDragBlockId(null);
+                    setDropPreview(null);
+                  }}
+                  className={`${
+                    isVisibleOnMobile ? "block" : "hidden lg:block"
+                  } relative border-r border-border/60 last:border-r-0 ${
+                    isDropDay
+                      ? "bg-[var(--phase-0-tint)]/35"
+                      : isToday
+                        ? "bg-[var(--phase-0-tint)]/15"
+                        : isSabbathDay
+                          ? "bg-[var(--cat-sabbath-bg)]/20"
+                          : ""
+                  }`}
+                >
+                  {/* Hour & 30-Min Guide Lines */}
+                  {hours.map((h) => {
+                    if (h === endHour) return null;
+                    const hourTopPx = Math.round((h - startHour) * 60 * pxPerMin);
+                    const halfTopPx = Math.round(((h - startHour) * 60 + 30) * pxPerMin);
+                    return (
+                      <div key={h} aria-hidden="true" className="pointer-events-none">
+                        <div
+                          className="absolute inset-x-0 border-t border-border/60"
+                          style={{ transform: `translate3d(0, ${hourTopPx}px, 0)` }}
+                        />
+                        <div
+                          className="absolute inset-x-0 border-t border-dashed border-border/30"
+                          style={{ transform: `translate3d(0, ${halfTopPx}px, 0)` }}
+                        />
+                      </div>
+                    );
+                  })}
+
+                  {/* Sabbath Protected Sunset Zone */}
+                  {sabbathZone && sabbathZone.height > 0 && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 border-y border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)]/45"
+                      style={{
+                        transform: `translate3d(0, ${sabbathZone.top}px, 0)`,
+                        height: sabbathZone.height,
+                      }}
+                    />
+                  )}
+
+                  {/* Drop Slot Preview Indicator (when Drag Mode ON) */}
+                  {isDropDay && dropPreview && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-1 z-30 flex items-center justify-between rounded-[6px] border-2 border-dashed border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)]/80 px-2 py-1 font-mono text-[10px] font-bold text-[var(--phase-0-accent)]"
+                      style={{
+                        transform: `translate3d(0, ${Math.round(
+                          (dropPreview.startMin - startWindowMin) * pxPerMin
+                        )}px, 0)`,
+                        height: 30,
+                      }}
+                    >
+                      <span>{minutesToHHMM(dropPreview.startMin)}</span>
+                      <span>{dayName.slice(0, 3)}</span>
+                    </div>
+                  )}
+
+                  {/* Live Current-Time Line on Today's Column */}
+                  {isToday && showNowLine && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+                      style={{ transform: `translate3d(0, ${nowLineTopPx}px, 0)` }}
+                    >
+                      <span className="-ml-1 h-2 w-2 rounded-full bg-[var(--phase-0-accent)]" />
+                      <div className="h-[2px] flex-1 bg-[var(--phase-0-accent)]" />
+                    </div>
+                  )}
+
+                  {/* Positioned Activity Blocks */}
+                  {positioned.map(({ block: b, topPx, heightPx, laneIndex, laneCount }) => {
+                    const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
+                    const conflict = conflictsMap.get(b.id);
+                    const doneToday = b.completedDates?.includes(todayIso);
+                    const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
+                    const displayTitle = localizeScheduleBlockTitle(
+                      b.objectTitle,
+                      locale,
+                      b.i18nTitles,
+                      profile.gradeLabel,
+                      activeAge
+                    );
+                    const isCompact = heightPx < 54;
+                    const canDragThis = effectiveDrag && !b.isLocked;
+                    const widthPct = 100 / laneCount;
+                    const leftPct = laneIndex * widthPct;
+
+                    return (
+                      <div
+                        key={b.id}
+                        draggable={canDragThis}
+                        onDragStart={(e) => {
+                          if (!canDragThis) {
+                            e.preventDefault();
+                            return;
+                          }
+                          setDragBlockId(b.id);
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        onDragEnd={() => {
+                          setDragBlockId(null);
+                          setDropPreview(null);
+                        }}
+                        onClick={() => onOpenBlockDrawer(b, "syllabus")}
+                        style={{
+                          ...getCategoryCssVars(b.category),
+                          transform: `translate3d(0, ${topPx}px, 0)`,
+                          height: heightPx - 2,
+                          left: `calc(${leftPct}% + 3px)`,
+                          width: `calc(${widthPct}% - 6px)`,
+                        }}
+                        className={`schedule-block-card group absolute top-0 z-10 flex overflow-hidden rounded-[8px] border shadow-xs ${
+                          canDragThis ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
+                        } ${conflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
+                          doneToday ? "opacity-65" : ""
+                        } ${dimmedBySpotlight ? "opacity-30" : ""}`}
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="w-[3.5px] shrink-0"
+                          style={{ backgroundColor: meta.accentVar }}
+                        />
+
+                        <div className="flex min-w-0 flex-1 flex-col justify-between overflow-hidden px-2 py-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <div className="flex min-w-0 items-center gap-1">
+                              {canDragThis && (
+                                <GripVertical
+                                  className="h-3 w-3 shrink-0 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <button
+                                type="button"
+                                title={
+                                  canEdit
+                                    ? isId
+                                      ? "Klik untuk ubah jam (1 hari / seragam)"
+                                      : "Click to adjust time (single day / sync all)"
+                                    : t("guestReadOnlyBadge")
+                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!canEdit) {
+                                    onRequireLogin();
+                                    return;
+                                  }
+                                  onOpenTimePopover(b);
+                                }}
+                                className="cursor-pointer truncate rounded-[4px] bg-background/80 px-1 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+                              >
+                                {minutesToHHMM(b.startMin)}–{minutesToHHMM(b.endMin)}
+                              </button>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              {conflict && (
+                                <AlertTriangle
+                                  className="h-3 w-3 text-[var(--phase-3-accent)]"
+                                  aria-label={t("nearSabbath")}
+                                />
+                              )}
+                              {!isCompact && b.category !== "rest" && (
+                                <button
+                                  type="button"
+                                  aria-label={`Quiz: ${displayTitle}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenBlockDrawer(b, "quiz");
+                                  }}
+                                  className="flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)] transition-transform hover:scale-105"
+                                >
+                                  <Zap className="h-2.5 w-2.5" aria-hidden="true" />
+                                </button>
+                              )}
+                              {canEdit ? (
+                                <button
+                                  type="button"
+                                  aria-label={`${t("markDone")}: ${displayTitle}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void onToggleDoneToday(b, e.currentTarget.closest(".schedule-block-card") as HTMLElement | null);
+                                  }}
+                                  className={`flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-[4px] border transition-colors ${
+                                    doneToday
+                                      ? "border-[var(--phase-2-accent)] bg-[var(--phase-2-accent)] text-[var(--phase-on-accent)]"
+                                      : "border-border bg-background/85 text-muted-foreground hover:border-foreground hover:text-foreground"
+                                  }`}
+                                >
+                                  <Check className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden="true" />
+                                </button>
+                              ) : (
+                                <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-hidden="true" />
+                              )}
+                            </div>
+                          </div>
+
+                          <p
+                            className={`truncate text-[11px] font-bold leading-tight text-foreground ${
+                              doneToday ? "line-through" : ""
+                            }`}
+                          >
+                            {displayTitle}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,303 @@
+import type { ScheduleBlock, ScheduleCategory } from "@/types/schedule";
+
+export type TimeAdjustmentScope = "single" | "all_similar";
+
+export interface TimelineConfig {
+  startHour: number;
+  endHour: number;
+  pxPerMin: number;
+  minBlockHeightPx?: number;
+}
+
+export interface TimelinePositionedBlock {
+  block: ScheduleBlock;
+  topPx: number;
+  heightPx: number;
+  laneIndex: number;
+  laneCount: number;
+  clampedStartMin: number;
+  clampedEndMin: number;
+}
+
+export interface SimilarBlocksSummary {
+  /** All matching active blocks across the same preset (including target). */
+  allMatching: ScheduleBlock[];
+  /** Matching blocks on other days that are unlocked and safe to sync. */
+  editableOthers: ScheduleBlock[];
+  /** Matching blocks on other days that are locked and will be skipped. */
+  lockedOthers: ScheduleBlock[];
+  /** Sorted unique day indices (0=Mon .. 6=Sun) affected when choosing `all_similar`. */
+  affectedDayIndices: number[];
+}
+
+export interface TimeAdjustmentPreview {
+  valid: boolean;
+  errorCode?: "invalid_range" | "too_short" | "out_of_bounds";
+  updatedBlocks: ScheduleBlock[];
+  skippedLockedCount: number;
+  overlapClashes: Array<{
+    dayOfWeek: number;
+    targetBlockId: string;
+    clashingBlock: ScheduleBlock;
+  }>;
+}
+
+export const DEFAULT_TIMELINE_START_HOUR = 5;
+export const DEFAULT_TIMELINE_END_HOUR = 22;
+export const DEFAULT_TIMELINE_PX_PER_MIN = 0.95; // ~57px per hour — scannable 17h day without cramping
+
+/** O(1) default syllabus module count — avoids importing heavy markdown parser into board renders. */
+export function estimateDefaultModuleCount(
+  category: ScheduleCategory,
+  hasSkillSlug: boolean
+): number {
+  if (hasSkillSlug) return 4;
+  return category === "rest" || category === "play" || category === "sabbath" ? 3 : 4;
+}
+
+function normalizeMatchTitle(title: string): string {
+  return title.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * Finds all active blocks representing the same recurring activity across the week
+ * within the same `modePreset`. Matches by `catalogObjectId` first, then normalized `objectTitle`.
+ */
+export function findSimilarBlocks(
+  blocks: ScheduleBlock[],
+  target: ScheduleBlock
+): SimilarBlocksSummary {
+  const targetTitle = normalizeMatchTitle(target.objectTitle);
+  const allMatching = blocks
+    .filter((b) => {
+      if (b.deletedAt || b.modePreset !== target.modePreset) return false;
+      if (b.id === target.id) return true;
+      if (target.catalogObjectId && b.catalogObjectId) {
+        return b.catalogObjectId === target.catalogObjectId;
+      }
+      return (
+        b.category === target.category &&
+        normalizeMatchTitle(b.objectTitle) === targetTitle
+      );
+    })
+    .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startMin - b.startMin);
+
+  const others = allMatching.filter((b) => b.id !== target.id);
+  const editableOthers = others.filter((b) => !b.isLocked);
+  const lockedOthers = others.filter((b) => b.isLocked);
+
+  const daySet = new Set<number>([target.dayOfWeek]);
+  for (const b of editableOthers) daySet.add(b.dayOfWeek);
+  const affectedDayIndices = Array.from(daySet).sort((a, b) => a - b);
+
+  return {
+    allMatching,
+    editableOthers,
+    lockedOthers,
+    affectedDayIndices,
+  };
+}
+
+/**
+ * Pure planner for inline time adjustment:
+ * - `"single"`: updates only `target`.
+ * - `"all_similar"`: synchronizes `newStartMin`/`newEndMin` across `target` + every matching
+ *   unlocked activity on other days of the same preset.
+ * Also detects overlap clashes against non-target blocks on each affected day.
+ */
+export function buildTimeAdjustmentUpdates(
+  blocks: ScheduleBlock[],
+  target: ScheduleBlock,
+  newStartMin: number,
+  newEndMin: number,
+  scope: TimeAdjustmentScope,
+  nowIso: string = new Date().toISOString()
+): TimeAdjustmentPreview {
+  if (
+    !Number.isFinite(newStartMin) ||
+    !Number.isFinite(newEndMin) ||
+    newStartMin < 0 ||
+    newEndMin > 1440
+  ) {
+    return {
+      valid: false,
+      errorCode: "out_of_bounds",
+      updatedBlocks: [],
+      skippedLockedCount: 0,
+      overlapClashes: [],
+    };
+  }
+  if (newEndMin <= newStartMin) {
+    return {
+      valid: false,
+      errorCode: "invalid_range",
+      updatedBlocks: [],
+      skippedLockedCount: 0,
+      overlapClashes: [],
+    };
+  }
+  if (newEndMin - newStartMin < 10) {
+    return {
+      valid: false,
+      errorCode: "too_short",
+      updatedBlocks: [],
+      skippedLockedCount: 0,
+      overlapClashes: [],
+    };
+  }
+
+  const similar = findSimilarBlocks(blocks, target);
+  const targetsToUpdate =
+    scope === "all_similar" ? [target, ...similar.editableOthers] : [target];
+  const updatingIds = new Set(targetsToUpdate.map((b) => b.id));
+
+  const updatedBlocks: ScheduleBlock[] = targetsToUpdate.map((blk) => ({
+    ...blk,
+    startMin: Math.round(newStartMin),
+    endMin: Math.round(newEndMin),
+    version: blk.version + 1,
+    updatedAt: nowIso,
+  }));
+
+  const overlapClashes: TimeAdjustmentPreview["overlapClashes"] = [];
+  for (const upd of updatedBlocks) {
+    for (const other of blocks) {
+      if (
+        other.deletedAt ||
+        other.modePreset !== upd.modePreset ||
+        updatingIds.has(other.id) ||
+        other.dayOfWeek !== upd.dayOfWeek
+      ) {
+        continue;
+      }
+      if (other.startMin < upd.endMin && other.endMin > upd.startMin) {
+        overlapClashes.push({
+          dayOfWeek: upd.dayOfWeek,
+          targetBlockId: upd.id,
+          clashingBlock: other,
+        });
+      }
+    }
+  }
+
+  return {
+    valid: true,
+    updatedBlocks,
+    skippedLockedCount: scope === "all_similar" ? similar.lockedOthers.length : 0,
+    overlapClashes,
+  };
+}
+
+/**
+ * Computes a clean `[startHour, endHour]` timeline window covering all visible blocks
+ * while keeping a comfortable default span of 05:00–22:00.
+ */
+export function computeTimelineHourRange(blocks: ScheduleBlock[]): {
+  startHour: number;
+  endHour: number;
+} {
+  let startHour = DEFAULT_TIMELINE_START_HOUR;
+  let endHour = DEFAULT_TIMELINE_END_HOUR;
+
+  for (const b of blocks) {
+    if (b.deletedAt) continue;
+    const bStartH = Math.floor(b.startMin / 60);
+    const bEndH = Math.ceil(b.endMin / 60);
+    if (bStartH < startHour) startHour = Math.max(0, bStartH);
+    if (bEndH > endHour) endHour = Math.min(24, bEndH);
+  }
+  return { startHour, endHour };
+}
+
+/**
+ * Computes proportional vertical layout & side-by-side lane packing for overlapping blocks
+ * within a single day column on the Hourly Timeline view.
+ */
+export function computeDayTimelineLayout(
+  dayBlocks: ScheduleBlock[],
+  config: TimelineConfig
+): TimelinePositionedBlock[] {
+  const startWindowMin = config.startHour * 60;
+  const endWindowMin = config.endHour * 60;
+  const minHeight = config.minBlockHeightPx ?? 28;
+
+  const sorted = [...dayBlocks]
+    .filter((b) => !b.deletedAt && b.endMin > startWindowMin && b.startMin < endWindowMin)
+    .sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
+
+  if (sorted.length === 0) return [];
+
+  // Partition into overlap clusters so laneCount only widens inside colliding groups
+  const clusters: ScheduleBlock[][] = [];
+  let currentCluster: ScheduleBlock[] = [];
+  let clusterMaxEnd = -1;
+
+  for (const blk of sorted) {
+    if (currentCluster.length === 0 || blk.startMin < clusterMaxEnd) {
+      currentCluster.push(blk);
+      clusterMaxEnd = Math.max(clusterMaxEnd, blk.endMin);
+    } else {
+      clusters.push(currentCluster);
+      currentCluster = [blk];
+      clusterMaxEnd = blk.endMin;
+    }
+  }
+  if (currentCluster.length > 0) clusters.push(currentCluster);
+
+  const positioned: TimelinePositionedBlock[] = [];
+
+  for (const cluster of clusters) {
+    const laneEndMins: number[] = [];
+    const assigned: Array<{ block: ScheduleBlock; laneIndex: number }> = [];
+
+    for (const blk of cluster) {
+      let laneIndex = laneEndMins.findIndex((endMin) => endMin <= blk.startMin);
+      if (laneIndex === -1) {
+        laneIndex = laneEndMins.length;
+        laneEndMins.push(blk.endMin);
+      } else {
+        laneEndMins[laneIndex] = blk.endMin;
+      }
+      assigned.push({ block: blk, laneIndex });
+    }
+
+    const laneCount = Math.max(1, laneEndMins.length);
+    for (const { block, laneIndex } of assigned) {
+      const clampedStartMin = Math.max(startWindowMin, block.startMin);
+      const clampedEndMin = Math.min(endWindowMin, Math.max(clampedStartMin + 15, block.endMin));
+      const topPx = Math.round((clampedStartMin - startWindowMin) * config.pxPerMin);
+      const heightPx = Math.max(
+        minHeight,
+        Math.round((clampedEndMin - clampedStartMin) * config.pxPerMin)
+      );
+      positioned.push({
+        block,
+        topPx,
+        heightPx,
+        laneIndex,
+        laneCount,
+        clampedStartMin,
+        clampedEndMin,
+      });
+    }
+  }
+
+  return positioned;
+}
+
+/**
+ * Converts a drop Y offset (px relative to timeline body) to snapped minutes from midnight.
+ */
+export function minutesFromTimelineOffset(
+  offsetY: number,
+  startHour: number,
+  pxPerMin: number,
+  snapMinutes: number = 15,
+  durationMin: number = 30
+): number {
+  const safeOffset = Math.max(0, offsetY);
+  const rawMin = startHour * 60 + safeOffset / Math.max(0.1, pxPerMin);
+  const snapped = Math.round(rawMin / snapMinutes) * snapMinutes;
+  const maxStart = Math.max(0, 1440 - Math.max(15, durationMin));
+  return Math.max(0, Math.min(maxStart, snapped));
+}
