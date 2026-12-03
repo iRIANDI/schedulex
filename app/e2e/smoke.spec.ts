@@ -48,7 +48,7 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     await page.locator("nav").getByRole("button", { name: /Masuk|Sign In/i }).first().click();
     await page.getByRole("button", { name: /Lupa kata sandi|Forgot password/i }).click();
     await page.locator("form button[type='submit']").click();
-    await expect(page.getByRole("alert")).toContainText(/email/i);
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(/email/i);
   });
 
   test("admin, tree, pricing, and leaderboard load cleanly with zero preload warnings", async ({

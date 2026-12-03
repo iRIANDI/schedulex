@@ -45,3 +45,8 @@ next-env.d.ts
 src/lib/skills-data.ts
 
 .vercel
+
+# Playwright test artifacts
+/test-results/
+/playwright-report/
+
