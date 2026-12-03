@@ -52,6 +52,24 @@ export const TIMELINE_DENSITY_PRESETS = {
 export type TimelineDensity = keyof typeof TIMELINE_DENSITY_PRESETS;
 export const DEFAULT_TIMELINE_PX_PER_MIN = TIMELINE_DENSITY_PRESETS.comfortable; // 84px/hour — short 30m cards stay crisp & readable
 
+export type TimelineCardTier = "compact" | "snug" | "standard" | "tall";
+
+/**
+ * Classifies a rendered Timeline Jam card height (px) into 4 mathematically clip-free
+ * typographic tiers so short blocks never vertically slice wrapped titles and tall blocks
+ * top-anchor their primary content with scaled hierarchy:
+ * - `compact`  (< 52px): single horizontal row (`title` + start time + action)
+ * - `snug`     (52–77px): tight centered 2-row (`time` row + 1-line truncated title)
+ * - `standard` (78–135px): top-anchored 2-line title (+ category/duration row >= 106px)
+ * - `tall`     (>= 136px): top-anchored scaled title + category + optional notes + end-time footer
+ */
+export function resolveTimelineCardTier(cardHeightPx: number): TimelineCardTier {
+  if (cardHeightPx < 52) return "compact";
+  if (cardHeightPx < 78) return "snug";
+  if (cardHeightPx < 136) return "standard";
+  return "tall";
+}
+
 /** O(1) default syllabus module count — avoids importing heavy markdown parser into board renders. */
 export function estimateDefaultModuleCount(
   category: ScheduleCategory,

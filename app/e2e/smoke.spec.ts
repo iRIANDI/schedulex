@@ -32,27 +32,71 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     await expect(page.getByText(/Garis Waktu Proporsional/i)).toBeVisible();
     await expect(page.getByText("07:00", { exact: true })).toBeVisible();
 
-    // Verify every visible Timeline card has >= 36px readable height and visible non-empty title
-    const cardAudit = await page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-timeline-card]"));
-      const visible = cards.filter((c) => c.offsetWidth > 0 && c.offsetHeight > 0);
-      return {
-        count: visible.length,
-        minHeight: visible.reduce((m, c) => Math.min(m, c.offsetHeight), 999),
-        missingTitle: visible.filter((c) => {
-          const t = c.querySelector<HTMLElement>("[data-timeline-card-title]");
-          return !t || !t.textContent?.trim() || t.offsetHeight < 10;
-        }).length,
-      };
-    });
-    expect(cardAudit.count).toBeGreaterThan(5);
-    expect(cardAudit.minHeight).toBeGreaterThanOrEqual(36);
-    expect(cardAudit.missingTitle).toBe(0);
+    // Verify every visible Timeline card across ALL 3 zoom densities has:
+    // - >= 36px height & visible title
+    // - ZERO vertical inner overflow / clipped 2nd line
+    // - Top-anchored title on tall cards (>= 136px, never shoved to the bottom)
+    // - Zero horizontal truncation on full-width time range chips
+    for (const densityName of [/Nyaman|Comfort/i, /Ringkas|Compact/i, /Lega|Spacious/i]) {
+      const densityBtn = page.getByRole("button", { name: densityName });
+      await densityBtn.click();
+      await expect(densityBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Verify Timeline density zoom controls toggle cleanly
-    const spaciousBtn = page.getByRole("button", { name: /Lega|Spacious/i });
-    await spaciousBtn.click();
-    await expect(spaciousBtn).toHaveAttribute("aria-pressed", "true");
+      const cardAudit = await page.evaluate(() => {
+        const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-timeline-card]"));
+        const visible = cards.filter((c) => c.offsetWidth > 0 && c.offsetHeight > 0);
+        const clippedInner: string[] = [];
+        const clippedTitle: string[] = [];
+        const displacedTall: string[] = [];
+        const truncatedTime: string[] = [];
+
+        for (const c of visible) {
+          const title = c.querySelector<HTMLElement>("[data-timeline-card-title]");
+          const inner = c.querySelector<HTMLElement>("[data-timeline-card-inner]");
+          const label = title?.textContent?.trim() ?? "(missing)";
+          const cardRect = c.getBoundingClientRect();
+
+          if (!title || !label || title.offsetHeight < 10) {
+            clippedTitle.push(`missing:${label}`);
+            continue;
+          }
+
+          const titleRect = title.getBoundingClientRect();
+          if (inner && inner.scrollHeight > c.clientHeight + 1) {
+            clippedInner.push(`${label}(inner=${inner.scrollHeight}>card=${c.clientHeight})`);
+          }
+          if (titleRect.bottom > cardRect.bottom - 0.5 || titleRect.top < cardRect.top + 0.5) {
+            clippedTitle.push(
+              `${label}(titleBottom=${Math.round(titleRect.bottom)},cardBottom=${Math.round(cardRect.bottom)})`
+            );
+          }
+          if (cardRect.height >= 136 && titleRect.top - cardRect.top > 56) {
+            displacedTall.push(`${label}(offset=${Math.round(titleRect.top - cardRect.top)}px)`);
+          }
+          const laneCount = Number(c.getAttribute("data-lane-count") ?? "1");
+          const timeBtn = c.querySelector<HTMLElement>("[data-timeline-time-btn]");
+          if (laneCount === 1 && timeBtn && timeBtn.scrollWidth > timeBtn.clientWidth + 1) {
+            truncatedTime.push(`${label}(${timeBtn.textContent?.trim()})`);
+          }
+        }
+
+        return {
+          count: visible.length,
+          minHeight: visible.reduce((m, c) => Math.min(m, c.offsetHeight), 999),
+          clippedInner,
+          clippedTitle,
+          displacedTall,
+          truncatedTime,
+        };
+      });
+
+      expect(cardAudit.count).toBeGreaterThan(5);
+      expect(cardAudit.minHeight).toBeGreaterThanOrEqual(36);
+      expect(cardAudit.clippedInner).toEqual([]);
+      expect(cardAudit.clippedTitle).toEqual([]);
+      expect(cardAudit.displacedTall).toEqual([]);
+      expect(cardAudit.truncatedTime).toEqual([]);
+    }
     await page.getByRole("button", { name: /Nyaman|Comfort/i }).click();
 
     // Verify fail-closed auth on cancel payment endpoint

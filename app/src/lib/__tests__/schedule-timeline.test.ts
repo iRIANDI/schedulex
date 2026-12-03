@@ -12,6 +12,7 @@ import {
   getLocalMondayFirstDow,
   getWeekDatesForReference,
   minutesFromTimelineOffset,
+  resolveTimelineCardTier,
 } from "@/lib/schedule-timeline";
 
 function makeBlock(overrides: Partial<ScheduleBlock>): ScheduleBlock {
@@ -255,5 +256,19 @@ describe("schedule-timeline domain engine", () => {
     expect(movedBadminton.endMin - movedBadminton.startMin).toBe(120);
     // Sabbath anchor never moves
     expect(res.resolvedBlocks.find((b) => b.id === "fri-sunset")?.startMin).toBe(17 * 60 + 32);
+  });
+
+  it("classifies rendered timeline card heights into 4 clip-free typographic tiers", () => {
+    expect(resolveTimelineCardTier(36)).toBe("compact");
+    expect(resolveTimelineCardTier(51)).toBe("compact");
+    expect(resolveTimelineCardTier(52)).toBe("snug");
+    expect(resolveTimelineCardTier(61)).toBe("snug"); // 45m Tidur Siang at Comfortable zoom
+    expect(resolveTimelineCardTier(77)).toBe("snug");
+    expect(resolveTimelineCardTier(78)).toBe("standard");
+    expect(resolveTimelineCardTier(82)).toBe("standard"); // 60m activity at Comfortable zoom
+    expect(resolveTimelineCardTier(135)).toBe("standard");
+    expect(resolveTimelineCardTier(136)).toBe("tall");
+    expect(resolveTimelineCardTier(166)).toBe("tall"); // 2h Les Berenang
+    expect(resolveTimelineCardTier(418)).toBe("tall"); // 5h Sekolah · Kelas 4
   });
 });

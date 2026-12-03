@@ -29,6 +29,7 @@ import {
   computeTimelineHourRange,
   formatShortDayDate,
   minutesFromTimelineOffset,
+  resolveTimelineCardTier,
   TIMELINE_DENSITY_PRESETS,
   type TimelineDensity,
 } from "@/lib/schedule-timeline";
@@ -528,7 +529,7 @@ export function ScheduleTimelineView({
                     </div>
                   )}
 
-                  {/* Positioned Activity Blocks (3-Tier Title-First Readable Anatomy) */}
+                  {/* Positioned Activity Blocks (4-Tier Mathematically Clip-Free Dynamic Anatomy) */}
                   {positioned.map(({ block: b, topPx, heightPx, laneIndex, laneCount }) => {
                     const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
                     const CatIcon = meta.icon;
@@ -544,20 +545,50 @@ export function ScheduleTimelineView({
                     );
                     const durationMin = Math.max(15, b.endMin - b.startMin);
                     const cardHeight = Math.max(36, heightPx - 2);
-                    const isCompactRow = cardHeight < 58;
-                    const isSpacious = cardHeight >= 96;
+                    const cardTier = resolveTimelineCardTier(cardHeight);
                     const isNarrowLane = laneCount > 1;
                     const canDragThis = effectiveDrag && !b.isLocked;
                     const widthPct = 100 / laneCount;
                     const leftPct = laneIndex * widthPct;
                     const timeRangeText = `${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)}`;
-                    const fullTooltip = `${displayTitle} (${timeRangeText}, ${formatDurationBadge(durationMin, isId)})`;
+                    const durationLabel = formatDurationBadge(durationMin, isId);
+                    const fullTooltip = `${displayTitle} (${timeRangeText}, ${durationLabel})`;
+                    const timeButtonTitle = canEdit
+                      ? isId
+                        ? "Klik untuk ubah jam (1 hari / seragam)"
+                        : "Click to adjust time (single day / sync all)"
+                      : t("guestReadOnlyBadge");
+
+                    const showCategoryRow =
+                      !isNarrowLane && (cardTier === "tall" || cardHeight >= 106);
+                    const showNotesPreview =
+                      !isNarrowLane &&
+                      cardTier === "tall" &&
+                      cardHeight >= 230 &&
+                      Boolean(b.notes?.trim());
+                    const showTallFooter = !isNarrowLane && cardTier === "tall" && cardHeight >= 180;
+                    const showQuizAction =
+                      !isNarrowLane &&
+                      b.category !== "rest" &&
+                      (cardTier === "standard" ||
+                        cardTier === "tall" ||
+                        (cardTier === "snug" && cardHeight >= 60));
+
+                    const titleSizeClass =
+                      cardTier === "snug"
+                        ? "truncate text-[11px] leading-[1.25]"
+                        : cardTier === "standard"
+                          ? "line-clamp-2 text-[12px] leading-[1.25]"
+                          : cardHeight >= 220
+                            ? "line-clamp-2 text-[13.5px] leading-[1.25] tracking-[-0.01em]"
+                            : "line-clamp-2 text-[12.5px] leading-[1.25] tracking-[-0.01em]";
 
                     return (
                       <div
                         key={b.id}
                         data-timeline-card
-                        data-card-tier={isCompactRow ? "compact" : isSpacious ? "spacious" : "medium"}
+                        data-card-tier={cardTier}
+                        data-lane-count={laneCount}
                         title={fullTooltip}
                         draggable={canDragThis}
                         onDragStart={(e) => {
@@ -575,20 +606,23 @@ export function ScheduleTimelineView({
                         onClick={() => onOpenBlockDrawer(b, "syllabus")}
                         style={{
                           ...getCategoryCssVars(b.category),
-                          transform: `translate3d(0, ${topPx}px, 0)`,
+                          top: topPx,
                           height: cardHeight,
                           left: `calc(${leftPct}% + 3px)`,
                           width: `calc(${widthPct}% - 6px)`,
                         }}
-                        className={`schedule-block-card group absolute top-0 z-10 flex overflow-hidden rounded-[8px] border shadow-xs hover:z-30 focus-within:z-30 ${
+                        className={`schedule-block-card group absolute z-10 flex overflow-hidden rounded-[8px] border shadow-xs hover:z-30 focus-within:z-30 ${
                           canDragThis ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
                         } ${conflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
                           doneToday ? "opacity-65" : ""
                         } ${dimmedBySpotlight ? "opacity-30" : ""}`}
                       >
-                        {isCompactRow ? (
-                          /* Tier 1 — Compact Single-Line (15–35 min): Title FIRST so short blocks stay 100% readable */
-                          <div className="flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2">
+                        {cardTier === "compact" ? (
+                          /* Tier 1 — Compact (< 52px, e.g. 15–35m): Single centered row, title-first */
+                          <div
+                            data-timeline-card-inner
+                            className="flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2"
+                          >
                             {canDragThis && (
                               <GripVertical
                                 className="h-3 w-3 shrink-0 text-muted-foreground"
@@ -597,7 +631,7 @@ export function ScheduleTimelineView({
                             )}
                             <p
                               data-timeline-card-title
-                              className={`min-w-0 flex-1 truncate text-[11.5px] font-bold leading-tight text-foreground ${
+                              className={`min-w-0 flex-1 truncate text-[11px] font-bold leading-none text-foreground ${
                                 doneToday ? "line-through" : ""
                               }`}
                             >
@@ -606,13 +640,8 @@ export function ScheduleTimelineView({
                             {!isNarrowLane && (
                               <button
                                 type="button"
-                                title={
-                                  canEdit
-                                    ? isId
-                                      ? "Klik untuk ubah jam (1 hari / seragam)"
-                                      : "Click to adjust time (single day / sync all)"
-                                    : t("guestReadOnlyBadge")
-                                }
+                                data-timeline-time-btn
+                                title={timeButtonTitle}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (!canEdit) {
@@ -656,9 +685,19 @@ export function ScheduleTimelineView({
                             )}
                           </div>
                         ) : (
-                          /* Tier 2 (45–65m) & Tier 3 (75m+): Generous multi-row anatomy with zero title clipping */
-                          <div className="flex min-w-0 flex-1 flex-col justify-between overflow-hidden px-2.5 py-1.5">
-                            <div className="flex items-center justify-between gap-1">
+                          /* Tier 2 (snug 52–77px), Tier 3 (standard 78–135px), Tier 4 (tall >= 136px) */
+                          <div
+                            data-timeline-card-inner
+                            className={`flex h-full min-w-0 flex-1 flex-col overflow-hidden ${
+                              cardTier === "snug"
+                                ? "justify-center gap-0.5 px-2 py-1"
+                                : cardTier === "standard"
+                                  ? "justify-start gap-1 px-2 py-1.5"
+                                  : "justify-start gap-1.5 px-2.5 py-2"
+                            }`}
+                          >
+                            {/* Row 1: Time Range Chip + Compact Action Controls (duration moved out so time never truncates) */}
+                            <div className="flex shrink-0 items-center justify-between gap-1">
                               <div className="flex min-w-0 items-center gap-1">
                                 {canDragThis && (
                                   <GripVertical
@@ -668,13 +707,8 @@ export function ScheduleTimelineView({
                                 )}
                                 <button
                                   type="button"
-                                  title={
-                                    canEdit
-                                      ? isId
-                                        ? "Klik untuk ubah jam (1 hari / seragam)"
-                                        : "Click to adjust time (single day / sync all)"
-                                      : t("guestReadOnlyBadge")
-                                  }
+                                  data-timeline-time-btn
+                                  title={timeButtonTitle}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     if (!canEdit) {
@@ -683,25 +717,20 @@ export function ScheduleTimelineView({
                                     }
                                     onOpenTimePopover(b);
                                   }}
-                                  className="cursor-pointer truncate rounded-[4px] bg-background/85 px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+                                  className="min-w-0 cursor-pointer truncate rounded-[4px] bg-background/85 px-1 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
                                 >
                                   {isNarrowLane ? minutesToHHMM(b.startMin) : timeRangeText}
                                 </button>
-                                {isSpacious && !isNarrowLane && (
-                                  <span className="shrink-0 font-mono text-[9.5px] font-semibold tabular-nums text-muted-foreground">
-                                    {formatDurationBadge(durationMin, isId)}
-                                  </span>
-                                )}
                               </div>
 
-                              <div className="flex shrink-0 items-center gap-1">
+                              <div className="flex shrink-0 items-center gap-0.5">
                                 {conflict && (
                                   <AlertTriangle
-                                    className="h-3 w-3 text-[var(--phase-3-accent)]"
+                                    className="mr-0.5 h-3 w-3 text-[var(--phase-3-accent)]"
                                     aria-label={t("nearSabbath")}
                                   />
                                 )}
-                                {!isNarrowLane && b.category !== "rest" && (
+                                {showQuizAction && (
                                   <button
                                     type="button"
                                     aria-label={`Quiz: ${displayTitle}`}
@@ -739,16 +768,19 @@ export function ScheduleTimelineView({
                               </div>
                             </div>
 
-                            <div className="mt-1 space-y-1">
-                              <p
-                                data-timeline-card-title
-                                className={`line-clamp-2 text-[12px] font-bold leading-snug text-foreground ${
-                                  doneToday ? "line-through" : ""
-                                }`}
-                              >
-                                {displayTitle}
-                              </p>
-                              {isSpacious && !isNarrowLane && (
+                            {/* Row 2: Top-Anchored Primary Title (scaled & clamped dynamically by height tier) */}
+                            <p
+                              data-timeline-card-title
+                              className={`shrink-0 font-bold text-foreground ${titleSizeClass} ${
+                                doneToday ? "line-through" : ""
+                              }`}
+                            >
+                              {displayTitle}
+                            </p>
+
+                            {/* Row 3: Category Badge (+ inline duration when no bottom footer is shown) */}
+                            {showCategoryRow && (
+                              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                                 <span
                                   className="inline-flex max-w-full items-center gap-1 truncate rounded-[5px] px-1.5 py-0.5 text-[9.5px] font-bold leading-none"
                                   style={{
@@ -759,8 +791,33 @@ export function ScheduleTimelineView({
                                   <CatIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                                   <span className="truncate">{t(`cat_${b.category}`)}</span>
                                 </span>
-                              )}
-                            </div>
+                                {!showTallFooter && (
+                                  <span className="shrink-0 font-mono text-[9.5px] font-semibold leading-none tabular-nums text-muted-foreground">
+                                    {durationLabel}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Row 4: Quiet Contextual Note Preview for Extra-Tall Anchor Blocks */}
+                            {showNotesPreview && (
+                              <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                                {b.notes}
+                              </p>
+                            )}
+
+                            {/* Bottom Metadata Anchor Footer for Tall Multi-Hour Blocks (>= 180px) */}
+                            {showTallFooter && (
+                              <div
+                                data-timeline-card-footer
+                                className="mt-auto flex shrink-0 items-center justify-between gap-1 border-t border-border/45 pt-1.5 font-mono text-[10px] font-medium leading-none tabular-nums text-muted-foreground"
+                              >
+                                <span className="truncate">
+                                  {isId ? "Selesai" : "Ends"} {minutesToHHMM(b.endMin)}
+                                </span>
+                                <span className="shrink-0 font-semibold">{durationLabel}</span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
