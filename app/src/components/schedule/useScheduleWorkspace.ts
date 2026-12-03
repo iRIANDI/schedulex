@@ -29,8 +29,11 @@ import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
 import {
   computeWeeklySabbathWindow,
   evaluateBlockAgainstSabbath,
+  formatTimezoneShort,
   hhmmToMinutes,
   minutesToHHMM,
+  reconcileProfileCityCoordinates,
+  syncSabbathSunsetBlocks,
 } from "@/lib/sunset-sabbath";
 import {
   getAllProfilesLocal,
@@ -194,6 +197,7 @@ export function useScheduleWorkspace(
   const [dragModeEnabled, setDragModeEnabled] = useState(false);
   const [timePopoverBlockId, setTimePopoverBlockId] = useState<string | null>(null);
   const autoSequencedKeyRef = useRef<string>("");
+  const sunsetSyncedKeyRef = useRef<string>("");
 
   useEffect(() => {
     try {
@@ -334,9 +338,14 @@ export function useScheduleWorkspace(
   const activeAge = Math.min(99, Math.max(4, realAge + simulatedAgeOffset));
   const activeAgeBand = useMemo(() => getAgeBandForAge(activeAge), [activeAge]);
 
-  const sabbathWindow = useMemo(
-    () => computeWeeklySabbathWindow(new Date(), profile),
+  const effectiveProfile = useMemo(
+    () => reconcileProfileCityCoordinates(profile),
     [profile]
+  );
+
+  const sabbathWindow = useMemo(
+    () => computeWeeklySabbathWindow(new Date(), effectiveProfile),
+    [effectiveProfile]
   );
 
   const visibleBlocks = useMemo(
@@ -743,39 +752,58 @@ export function useScheduleWorkspace(
         description: tt("profileCreatedDesc", { name: next.displayName }),
       });
     } else {
-      setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
-      setProfile(next);
-      const formattedNextGrade = formatUserGradeLabel(next.gradeLabel, "id");
+      const reconciled = reconcileProfileCityCoordinates(next);
+      setProfiles((prev) => prev.map((p) => (p.id === reconciled.id ? reconciled : p)));
+      setProfile(reconciled);
+
+      const nowIso = new Date().toISOString();
+      const batchById = new Map<string, ScheduleBlock>();
+      let workingBlocks = [...blocksRef.current];
+
+      // 1. Sync school block titles when grade label changes
+      const formattedNextGrade = formatUserGradeLabel(reconciled.gradeLabel, "id");
       if (formattedNextGrade) {
-        const nowIso = new Date().toISOString();
-        const updatedSchools = blocksRef.current
-          .filter((b) => !b.deletedAt && b.category === "school")
-          .map((b) => {
-            const win = next.schoolWindows.find((w) => w.dayOfWeek === b.dayOfWeek);
-            const prefix = win?.label || (b.dayOfWeek === 4 ? "Sekolah (Jumat)" : "Sekolah");
-            const expectedTitle = `${prefix} · ${formattedNextGrade}`;
-            if (b.objectTitle === expectedTitle) return null;
-            return {
-              ...b,
-              objectTitle: expectedTitle,
-              i18nTitles: undefined,
-              version: b.version + 1,
-              updatedAt: nowIso,
-            };
-          })
-          .filter((b): b is NonNullable<typeof b> => b !== null);
-        if (updatedSchools.length > 0) {
-          await saveBlocksBatchOfflineFirst(updatedSchools, user?.id);
-          setBlocks((prev) => {
-            const map = new Map(prev.map((x) => [x.id, x]));
-            for (const s of updatedSchools) map.set(s.id, s);
-            return Array.from(map.values());
-          });
-        }
+        workingBlocks = workingBlocks.map((b) => {
+          if (b.deletedAt || b.category !== "school") return b;
+          const win = reconciled.schoolWindows.find((w) => w.dayOfWeek === b.dayOfWeek);
+          const prefix = win?.label || (b.dayOfWeek === 4 ? "Sekolah (Jumat)" : "Sekolah");
+          const expectedTitle = `${prefix} · ${formattedNextGrade}`;
+          if (b.objectTitle === expectedTitle) return b;
+          const updated: ScheduleBlock = {
+            ...b,
+            objectTitle: expectedTitle,
+            i18nTitles: undefined,
+            version: b.version + 1,
+            updatedAt: nowIso,
+          };
+          batchById.set(updated.id, updated);
+          return updated;
+        });
       }
+
+      // 2. Sync Friday/Saturday Sabbath Sunset blocks to the selected city's true astronomical sunset
+      const nextSunsetWin = computeWeeklySabbathWindow(new Date(), reconciled);
+      const sunsetSync = syncSabbathSunsetBlocks(workingBlocks, nextSunsetWin, reconciled, nowIso);
+      if (sunsetSync.changedBlocks.length > 0) {
+        workingBlocks = sunsetSync.nextBlocks;
+        for (const sb of sunsetSync.changedBlocks) batchById.set(sb.id, sb);
+      }
+
+      if (batchById.size > 0) {
+        const toSave = Array.from(batchById.values());
+        await saveBlocksBatchOfflineFirst(toSave, user?.id);
+        setBlocks(workingBlocks);
+      }
+
+      const tzShort = formatTimezoneShort(reconciled.tzOffsetHours);
+      const sunsetSummary =
+        sunsetSync.changedBlocks.length > 0
+          ? `${reconciled.cityName} — Sunset Jumat ${minutesToHHMM(nextSunsetWin.fridaySunsetMin)} ${tzShort}, Sabtu ${minutesToHHMM(nextSunsetWin.saturdaySunsetMin)} ${tzShort}`
+          : reconciled.displayName;
+
       notify.updated(tt("profileSaved"), {
-        id: `profile-save-${next.id}`,
-        description: next.displayName,
+        id: `profile-save-${reconciled.id}`,
+        description: sunsetSummary,
       });
     }
     const pending = await getPendingOutbox();
@@ -802,15 +830,31 @@ export function useScheduleWorkspace(
       triggerLoginModal();
       return;
     }
-    const next: LearnerProfile = {
+    const next = reconcileProfileCityCoordinates({
       ...profile,
       ...patch,
       version: profile.version + 1,
       updatedAt: new Date().toISOString(),
-    };
+    });
     setProfile(next);
     setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
     await saveProfileOfflineFirst(next, user?.id);
+
+    if (
+      patch.cityName !== undefined ||
+      patch.latitude !== undefined ||
+      patch.longitude !== undefined ||
+      patch.tzOffsetHours !== undefined ||
+      patch.sabbathEnabled !== undefined
+    ) {
+      const nextWin = computeWeeklySabbathWindow(new Date(), next);
+      const sync = syncSabbathSunsetBlocks(blocksRef.current, nextWin, next);
+      if (sync.changedBlocks.length > 0) {
+        await saveBlocksBatchOfflineFirst(sync.changedBlocks, user?.id);
+        setBlocks(sync.nextBlocks);
+      }
+    }
+
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
   };
@@ -1200,6 +1244,54 @@ export function useScheduleWorkspace(
     user?.id,
   ]);
 
+  // Self-healing: automatically align legacy/seasonal Sabbath Sunset blocks to the profile's true city & timezone
+  useEffect(() => {
+    if (!workspaceReady || !canEdit || !effectiveProfile.sabbathEnabled || blocks.length === 0) {
+      return;
+    }
+    const syncKey = `${effectiveProfile.id}:${effectiveProfile.cityName}:${sabbathWindow.fridayDate}:${sabbathWindow.fridaySunsetMin}`;
+    if (sunsetSyncedKeyRef.current === syncKey) return;
+
+    const previewSync = syncSabbathSunsetBlocks(blocks, sabbathWindow, effectiveProfile);
+    if (previewSync.changedBlocks.length === 0) {
+      sunsetSyncedKeyRef.current = syncKey;
+      return;
+    }
+
+    sunsetSyncedKeyRef.current = syncKey;
+    const id = window.setTimeout(() => {
+      void (async () => {
+        await saveBlocksBatchOfflineFirst(previewSync.changedBlocks, user?.id ?? null);
+        const changedMap = new Map(previewSync.changedBlocks.map((b) => [b.id, b]));
+        setBlocks((prev) => prev.map((x) => changedMap.get(x.id) ?? x));
+        const pending = await getPendingOutbox();
+        setPendingSyncCount(pending.length);
+        const tzShort = formatTimezoneShort(effectiveProfile.tzOffsetHours);
+        notify.updated(
+          locale === "id"
+            ? `Jam Sunset Sabat disinkronkan ke ${effectiveProfile.cityName}`
+            : `Sabbath Sunset synced to ${effectiveProfile.cityName}`,
+          {
+            id: "sabbath-sunset-sync",
+            description:
+              locale === "id"
+                ? `Jumat ${minutesToHHMM(sabbathWindow.fridaySunsetMin)} ${tzShort} · Sabtu ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)} ${tzShort}`
+                : `Fri ${minutesToHHMM(sabbathWindow.fridaySunsetMin)} ${tzShort} · Sat ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)} ${tzShort}`,
+          }
+        );
+      })();
+    }, 100);
+    return () => window.clearTimeout(id);
+  }, [
+    workspaceReady,
+    canEdit,
+    effectiveProfile,
+    sabbathWindow,
+    blocks,
+    locale,
+    user?.id,
+  ]);
+
   // Automatically sequence legacy same-day colliding blocks ONCE per (profile, preset) load
   useEffect(() => {
     if (!workspaceReady || !canEdit || sameDayOverlapCount === 0) return;
@@ -1208,7 +1300,7 @@ export function useScheduleWorkspace(
     autoSequencedKeyRef.current = key;
     const id = window.setTimeout(() => {
       void handleAutoSequenceOverlaps();
-    }, 180);
+    }, 320);
     return () => window.clearTimeout(id);
   }, [workspaceReady, canEdit, sameDayOverlapCount, profile.id, modePreset, handleAutoSequenceOverlaps]);
 
@@ -1838,7 +1930,7 @@ export function useScheduleWorkspace(
     days,
     workspaceReady,
     profiles,
-    profile,
+    profile: effectiveProfile,
     blocks,
     visibleBlocks,
     syllabusMap,

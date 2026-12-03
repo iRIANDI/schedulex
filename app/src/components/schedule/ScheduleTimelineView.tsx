@@ -21,7 +21,7 @@ import type {
   ScheduleCategory,
   SunsetWindow,
 } from "@/types/schedule";
-import { minutesToHHMM } from "@/lib/sunset-sabbath";
+import { formatTimezoneShort, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import {
@@ -32,14 +32,6 @@ import {
   TIMELINE_DENSITY_PRESETS,
   type TimelineDensity,
 } from "@/lib/schedule-timeline";
-
-function formatTimezoneShort(offsetHours: number | undefined): string {
-  if (offsetHours === 7) return "WIB";
-  if (offsetHours === 8) return "WITA";
-  if (offsetHours === 9) return "WIT";
-  const n = Number.isFinite(offsetHours) ? Number(offsetHours) : 7;
-  return `UTC${n >= 0 ? `+${n}` : n}`;
-}
 
 function formatDurationBadge(durationMin: number, isId: boolean): string {
   const h = Math.floor(durationMin / 60);

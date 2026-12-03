@@ -16,7 +16,13 @@ import {
 import type { LearnerProfile, PreferredAiStyle } from "@/types/schedule";
 import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
 import { formatUserGradeLabel, localizeAgeBand } from "@/lib/schedule-i18n";
-import { CITY_PRESETS } from "@/lib/sunset-sabbath";
+import {
+  CITY_PRESETS,
+  computeWeeklySabbathWindow,
+  formatTimezoneShort,
+  minutesToHHMM,
+} from "@/lib/sunset-sabbath";
+import { Sunrise } from "lucide-react";
 import { createInitialLearnerProfile } from "@/lib/schedule-defaults";
 import { generateUlid } from "@/lib/ulid";
 import { ActionButton } from "@/components/ui/action-button";
@@ -74,6 +80,9 @@ export function ProfileManagerModal({
 
   const computedAge = calculateAgeYears(editing.birthDate);
   const computedBand = localizeAgeBand(getAgeBandForAge(computedAge).key, locale);
+  const previewSunset = computeWeeklySabbathWindow(new Date(), editing);
+  const previewTzShort = formatTimezoneShort(editing.tzOffsetHours);
+  const isId = locale === "id";
 
   const startNew = () => {
     setIsCreating(true);
@@ -329,77 +338,95 @@ export function ProfileManagerModal({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
-                  <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  {t("cityLabel")}
-                </label>
-                <select
-                  value={
-                    CITY_PRESETS.find((c) => c.label === editing.cityName)?.id ?? "manado"
-                  }
-                  onChange={(e) => {
-                    const city = CITY_PRESETS.find((c) => c.id === e.target.value);
-                    if (city) {
+            <div className="space-y-3 border-t border-border pt-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
+                    <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    {t("cityLabel")}
+                  </label>
+                  <select
+                    value={
+                      CITY_PRESETS.find((c) => c.label === editing.cityName)?.id ?? "manado"
+                    }
+                    onChange={(e) => {
+                      const city = CITY_PRESETS.find((c) => c.id === e.target.value);
+                      if (city) {
+                        setEditing({
+                          ...editing,
+                          cityName: city.label,
+                          timezone: city.timezone,
+                          tzOffsetHours: city.tzOffsetHours,
+                          latitude: city.latitude,
+                          longitude: city.longitude,
+                        });
+                      }
+                    }}
+                    className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-medium text-foreground"
+                  >
+                    {CITY_PRESETS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div
+                    data-profile-sunset-preview
+                    className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/55 px-3 py-2 text-[11px]"
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--phase-3-accent)]">
+                      <Sunrise className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {isId
+                        ? `Sunset minggu ini: Jumat ${minutesToHHMM(previewSunset.fridaySunsetMin)} ${previewTzShort} | Sabtu ${minutesToHHMM(previewSunset.saturdaySunsetMin)} ${previewTzShort}`
+                        : `This week's sunset: Fri ${minutesToHHMM(previewSunset.fridaySunsetMin)} ${previewTzShort} | Sat ${minutesToHHMM(previewSunset.saturdaySunsetMin)} ${previewTzShort}`}
+                    </span>
+                    <span className="font-mono text-[10.5px] text-muted-foreground">
+                      {isId
+                        ? `Persiapan ${minutesToHHMM(previewSunset.prepStartMin)} ${previewTzShort}`
+                        : `Prep ${minutesToHHMM(previewSunset.prepStartMin)} ${previewTzShort}`}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
+                    <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    {t("sleepTargetLabel")}
+                  </label>
+                  <input
+                    type="number"
+                    min={6}
+                    max={12}
+                    step={0.5}
+                    value={editing.targetSleepHours}
+                    onChange={(e) =>
                       setEditing({
                         ...editing,
-                        cityName: city.label,
-                        timezone: city.timezone,
-                        tzOffsetHours: city.tzOffsetHours,
-                        latitude: city.latitude,
-                        longitude: city.longitude,
-                      });
+                        targetSleepHours: Math.max(6, Math.min(12, Number(e.target.value) || 9)),
+                      })
                     }
-                  }}
-                  className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
-                >
-                  {CITY_PRESETS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
-                  <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  {t("sleepTargetLabel")}
-                </label>
-                <input
-                  type="number"
-                  min={6}
-                  max={12}
-                  step={0.5}
-                  value={editing.targetSleepHours}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      targetSleepHours: Math.max(6, Math.min(12, Number(e.target.value) || 9)),
-                    })
-                  }
-                  className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
-                />
-              </div>
-              <div>
-                <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
-                  <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  {t("sabbathBufferLabel")}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={120}
-                  step={5}
-                  value={editing.sabbathBufferMin}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      sabbathBufferMin: Math.max(0, Math.min(120, Number(e.target.value) || 30)),
-                    })
-                  }
-                  className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
-                />
+                    className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
+                    <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    {t("sabbathBufferLabel")}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={120}
+                    step={5}
+                    value={editing.sabbathBufferMin}
+                    onChange={(e) =>
+                      setEditing({
+                        ...editing,
+                        sabbathBufferMin: Math.max(0, Math.min(120, Number(e.target.value) || 30)),
+                      })
+                    }
+                    className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
               </div>
             </div>
 

@@ -31,7 +31,13 @@ import {
 import { formatUserGradeLabel, localizeAgeBand, localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { autoTranslateTier1 } from "@/lib/bilingual-translate";
-import { CITY_PRESETS, hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
+import {
+  CITY_PRESETS,
+  computeWeeklySabbathWindow,
+  formatTimezoneShort,
+  hhmmToMinutes,
+  minutesToHHMM,
+} from "@/lib/sunset-sabbath";
 import { createCustomCatalogObject } from "@/lib/catalog-builder";
 import {
   createDefaultSchoolWindows,
@@ -445,6 +451,22 @@ export function ScheduleOnboardingWizard({
                     </option>
                   ))}
                 </select>
+                {(() => {
+                  const preview = computeWeeklySabbathWindow(new Date(), {
+                    latitude: selectedCity.latitude,
+                    longitude: selectedCity.longitude,
+                    tzOffsetHours: selectedCity.tzOffsetHours,
+                    sabbathStartDow: 4,
+                    sabbathEndDow: 5,
+                    sabbathBufferMin: 30,
+                  });
+                  const tz = formatTimezoneShort(selectedCity.tzOffsetHours);
+                  return (
+                    <p className="mt-1 font-mono text-[10px] text-[var(--phase-3-accent)]">
+                      Sunset {minutesToHHMM(preview.fridaySunsetMin)} {tz}
+                    </p>
+                  );
+                })()}
               </div>
             </div>
 

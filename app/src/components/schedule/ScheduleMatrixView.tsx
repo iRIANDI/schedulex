@@ -24,7 +24,7 @@ import type {
   ScheduleCategory,
   SunsetWindow,
 } from "@/types/schedule";
-import { minutesToHHMM } from "@/lib/sunset-sabbath";
+import { formatTimezoneShort, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import { estimateDefaultModuleCount, formatShortDayDate } from "@/lib/schedule-timeline";
@@ -89,6 +89,7 @@ export function ScheduleMatrixView({
   const [dragOverDay, setDragOverDay] = useState<number | null>(null);
 
   const effectiveDrag = canEdit && dragModeEnabled;
+  const tzShort = formatTimezoneShort(profile.tzOffsetHours);
 
   return (
     <section ref={boardRef} className="grid grid-cols-1 gap-3 lg:grid-cols-7">
@@ -172,14 +173,17 @@ export function ScheduleMatrixView({
                 ) : (
                   <>
                     {dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
-                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]">
+                      <span
+                        title={`Sunset ${profile.cityName}: ${minutesToHHMM(sabbathWindow.fridaySunsetMin)} ${tzShort}`}
+                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]"
+                      >
                         <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
                         {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
                       </span>
                     )}
                     {isSabbathDay && (
                       <span
-                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                        title={`${t("sabbathTag")} (${profile.cityName}) ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)} ${tzShort}`}
                         className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-sabbath-accent)]"
                       >
                         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
@@ -214,14 +218,17 @@ export function ScheduleMatrixView({
                       </span>
                     )}
                     {isToday && dayIdx === profile.sabbathStartDow && profile.sabbathEnabled && (
-                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]">
+                      <span
+                        title={`Sunset ${profile.cityName}: ${minutesToHHMM(sabbathWindow.fridaySunsetMin)} ${tzShort}`}
+                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-finance_biz-border)] bg-[var(--cat-finance_biz-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-finance_biz-accent)]"
+                      >
                         <Sunrise className="h-2.5 w-2.5" aria-hidden="true" />
                         {minutesToHHMM(sabbathWindow.fridaySunsetMin)}
                       </span>
                     )}
                     {isToday && isSabbathDay && (
                       <span
-                        title={`${t("sabbathTag")} ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)}`}
+                        title={`${t("sabbathTag")} (${profile.cityName}) ${minutesToHHMM(sabbathWindow.saturdaySunsetMin)} ${tzShort}`}
                         className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[var(--cat-sabbath-border)] bg-[var(--cat-sabbath-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--cat-sabbath-accent)]"
                       >
                         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
