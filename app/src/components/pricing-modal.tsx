@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import {
@@ -25,6 +25,11 @@ import { ActionButton } from "@/components/ui/action-button";
 import { animateSurfaceEntrance } from "@/lib/motion";
 import { notify } from "@/components/ui/toast";
 import { useTranslations } from "next-intl";
+import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  FOCUS_RECHECK_MIN_GAP_MS,
+  getNextPaymentPollDelayMs,
+} from "@/lib/payment-sync";
 
 interface LivePrices {
   basicMonthlyIdr: number;
@@ -95,31 +100,75 @@ export function QrisCheckoutView({
   const [secondsLeft, setSecondsLeft] = useState(() =>
     Math.max(0, Math.ceil((deadlineClientMs - Date.now()) / 1000))
   );
+  const inFlightRef = useRef(false);
+  const paidAnnouncedRef = useRef(false);
+  const lastSyncMsRef = useRef(0);
+  const pollAttemptRef = useRef(0);
 
-  const pollStatus = async () => {
-    setChecking(true);
-    try {
-      const res = await fetch(
-        `/api/payments/status?orderCode=${encodeURIComponent(order.orderCode)}`,
-        { cache: "no-store" }
-      );
-      if (res.ok) {
+  const announcePaidOnce = useCallback(() => {
+    if (paidAnnouncedRef.current) return;
+    paidAnnouncedRef.current = true;
+    notify.reward(tt("paymentConfirmed"), {
+      id: `pay-${order.orderCode}`,
+      description: tt("paymentConfirmedDesc"),
+    });
+    onPaid();
+  }, [onPaid, order.orderCode, tt]);
+
+  const syncStatus = useCallback(
+    async (opts?: { manual?: boolean; force?: boolean }) => {
+      const isManual = Boolean(opts?.manual);
+      const shouldForce = Boolean(opts?.force || isManual);
+      if (inFlightRef.current) return null;
+      inFlightRef.current = true;
+      if (isManual) setChecking(true);
+
+      try {
+        const forceQuery = shouldForce ? "&force=1" : "";
+        const res = await fetch(
+          `/api/payments/status?orderCode=${encodeURIComponent(order.orderCode)}${forceQuery}`,
+          { cache: "no-store" }
+        );
+        lastSyncMsRef.current = Date.now();
+        if (!res.ok) {
+          if (isManual) {
+            notify.error(tt("networkError"), { id: `pay-err-${order.orderCode}` });
+          }
+          return null;
+        }
         const json = (await res.json()) as { status?: QrisOrderState["status"] };
-        if (json.status) {
-          setStatus(json.status);
-          if (json.status === "paid") {
-            notify.reward(tt("paymentConfirmed"), {
-              id: `pay-${order.orderCode}`,
-              description: tt("paymentConfirmedDesc"),
-            });
-            onPaid();
+        const nextStatus = json.status ?? null;
+        if (nextStatus) {
+          setStatus(nextStatus);
+          if (nextStatus === "paid") {
+            announcePaidOnce();
+          } else if (isManual && nextStatus === "pending") {
+            notify.info(
+              isId ? "Pembayaran belum terdeteksi" : "Payment not detected yet",
+              {
+                id: `pay-pending-${order.orderCode}`,
+                description: isId
+                  ? "Jika Anda baru saja menyelesaikan transfer, tunggu beberapa detik lalu cek lagi — webhook juga mengaktifkan otomatis."
+                  : "If you just completed payment, wait a few seconds and check again — webhooks also activate automatically.",
+              }
+            );
           }
         }
+        return nextStatus;
+      } catch {
+        if (isManual) {
+          notify.error(tt("networkError"), { id: `pay-err-${order.orderCode}` });
+        }
+        return null;
+      } finally {
+        inFlightRef.current = false;
+        if (isManual) setChecking(false);
       }
-    } finally {
-      setChecking(false);
-    }
-  };
+    },
+    [announcePaidOnce, isId, order.orderCode, tt]
+  );
+
+  const handleManualCheck = () => syncStatus({ manual: true, force: true });
 
   const handleCancelOrder = async () => {
     setCancelling(true);
@@ -151,30 +200,146 @@ export function QrisCheckoutView({
   // Live 1-second countdown — auto-expires cleanly at 00:00 (Anti-Hold-Forever!)
   useEffect(() => {
     if (status !== "pending" || !order.connected) return;
+    let expiryTriggered = false;
     const tick = () => {
       const rem = Math.max(0, Math.ceil((deadlineClientMs - Date.now()) / 1000));
       setSecondsLeft(rem);
-      if (rem <= 0) {
-        setStatus("expired");
-        void fetch(`/api/payments/status?orderCode=${encodeURIComponent(order.orderCode)}`, {
-          cache: "no-store",
-        }).catch(() => {});
+      if (rem <= 0 && !expiryTriggered) {
+        expiryTriggered = true;
+        void syncStatus({ manual: false, force: true }).then((finalStatus) => {
+          if (finalStatus !== "paid") {
+            setStatus("expired");
+          }
+        });
       }
     };
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [deadlineClientMs, order.connected, order.orderCode, status]);
+  }, [deadlineClientMs, order.connected, status, syncStatus]);
 
-  // Status polling runs ONLY while active & payable (`pending` + `connected` + countdown > 0)
+  // Layer 1 (Instant Browser Push): Supabase Realtime subscription on `saas_payment_orders`
+  // Delivers webhook settlement to the UI in <500ms with zero HTTP polling.
+  useEffect(() => {
+    if (status !== "pending" || !order.connected) return;
+    let supabase: ReturnType<typeof createSupabaseBrowserClient> | null = null;
+    let channel: ReturnType<ReturnType<typeof createSupabaseBrowserClient>["channel"]> | null =
+      null;
+    try {
+      supabase = createSupabaseBrowserClient();
+      channel = supabase
+        .channel(`payment-order-${order.orderCode}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "saas_payment_orders",
+            filter: `order_code=eq.${order.orderCode}`,
+          },
+          (payload) => {
+            const next = String(
+              (payload.new as { status?: string } | null)?.status || ""
+            ) as QrisOrderState["status"];
+            if (
+              next === "paid" ||
+              next === "expired" ||
+              next === "cancelled" ||
+              next === "failed"
+            ) {
+              setStatus(next);
+              if (next === "paid") {
+                announcePaidOnce();
+              }
+            }
+          }
+        )
+        .subscribe();
+    } catch {
+      // Realtime unavailable in restricted network — visibility + adaptive fallback remain active
+    }
+    return () => {
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [announcePaidOnce, order.connected, order.orderCode, status]);
+
+  // Layer 2 & 3 (Zero-Spam Fallback):
+  // - Completely paused when tab is hidden (`document.hidden`)
+  // - Single silent check when buyer returns from e-wallet/Snap tab (`visibilitychange` / `focus`)
+  // - Gentle adaptive backoff while visible: 15s -> 20s -> 30s -> 45s -> 60s (~90% fewer requests)
   useEffect(() => {
     if (status !== "pending" || !order.connected || secondsLeft <= 0) return;
-    const timer = window.setInterval(() => {
-      void pollStatus();
-    }, 5000);
-    return () => window.clearInterval(timer);
+    let cancelled = false;
+    let timeoutId: number | null = null;
+    pollAttemptRef.current = 0;
+    if (lastSyncMsRef.current === 0) {
+      lastSyncMsRef.current = Date.now();
+    }
+
+    const clearPendingTimer = () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const scheduleNextFallback = () => {
+      clearPendingTimer();
+      if (cancelled || document.hidden) return;
+      const delayMs = getNextPaymentPollDelayMs(pollAttemptRef.current);
+      timeoutId = window.setTimeout(async () => {
+        timeoutId = null;
+        if (cancelled || document.hidden) return;
+        pollAttemptRef.current += 1;
+        const nextStatus = await syncStatus({ manual: false, force: false });
+        if (!cancelled && (nextStatus === null || nextStatus === "pending")) {
+          scheduleNextFallback();
+        }
+      }, delayMs);
+    };
+
+    const triggerReturnCheck = () => {
+      if (cancelled || document.hidden) return;
+      const elapsed = Date.now() - lastSyncMsRef.current;
+      if (elapsed >= FOCUS_RECHECK_MIN_GAP_MS) {
+        void syncStatus({ manual: false, force: false }).then((nextStatus) => {
+          if (!cancelled && (nextStatus === null || nextStatus === "pending")) {
+            scheduleNextFallback();
+          }
+        });
+      } else {
+        scheduleNextFallback();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        clearPendingTimer();
+      } else {
+        triggerReturnCheck();
+      }
+    };
+
+    const handleWindowFocus = () => {
+      triggerReturnCheck();
+    };
+
+    if (!document.hidden) {
+      scheduleNextFallback();
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleWindowFocus);
+    return () => {
+      cancelled = true;
+      clearPendingTimer();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleWindowFocus);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order.orderCode, order.connected, status]);
+  }, [order.orderCode, order.connected, status, syncStatus]);
 
   const qrRenderUrl =
     order.qrisImageUrl ||
@@ -419,13 +584,18 @@ export function QrisCheckoutView({
               {copiedCode ? <Check className="h-3 w-3 text-[var(--phase-2-accent)]" /> : <Copy className="h-3 w-3" />}
               {copiedCode ? (isId ? "Tersalin" : "Copied") : isId ? "Salin Kode" : "Copy Code"}
             </button>
-            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              {isId ? "Sinkron status tiap 5 detik" : "Syncing every 5s"}
+            <span
+              data-sync-mode="webhook-adaptive"
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+            >
+              <ShieldCheck className="h-3 w-3 text-[var(--phase-2-accent)]" aria-hidden="true" />
+              {isId
+                ? "Aktivasi otomatis via webhook (tanpa spam polling)"
+                : "Auto-activates via webhook (zero-spam sync)"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             {order.checkoutUrl && (
               <a
                 href={order.checkoutUrl}
@@ -433,13 +603,14 @@ export function QrisCheckoutView({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {isId ? "Buka di Tab Baru" : "Open in New Tab"}
               </a>
             )}
             <ActionButton
               loading={checking}
-              onClick={pollStatus}
+              onClick={handleManualCheck}
+              icon={<RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-4 py-2 text-xs font-semibold text-[var(--phase-2-accent)] transition-opacity hover:opacity-90"
             >
               {isId ? "Saya Sudah Bayar (Cek Status)" : "I've Paid (Check Status)"}
@@ -448,7 +619,7 @@ export function QrisCheckoutView({
               loading={cancelling}
               onClick={handleCancelOrder}
               data-cancel-order
-              icon={<XCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+              icon={<XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               className="inline-flex items-center gap-1.5 rounded-[8px] border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15"
             >
               {isId ? "Batalkan Pesanan" : "Cancel Order"}

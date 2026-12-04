@@ -9,6 +9,13 @@ import {
   isUpstreamExpirySkewed,
   resolvePublicCallbackOrigin,
 } from "@/lib/payment-gateway";
+import {
+  evaluateUpstreamStatusCooldown,
+  getNextPaymentPollDelayMs,
+  MANUAL_FORCE_COOLDOWN_MS,
+  PAYMENT_POLL_BACKOFF_MS,
+  UPSTREAM_STATUS_COOLDOWN_MS,
+} from "@/lib/payment-sync";
 
 describe("payment-gateway callback allowlist & anti-hold helpers", () => {
   it("never leaks localhost NEXT_PUBLIC_APP_URL into public callback_url", () => {
@@ -205,5 +212,73 @@ describe("payment-gateway callback allowlist & anti-hold helpers", () => {
 
     expect(res.connected).toBe(false);
     expect(res.warning).toContain("HTTP 200");
+  });
+});
+
+describe("payment-sync zero-spam adaptive backoff & upstream cooldown", () => {
+  it("uses gentle adaptive backoff (15s -> 20s -> 30s -> 45s -> 60s) and never spams at 5s", () => {
+    expect(getNextPaymentPollDelayMs(0)).toBe(15_000);
+    expect(getNextPaymentPollDelayMs(1)).toBe(20_000);
+    expect(getNextPaymentPollDelayMs(2)).toBe(30_000);
+    expect(getNextPaymentPollDelayMs(3)).toBe(45_000);
+    expect(getNextPaymentPollDelayMs(4)).toBe(60_000);
+    expect(getNextPaymentPollDelayMs(99)).toBe(60_000);
+    expect(getNextPaymentPollDelayMs(-5)).toBe(PAYMENT_POLL_BACKOFF_MS[0]);
+
+    // Simulate a full 15-minute (900s) active checkout window: should fire <= 20 checks (vs 180 at 5s!)
+    let elapsedMs = 0;
+    let checks = 0;
+    while (elapsedMs < 15 * 60 * 1000) {
+      const nextDelay = getNextPaymentPollDelayMs(checks);
+      expect(nextDelay).toBeGreaterThanOrEqual(15_000);
+      elapsedMs += nextDelay;
+      if (elapsedMs <= 15 * 60 * 1000) checks += 1;
+    }
+    expect(checks).toBeLessThanOrEqual(18);
+  });
+
+  it("enforces server-side upstream cooldown (15s passive, 3s manual force)", () => {
+    const now = 1_700_000_000_000;
+
+    // First-ever check always allowed
+    expect(
+      evaluateUpstreamStatusCooldown({ force: false, lastCheckedAtMs: null, nowMs: now })
+    ).toEqual({ shouldQuery: true, retryAfterMs: 0 });
+
+    // Passive poll 5s after last check is blocked by 15s cooldown (served from local DB in O(1))
+    const passiveBlocked = evaluateUpstreamStatusCooldown({
+      force: false,
+      lastCheckedAtMs: now - 5_000,
+      nowMs: now,
+    });
+    expect(passiveBlocked.shouldQuery).toBe(false);
+    expect(passiveBlocked.retryAfterMs).toBe(UPSTREAM_STATUS_COOLDOWN_MS - 5_000);
+
+    // Passive poll at >= 15s is allowed
+    expect(
+      evaluateUpstreamStatusCooldown({
+        force: false,
+        lastCheckedAtMs: now - UPSTREAM_STATUS_COOLDOWN_MS,
+        nowMs: now,
+      })
+    ).toEqual({ shouldQuery: true, retryAfterMs: 0 });
+
+    // Manual button ("Saya Sudah Bayar") bypasses 15s passive cooldown after 3s anti-spam floor
+    expect(
+      evaluateUpstreamStatusCooldown({
+        force: true,
+        lastCheckedAtMs: now - 5_000,
+        nowMs: now,
+      })
+    ).toEqual({ shouldQuery: true, retryAfterMs: 0 });
+
+    // Rapid manual spam (< 3s) is still guarded
+    const manualBlocked = evaluateUpstreamStatusCooldown({
+      force: true,
+      lastCheckedAtMs: now - 1_000,
+      nowMs: now,
+    });
+    expect(manualBlocked.shouldQuery).toBe(false);
+    expect(manualBlocked.retryAfterMs).toBe(MANUAL_FORCE_COOLDOWN_MS - 1_000);
   });
 });

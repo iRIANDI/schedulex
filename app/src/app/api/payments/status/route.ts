@@ -2,6 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { loadPaymentGatewayConfig, settleOrderAndUpgradeUser } from "@/lib/payment-gateway";
+import { evaluateUpstreamStatusCooldown } from "@/lib/payment-sync";
+
+const MAX_COOLDOWN_ENTRIES = 2000;
+const upstreamCheckCache = new Map<string, number>();
+
+function recordUpstreamCheck(orderCode: string, nowMs: number) {
+  if (upstreamCheckCache.size >= MAX_COOLDOWN_ENTRIES) {
+    const oldestKey = upstreamCheckCache.keys().next().value;
+    if (oldestKey) upstreamCheckCache.delete(oldestKey);
+  }
+  upstreamCheckCache.set(orderCode, nowMs);
+}
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,6 +26,7 @@ function getServiceClient() {
 
 export async function GET(request: NextRequest) {
   const orderCode = (request.nextUrl.searchParams.get("orderCode") || "").trim();
+  const forceUpstream = request.nextUrl.searchParams.get("force") === "1";
   if (!orderCode) {
     return NextResponse.json({ error: "orderCode required" }, { status: 400 });
   }
@@ -62,69 +75,161 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // If still pending, check upstream gateway status (both Neriah Pro Proxy status endpoint and Midtrans Direct)
+  // If still pending, check upstream gateway ONLY when outside anti-spam cooldown
+  // (passive fallback >= 15s; manual "Cek Status" button `?force=1` >= 3s).
+  // Webhooks (`POST /api/webhooks/neriahpro-midtrans`) settle orders instantaneously in DB.
+  let upstreamChecked = false;
+  let retryAfterMs = 0;
+
   if (order.status === "pending") {
-    const cfg = await loadPaymentGatewayConfig();
-    if (cfg.mode === "neriahpro_proxy" && cfg.neriahproStatusUrl && cfg.neriahproApiKey) {
-      try {
-        const sep = cfg.neriahproStatusUrl.includes("?") ? "&" : "?";
-        const res = await fetch(
-          `${cfg.neriahproStatusUrl}${sep}order_code=${encodeURIComponent(orderCode)}`,
-          {
-            headers: {
-              Authorization: `Bearer ${cfg.neriahproApiKey}`,
-              Accept: "application/json",
-            },
-            signal: AbortSignal.timeout(4500),
-          }
-        );
-        if (res.ok) {
-          const json = (await res.json()) as {
-            status?: string;
-            transaction_status?: string;
-            transaction_id?: string;
-          };
-          const upstream = String(json.transaction_status || json.status || "").toLowerCase();
-          if (upstream === "settlement" || upstream === "capture" || upstream === "paid") {
-            await settleOrderAndUpgradeUser({
-              orderCode,
-              proxyTransactionId: json.transaction_id || null,
-              verifiedBy: "neriahpro_status_poll",
-            });
-            return NextResponse.json({
-              ok: true,
-              orderCode,
-              status: "paid",
-              planTier: order.plan_tier,
-              paidAt: nowIso,
-              serverNowIso: nowIso,
-            });
-          }
-          if (upstream === "expire" || upstream === "expired" || upstream === "cancel" || upstream === "cancelled" || upstream === "deny") {
-            const isExpireSignal = upstream === "expire" || upstream === "expired";
-            const meta =
-              order.metadata && typeof order.metadata === "object"
-                ? (order.metadata as Record<string, unknown>)
-                : {};
-            const orderCreatedMs = order.created_at ? Date.parse(String(order.created_at)) : 0;
-            const orderAgeMs =
-              Number.isFinite(orderCreatedMs) && orderCreatedMs > 0 ? nowMs - orderCreatedMs : 0;
-            const localExpMs = order.expires_at ? Date.parse(String(order.expires_at)) : 0;
-            const localStillActive = Number.isFinite(localExpMs) && nowMs < localExpMs;
+    const meta =
+      order.metadata && typeof order.metadata === "object"
+        ? (order.metadata as Record<string, unknown>)
+        : {};
+    const memLastMs = upstreamCheckCache.get(orderCode) ?? 0;
+    const metaLastMs =
+      typeof meta.lastUpstreamCheckAt === "string"
+        ? Date.parse(meta.lastUpstreamCheckAt)
+        : 0;
+    const lastCheckedAtMs = Math.max(
+      memLastMs,
+      Number.isFinite(metaLastMs) ? metaLastMs : 0
+    );
+    const cooldown = evaluateUpstreamStatusCooldown({
+      force: forceUpstream,
+      lastCheckedAtMs: lastCheckedAtMs > 0 ? lastCheckedAtMs : null,
+      nowMs,
+    });
+    retryAfterMs = cooldown.retryAfterMs;
 
-            // Guard against upstream proxy clock/timezone skew (e.g. Neriah Pro saving expires_at -8h in UTC
-            // and immediately reporting "expired" 1 second after creation while Midtrans Snap is still live!).
-            const ignoreFalseUpstreamExpiry =
-              isExpireSignal &&
-              localStillActive &&
-              (Boolean(meta.upstreamExpirySkewed) || orderAgeMs < 2 * 60 * 1000);
+    if (cooldown.shouldQuery) {
+      const cfg = await loadPaymentGatewayConfig();
+      if (cfg.mode === "neriahpro_proxy" && cfg.neriahproStatusUrl && cfg.neriahproApiKey) {
+        recordUpstreamCheck(orderCode, nowMs);
+        upstreamChecked = true;
+        try {
+          const sep = cfg.neriahproStatusUrl.includes("?") ? "&" : "?";
+          const res = await fetch(
+            `${cfg.neriahproStatusUrl}${sep}order_code=${encodeURIComponent(orderCode)}`,
+            {
+              headers: {
+                Authorization: `Bearer ${cfg.neriahproApiKey}`,
+                Accept: "application/json",
+              },
+              signal: AbortSignal.timeout(4500),
+            }
+          );
+          if (res.ok) {
+            const json = (await res.json()) as {
+              status?: string;
+              transaction_status?: string;
+              transaction_id?: string;
+            };
+            const upstream = String(json.transaction_status || json.status || "").toLowerCase();
+            if (upstream === "settlement" || upstream === "capture" || upstream === "paid") {
+              await settleOrderAndUpgradeUser({
+                orderCode,
+                proxyTransactionId: json.transaction_id || null,
+                verifiedBy: "neriahpro_status_poll",
+              });
+              return NextResponse.json({
+                ok: true,
+                orderCode,
+                status: "paid",
+                planTier: order.plan_tier,
+                paidAt: nowIso,
+                serverNowIso: nowIso,
+                upstreamChecked: true,
+                retryAfterMs: 0,
+              });
+            }
+            if (upstream === "expire" || upstream === "expired" || upstream === "cancel" || upstream === "cancelled" || upstream === "deny") {
+              const isExpireSignal = upstream === "expire" || upstream === "expired";
+              const orderCreatedMs = order.created_at ? Date.parse(String(order.created_at)) : 0;
+              const orderAgeMs =
+                Number.isFinite(orderCreatedMs) && orderCreatedMs > 0 ? nowMs - orderCreatedMs : 0;
+              const localExpMs = order.expires_at ? Date.parse(String(order.expires_at)) : 0;
+              const localStillActive = Number.isFinite(localExpMs) && nowMs < localExpMs;
 
-            if (!ignoreFalseUpstreamExpiry) {
-              const mapped = isExpireSignal
-                ? "expired"
-                : upstream === "cancel" || upstream === "cancelled"
-                  ? "cancelled"
-                  : "failed";
+              // Guard against upstream proxy clock/timezone skew (e.g. Neriah Pro saving expires_at -8h in UTC
+              // and immediately reporting "expired" 1 second after creation while Midtrans Snap is still live!).
+              const ignoreFalseUpstreamExpiry =
+                isExpireSignal &&
+                localStillActive &&
+                (Boolean(meta.upstreamExpirySkewed) || orderAgeMs < 2 * 60 * 1000);
+
+              if (!ignoreFalseUpstreamExpiry) {
+                const mapped = isExpireSignal
+                  ? "expired"
+                  : upstream === "cancel" || upstream === "cancelled"
+                    ? "cancelled"
+                    : "failed";
+                await db
+                  .from("saas_payment_orders")
+                  .update({ status: mapped, updated_at: nowIso })
+                  .eq("id", order.id)
+                  .eq("status", "pending");
+                return NextResponse.json({
+                  ok: true,
+                  orderCode,
+                  status: mapped,
+                  planTier: order.plan_tier,
+                  expiresAt: order.expires_at,
+                  serverNowIso: nowIso,
+                  upstreamChecked: true,
+                  retryAfterMs: 0,
+                });
+              }
+            }
+          }
+        } catch {
+          // Neriah Pro status endpoint is optional; webhook still handles instant settlement
+        }
+      } else if (cfg.mode === "midtrans_direct" && cfg.midtransServerKey) {
+        recordUpstreamCheck(orderCode, nowMs);
+        upstreamChecked = true;
+        try {
+          const statusBase = cfg.midtransIsProduction
+            ? "https://api.midtrans.com/v2"
+            : "https://api.sandbox.midtrans.com/v2";
+          const authHeader = Buffer.from(`${cfg.midtransServerKey}:`).toString("base64");
+          const res = await fetch(`${statusBase}/${encodeURIComponent(orderCode)}/status`, {
+            headers: { Authorization: `Basic ${authHeader}`, Accept: "application/json" },
+            signal: AbortSignal.timeout(6000),
+          });
+          if (res.ok) {
+            const json = (await res.json()) as {
+              transaction_status?: string;
+              transaction_id?: string;
+            };
+            if (json.transaction_status === "settlement" || json.transaction_status === "capture") {
+              await settleOrderAndUpgradeUser({
+                orderCode,
+                proxyTransactionId: json.transaction_id || null,
+                verifiedBy: "midtrans_status_poll",
+              });
+              return NextResponse.json({
+                ok: true,
+                orderCode,
+                status: "paid",
+                planTier: order.plan_tier,
+                paidAt: nowIso,
+                serverNowIso: nowIso,
+                upstreamChecked: true,
+                retryAfterMs: 0,
+              });
+            }
+            if (
+              json.transaction_status === "expire" ||
+              json.transaction_status === "cancel" ||
+              json.transaction_status === "deny"
+            ) {
+              const mapped =
+                json.transaction_status === "expire"
+                  ? "expired"
+                  : json.transaction_status === "cancel"
+                    ? "cancelled"
+                    : "failed";
               await db
                 .from("saas_payment_orders")
                 .update({ status: mapped, updated_at: nowIso })
@@ -137,71 +242,14 @@ export async function GET(request: NextRequest) {
                 planTier: order.plan_tier,
                 expiresAt: order.expires_at,
                 serverNowIso: nowIso,
+                upstreamChecked: true,
+                retryAfterMs: 0,
               });
             }
           }
+        } catch {
+          // Ignore transient poll errors
         }
-      } catch {
-        // Neriah Pro status endpoint is optional; webhook still handles instant settlement
-      }
-    } else if (cfg.mode === "midtrans_direct" && cfg.midtransServerKey) {
-      try {
-        const statusBase = cfg.midtransIsProduction
-          ? "https://api.midtrans.com/v2"
-          : "https://api.sandbox.midtrans.com/v2";
-        const authHeader = Buffer.from(`${cfg.midtransServerKey}:`).toString("base64");
-        const res = await fetch(`${statusBase}/${encodeURIComponent(orderCode)}/status`, {
-          headers: { Authorization: `Basic ${authHeader}`, Accept: "application/json" },
-          signal: AbortSignal.timeout(6000),
-        });
-        if (res.ok) {
-          const json = (await res.json()) as {
-            transaction_status?: string;
-            transaction_id?: string;
-          };
-          if (json.transaction_status === "settlement" || json.transaction_status === "capture") {
-            await settleOrderAndUpgradeUser({
-              orderCode,
-              proxyTransactionId: json.transaction_id || null,
-              verifiedBy: "midtrans_status_poll",
-            });
-            return NextResponse.json({
-              ok: true,
-              orderCode,
-              status: "paid",
-              planTier: order.plan_tier,
-              paidAt: nowIso,
-              serverNowIso: nowIso,
-            });
-          }
-          if (
-            json.transaction_status === "expire" ||
-            json.transaction_status === "cancel" ||
-            json.transaction_status === "deny"
-          ) {
-            const mapped =
-              json.transaction_status === "expire"
-                ? "expired"
-                : json.transaction_status === "cancel"
-                  ? "cancelled"
-                  : "failed";
-            await db
-              .from("saas_payment_orders")
-              .update({ status: mapped, updated_at: nowIso })
-              .eq("id", order.id)
-              .eq("status", "pending");
-            return NextResponse.json({
-              ok: true,
-              orderCode,
-              status: mapped,
-              planTier: order.plan_tier,
-              expiresAt: order.expires_at,
-              serverNowIso: nowIso,
-            });
-          }
-        }
-      } catch {
-        // Ignore transient poll errors
       }
     }
   }
@@ -216,5 +264,7 @@ export async function GET(request: NextRequest) {
     paidAt: order.paid_at,
     expiresAt: order.expires_at,
     serverNowIso: nowIso,
+    upstreamChecked,
+    retryAfterMs,
   });
 }
