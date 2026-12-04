@@ -549,114 +549,138 @@ export function ScheduleTimelineView({
                     </div>
                   )}
 
-                  {/* Privacy-Safe Travel Buffer Strips (only rendered in clear open vertical space above off-site blocks — zero card collision!) */}
-                  {positioned.map(({ block: b, topPx, laneCount }) => {
-                    if (laneCount > 1) return null;
-                    const travelBefore = getEffectiveTravelBeforeMin(b);
-                    if (travelBefore <= 0) return null;
-                    const travelConflict = travelConflictsMap?.get(b.id);
-                    if (travelConflict) return null; // Tight gaps render inside the card so previous block is never overlapped
+                  {/* Precompute which blocks have enough open vertical space above for an external Travel Buffer Strip */}
+                  {(() => {
+                    const externalStripIds = new Set<string>();
+                    const externalStrips: Array<{
+                      block: ScheduleBlock;
+                      stripTop: number;
+                      stripHeight: number;
+                      travelBefore: number;
+                      travelStartMin: number;
+                    }> = [];
 
-                    const rawStripHeight = Math.round(travelBefore * pxPerMin) - 2;
-                    const stripHeight = Math.max(18, rawStripHeight);
-                    const stripTop = topPx - stripHeight - 2;
-                    if (stripTop < 2) return null;
+                    for (const { block: b, topPx, laneCount } of positioned) {
+                      if (laneCount > 1) continue;
+                      const travelBefore = getEffectiveTravelBeforeMin(b);
+                      if (travelBefore <= 0) continue;
+                      if (travelConflictsMap?.get(b.id)) continue;
 
-                    const collidesAnyCard = positioned.some(
-                      (other) =>
-                        other.block.id !== b.id &&
-                        other.topPx < stripTop + stripHeight + 1 &&
-                        other.topPx + Math.max(36, other.heightPx - 2) > stripTop - 1
-                    );
-                    if (collidesAnyCard) return null;
+                      const rawStripHeight = Math.round(travelBefore * pxPerMin) - 2;
+                      const stripHeight = Math.max(18, rawStripHeight);
+                      const stripTop = topPx - stripHeight - 2;
+                      if (stripTop < 2) continue;
 
-                    const travelStartMin = Math.max(0, b.startMin - travelBefore);
-                    const travelRange = `${minutesToHHMM(travelStartMin)}–${minutesToHHMM(b.startMin)}`;
+                      const collidesAnyCard = positioned.some(
+                        (other) =>
+                          other.block.id !== b.id &&
+                          other.topPx < stripTop + stripHeight + 1 &&
+                          other.topPx + Math.max(36, other.heightPx - 2) > stripTop - 1
+                      );
+                      if (collidesAnyCard) continue;
+
+                      externalStripIds.add(b.id);
+                      externalStrips.push({
+                        block: b,
+                        stripTop,
+                        stripHeight,
+                        travelBefore,
+                        travelStartMin: Math.max(0, b.startMin - travelBefore),
+                      });
+                    }
 
                     return (
-                      <button
-                        key={`travel-${b.id}`}
-                        type="button"
-                        data-travel-buffer-strip
-                        data-travel-tight="false"
-                        onClick={() => onOpenBlockDrawer(b, "edit")}
-                        title={
-                          isId
-                            ? `Jeda berangkat ${travelBefore} menit (${travelRange}) · Patuh UU PDP (tanpa alamat/GPS)`
-                            : `${travelBefore}m departure travel buffer (${travelRange}) · Privacy-safe (no address/GPS)`
-                        }
-                        style={{
-                          top: stripTop,
-                          height: stripHeight,
-                          left: "4px",
-                          width: "calc(100% - 8px)",
-                        }}
-                        className="absolute z-[5] flex cursor-pointer items-center justify-between gap-1 overflow-hidden rounded-[6px] border border-dashed border-[var(--phase-1-border)] bg-[var(--phase-1-tint)]/55 px-2 text-[9.5px] font-semibold text-[var(--phase-1-accent)] transition-colors hover:bg-[var(--phase-1-tint)] focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                          <Car className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {isId ? `Berangkat ${travelBefore}m` : `${travelBefore}m travel`}
-                          </span>
-                        </span>
-                        <span className="hidden shrink-0 font-mono text-[9px] tabular-nums opacity-85 xl:inline">
-                          {minutesToHHMM(travelStartMin)}
-                        </span>
-                      </button>
-                    );
-                  })}
+                      <>
+                        {/* Privacy-Safe Travel Buffer Strips (only rendered in clear open vertical space above off-site blocks — zero card collision!) */}
+                        {externalStrips.map(
+                          ({ block: b, stripTop, stripHeight, travelBefore, travelStartMin }) => {
+                            const travelRange = `${minutesToHHMM(travelStartMin)}–${minutesToHHMM(b.startMin)}`;
+                            return (
+                              <button
+                                key={`travel-${b.id}`}
+                                type="button"
+                                data-travel-buffer-strip
+                                data-travel-tight="false"
+                                onClick={() => onOpenBlockDrawer(b, "edit")}
+                                title={
+                                  isId
+                                    ? `Jeda berangkat ${travelBefore} menit (${travelRange}) · Patuh UU PDP (tanpa alamat/GPS)`
+                                    : `${travelBefore}m departure travel buffer (${travelRange}) · Privacy-safe (no address/GPS)`
+                                }
+                                style={{
+                                  top: stripTop,
+                                  height: stripHeight,
+                                  left: "4px",
+                                  width: "calc(100% - 8px)",
+                                }}
+                                className="absolute z-[5] flex cursor-pointer items-center justify-between gap-1 overflow-hidden rounded-[6px] border border-dashed border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2 text-[9.5px] font-semibold text-[var(--phase-1-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+                              >
+                                <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                                  <Car className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                  <span className="truncate">
+                                    {isId ? `Berangkat ${travelBefore}m` : `${travelBefore}m travel`}
+                                  </span>
+                                </span>
+                                <span className="hidden shrink-0 font-mono text-[9.5px] font-semibold tabular-nums text-[var(--phase-1-accent)] xl:inline">
+                                  {minutesToHHMM(travelStartMin)}
+                                </span>
+                              </button>
+                            );
+                          }
+                        )}
 
-                  {/* Positioned Activity Blocks (4-Tier Mathematically Clip-Free Dynamic Anatomy) */}
-                  {positioned.map(({ block: b, topPx, heightPx, laneIndex, laneCount }) => {
-                    const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
-                    const CatIcon = meta.icon;
-                    const conflict = conflictsMap.get(b.id);
-                    const travelConflict = travelConflictsMap?.get(b.id);
-                    const travelBefore = getEffectiveTravelBeforeMin(b);
-                    const doneToday = b.completedDates?.includes(todayIso);
-                    const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
-                    const displayTitle = localizeScheduleBlockTitle(
-                      b.objectTitle,
-                      locale,
-                      b.i18nTitles,
-                      profile.gradeLabel,
-                      activeAge
-                    );
-                    const durationMin = Math.max(15, b.endMin - b.startMin);
-                    const cardHeight = Math.max(36, heightPx - 2);
-                    const cardTier = resolveTimelineCardTier(cardHeight);
-                    const isNarrowLane = laneCount > 1;
-                    const canDragThis = effectiveDrag && !b.isLocked;
-                    const widthPct = 100 / laneCount;
-                    const leftPct = laneIndex * widthPct;
-                    const timeRangeText = `${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)}`;
-                    const durationLabel = formatDurationBadge(durationMin, isId);
-                    const fullTooltip = `${displayTitle} (${timeRangeText}, ${durationLabel}${
-                      travelBefore > 0
-                        ? isId
-                          ? `, jeda berangkat ${travelBefore}m`
-                          : `, ${travelBefore}m travel`
-                        : ""
-                    })`;
-                    const timeButtonTitle = canEdit
-                      ? isId
-                        ? "Klik untuk ubah jam (1 hari / seragam)"
-                        : "Click to adjust time (single day / sync all)"
-                      : t("guestReadOnlyBadge");
+                        {/* Positioned Activity Blocks (4-Tier Mathematically Clip-Free Dynamic Anatomy) */}
+                        {positioned.map(({ block: b, topPx, heightPx, laneIndex, laneCount }) => {
+                          const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
+                          const CatIcon = meta.icon;
+                          const conflict = conflictsMap.get(b.id);
+                          const travelConflict = travelConflictsMap?.get(b.id);
+                          const travelBefore = getEffectiveTravelBeforeMin(b);
+                          const hasExternalTravelStrip = externalStripIds.has(b.id);
+                          const doneToday = b.completedDates?.includes(todayIso);
+                          const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
+                          const displayTitle = localizeScheduleBlockTitle(
+                            b.objectTitle,
+                            locale,
+                            b.i18nTitles,
+                            profile.gradeLabel,
+                            activeAge
+                          );
+                          const durationMin = Math.max(15, b.endMin - b.startMin);
+                          const cardHeight = Math.max(36, heightPx - 2);
+                          const cardTier = resolveTimelineCardTier(cardHeight);
+                          const isNarrowLane = laneCount > 1;
+                          const canDragThis = effectiveDrag && !b.isLocked;
+                          const widthPct = 100 / laneCount;
+                          const leftPct = laneIndex * widthPct;
+                          const timeRangeText = `${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)}`;
+                          const durationLabel = formatDurationBadge(durationMin, isId);
+                          const fullTooltip = `${displayTitle} (${timeRangeText}, ${durationLabel}${
+                            travelBefore > 0
+                              ? isId
+                                ? `, jeda berangkat ${travelBefore}m`
+                                : `, ${travelBefore}m travel`
+                              : ""
+                          })`;
+                          const timeButtonTitle = canEdit
+                            ? isId
+                              ? "Klik untuk ubah jam (1 hari / seragam)"
+                              : "Click to adjust time (single day / sync all)"
+                            : t("guestReadOnlyBadge");
 
-                    const showCategoryRow =
-                      !isNarrowLane && (cardTier === "tall" || cardHeight >= 106);
-                    const showTravelPillInsideCard =
-                      !isNarrowLane &&
-                      cardTier === "tall" &&
-                      cardHeight >= 150 &&
-                      (Boolean(travelConflict) || travelBefore > 0);
-                    const showNotesPreview =
-                      !isNarrowLane &&
-                      cardTier === "tall" &&
-                      cardHeight >= 245 &&
-                      Boolean(b.notes?.trim());
-                    const showTallFooter = !isNarrowLane && cardTier === "tall" && cardHeight >= 180;
+                          const showCategoryRow =
+                            !isNarrowLane && (cardTier === "tall" || cardHeight >= 106);
+                          const showTravelPillInsideCard =
+                            !isNarrowLane &&
+                            cardTier === "tall" &&
+                            cardHeight >= 150 &&
+                            (Boolean(travelConflict) || (travelBefore > 0 && !hasExternalTravelStrip));
+                          const showNotesPreview =
+                            !isNarrowLane &&
+                            cardTier === "tall" &&
+                            cardHeight >= 245 &&
+                            Boolean(b.notes?.trim());
+                          const showTallFooter = !isNarrowLane && cardTier === "tall" && cardHeight >= 180;
                     const showQuizAction =
                       !isNarrowLane &&
                       b.category !== "rest" &&
@@ -939,8 +963,11 @@ export function ScheduleTimelineView({
                           </div>
                         )}
                       </div>
+                        );
+                        })}
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
               );
             })}
