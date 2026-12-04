@@ -1,7 +1,71 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("ScheduleX Core E2E Smoke Suite", () => {
-  test("home renders exact Kelas 4 grade, switches to Hourly Timeline Jam, and defaults Drag & Drop OFF", async ({
+  test("landing page (/) shows interactive AI Studio without pre-filled table, converts documents via MarkItDown, and generates syllabus & schedule", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const preloadWarnings: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+      if (msg.type() === "warning" && /preload/i.test(msg.text())) preloadWarnings.push(msg.text());
+    });
+
+    await page.goto("/id", { waitUntil: "networkidle" });
+
+    // 1. Landing page must NOT render the pre-filled weekly schedule table
+    await expect(page.locator("[data-day-col]")).toHaveCount(0);
+    await expect(page.locator("[data-landing-hero]")).toBeVisible();
+    await expect(page.locator("[data-landing-profile-wizard]")).toBeVisible();
+    await expect(page.locator("[data-landing-skill-picker]")).toBeVisible();
+    await expect(page.locator("[data-landing-prompt-studio]")).toBeVisible();
+
+    // 2. Profile wizard dynamically recalculates age on birthDate change + supports nationality & gender
+    await page.locator("[data-landing-birthdate]").fill("2006-03-15");
+    await expect(page.locator("[data-computed-age-badge]")).toContainText(/20/);
+    await page.locator("[data-landing-nationality]").selectOption("Singapore");
+    await page.getByRole("radio", { name: "Perempuan" }).click();
+
+    // 3. Multi-select Skill Tree + Level Packages
+    await page.locator('[data-level-package="mastery"]').click();
+    await expect(page.locator('[data-level-package="mastery"]')).toHaveAttribute("aria-checked", "true");
+    await page.locator('[data-skill-option="03-data-analysis-stats"]').click();
+    await expect(page.locator("[data-selected-skills-count]")).toContainText(/4 skill dipilih/i);
+
+    // 4. MarkItDown document conversion endpoint converts CSV -> clean Markdown without AI
+    const convertRes = await page.request.post("/api/convert/document", {
+      multipart: {
+        file: {
+          name: "silabus-test.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from("Minggu,Topik,Durasi\n1,Logika Matematika,45m\n2,Dasar AI,60m", "utf-8"),
+        },
+      },
+    });
+    expect(convertRes.status()).toBe(200);
+    const converted = await convertRes.json();
+    expect(converted.ok).toBe(true);
+    expect(converted.markdown).toContain("| Minggu | Topik | Durasi |");
+
+    // 5. Enter prompt idea & generate syllabus + weekly schedule
+    await page
+      .locator("[data-landing-prompt]")
+      .fill("Saya ingin belajar AI, statistik data, dan matematika 6 jam seminggu setiap sore.");
+    await page.locator("[data-generate-plan-btn]").click();
+    await expect(page.locator("[data-generated-plan-result]")).toBeVisible({ timeout: 25000 });
+    await page.getByRole("button", { name: /Jadwal Mingguan/i }).click();
+    await expect(page.locator("[data-generated-plan-result]")).toContainText(/00|30|45/);
+
+    // 6. Tier-1 English locale (/en) works cleanly too
+    await page.goto("/en", { waitUntil: "networkidle" });
+    await expect(page.locator("[data-landing-hero]")).toContainText(/Syllabus and Schedule/i);
+    await expect(page.locator("[data-day-col]")).toHaveCount(0);
+
+    expect(consoleErrors).toEqual([]);
+    expect(preloadWarnings).toEqual([]);
+  });
+
+  test("schedule workspace (/schedule) renders exact Kelas 4 grade, switches to Hourly Timeline Jam, and defaults Drag & Drop OFF", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -11,7 +75,7 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
       if (msg.type() === "warning") consoleWarnings.push(msg.text());
     });
 
-    await page.goto("/id", { waitUntil: "networkidle" });
+    await page.goto("/id/schedule", { waitUntil: "networkidle" });
 
     // 1. Zero "Kelas 1–4" regression; exact grade shown
     const bodyText = await page.locator("body").innerText();
@@ -150,7 +214,7 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/id", { waitUntil: "networkidle" });
+    await page.goto("/id/schedule", { waitUntil: "networkidle" });
 
     const todayCol = page.locator('[data-day-col][data-today="true"]');
     await expect(todayCol).toHaveCount(1);
@@ -211,7 +275,7 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
   }) => {
     // 1. Mobile (390x844): Compact collapsed command accordion + Today tab active by default
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/id", { waitUntil: "networkidle" });
+    await page.goto("/id/schedule", { waitUntil: "networkidle" });
 
     // Mobile portrait command header starts compactly collapsed as an accordion
     const mobileAccordionToggle = page.locator("[data-mobile-hero-toggle]");
@@ -253,7 +317,7 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
 
     // 2. Tablet (820x1180): 7-column studio day strip + 2-column card grid inside active day
     await page.setViewportSize({ width: 820, height: 1180 });
-    await page.goto("/id", { waitUntil: "networkidle" });
+    await page.goto("/id/schedule", { waitUntil: "networkidle" });
 
     const tabletTodayTab = page.locator('[data-day-tab][data-today="true"]');
     await expect(tabletTodayTab).toHaveAttribute("data-active", "true");

@@ -13,7 +13,7 @@ import {
   MapPin,
   Clock,
 } from "lucide-react";
-import type { LearnerProfile, PreferredAiStyle } from "@/types/schedule";
+import type { LearnerGender, LearnerProfile, PreferredAiStyle } from "@/types/schedule";
 import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
 import { formatUserGradeLabel, localizeAgeBand } from "@/lib/schedule-i18n";
 import {
@@ -289,6 +289,39 @@ export function ProfileManagerModal({
                   placeholder={t("gradeInputExample")}
                   className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-foreground">
+                  {isId ? "Kewarganegaraan" : "Nationality"}
+                </label>
+                <input
+                  type="text"
+                  value={editing.nationality || ""}
+                  onChange={(e) => setEditing({ ...editing, nationality: e.target.value })}
+                  placeholder={isId ? "Indonesia" : "Indonesia / United States / etc."}
+                  className="w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs text-foreground"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-foreground">
+                  {isId ? "Jenis Kelamin" : "Gender"}
+                </label>
+                <select
+                  value={editing.gender || "prefer_not_to_say"}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      gender: e.target.value as LearnerGender,
+                    })
+                  }
+                  className="w-full rounded-[8px] border border-border bg-background px-2.5 py-2 text-xs text-foreground"
+                >
+                  <option value="male">{isId ? "Laki-laki" : "Male"}</option>
+                  <option value="female">{isId ? "Perempuan" : "Female"}</option>
+                  <option value="prefer_not_to_say">
+                    {isId ? "Memilih tidak menyebutkan" : "Prefer not to say"}
+                  </option>
+                </select>
               </div>
               <div>
                 <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ScheduleWorkspace } from "@/components/schedule/ScheduleWorkspace";
+import { AiScheduleLandingStudio } from "@/components/landing/AiScheduleLandingStudio";
 import { buildLocalizedRouteMetadata } from "@/lib/seo-route-meta";
 
 export async function generateMetadata({
@@ -14,7 +14,7 @@ export async function generateMetadata({
 export default function HomePage() {
   return (
     <div className="min-h-[calc(100vh-64px)] bg-background">
-      <ScheduleWorkspace />
+      <AiScheduleLandingStudio />
     </div>
   );
 }

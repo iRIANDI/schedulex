@@ -19,7 +19,7 @@ export function NavLinks() {
   const isId = locale === "id";
   const pathname = usePathname();
 
-  const isSchedule = pathname === "/" || pathname === "/schedule";
+  const isSchedule = pathname === "/schedule";
   const isTree = pathname === "/tree" || pathname.startsWith("/skill/");
   const isLeaderboard = pathname === "/leaderboard";
   const isPricing = pathname === "/pricing";
@@ -41,7 +41,7 @@ export function NavLinks() {
       {/* Top Navbar Controls — Uncluttered on Mobile, Single-Line on Tablet, Full Suite on Desktop */}
       <div className="flex shrink-0 items-center gap-1 text-xs sm:gap-1.5 lg:gap-2 lg:text-sm">
         <div className="hidden items-center gap-1 md:flex">
-          <Link href="/" className={linkCls(isSchedule)}>
+          <Link href="/schedule" className={linkCls(isSchedule)}>
             <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="lg:hidden">{isId ? "Jadwal" : "Schedule"}</span>
             <span className="hidden lg:inline">{t("schedule")}</span>
@@ -89,7 +89,7 @@ export function NavLinks() {
         className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-background/95 px-2 backdrop-blur-xl md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <Link href="/" className={mobileTabCls(isSchedule)}>
+        <Link href="/schedule" className={mobileTabCls(isSchedule)}>
           <CalendarDays className="h-5 w-5" aria-hidden="true" />
           <span>{isId ? "Jadwal" : "Schedule"}</span>
         </Link>

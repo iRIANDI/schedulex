@@ -35,6 +35,10 @@ import { isSupabaseConfigured } from "@/lib/schedule-sync";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { formatUserGradeLabel, inferExactGradeForAge } from "@/lib/schedule-i18n";
 import { formatShortDayDate } from "@/lib/schedule-timeline";
+import { generateUlid } from "@/lib/ulid";
+import { LANDING_STUDIO_DRAFT_KEY } from "@/components/landing/AiScheduleLandingStudio";
+import type { GeneratedLandingPlan } from "@/types/landing-studio";
+import type { LearnerGender, ScheduleBlock } from "@/types/schedule";
 import { ScheduleMatrixView } from "./ScheduleMatrixView";
 import { ScheduleTodaysPath } from "./ScheduleTodaysPath";
 import { useScheduleWorkspace } from "./useScheduleWorkspace";
@@ -84,6 +88,78 @@ export function ScheduleWorkspace() {
   const ws = useScheduleWorkspace(boardRef, panelRef);
   const [mobileHeroOpen, setMobileHeroOpen] = useState(false);
   const isMobileAccordionOpen = mobileHeroOpen || ws.openPanel !== "none";
+  const [studioDraft, setStudioDraft] = useState<{
+    createdAt: string;
+    profile: {
+      displayName?: string;
+      birthDate?: string;
+      nationality?: string;
+      gender?: LearnerGender;
+    };
+    plan: GeneratedLandingPlan;
+  } | null>(null);
+  const [applyingDraft, setApplyingDraft] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(LANDING_STUDIO_DRAFT_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.plan?.weeklySchedule?.length) {
+        setStudioDraft(parsed);
+      }
+    } catch {
+      /* ignore corrupted draft */
+    }
+  }, []);
+
+  const handleApplyStudioDraft = async () => {
+    if (!studioDraft || !ws.canEdit) return;
+    setApplyingDraft(true);
+    try {
+      const patch: Partial<typeof ws.profile> = {};
+      if (studioDraft.profile?.birthDate) patch.birthDate = studioDraft.profile.birthDate;
+      if (studioDraft.profile?.nationality) patch.nationality = studioDraft.profile.nationality;
+      if (studioDraft.profile?.gender) patch.gender = studioDraft.profile.gender;
+      if (Object.keys(patch).length > 0) {
+        await ws.updateProfileQuick(patch);
+      }
+
+      const nowIso = new Date().toISOString();
+      const newBlocks: ScheduleBlock[] = studioDraft.plan.weeklySchedule.map((slot) => ({
+        id: generateUlid(),
+        profileId: ws.profile.id,
+        catalogObjectId: null,
+        skillSlug: slot.skillSlug,
+        objectTitle: slot.title,
+        category: slot.category,
+        recurrenceType: "weekly",
+        dayOfWeek: slot.dayOfWeek,
+        specificDate: null,
+        startMin: slot.startMin,
+        endMin: slot.endMin,
+        modePreset: ws.modePreset,
+        isLocked: false,
+        sabbathPolicy: "protect",
+        notes: slot.notes || "",
+        completedDates: [],
+        version: 1,
+        updatedAt: nowIso,
+        deletedAt: null,
+      }));
+      await ws.handleSaveBlocksBatch(newBlocks);
+      window.localStorage.removeItem(LANDING_STUDIO_DRAFT_KEY);
+      setStudioDraft(null);
+      notify.created(
+        ws.locale === "id"
+          ? `${newBlocks.length} sesi dari Studio AI berhasil ditambahkan ke jadwal Anda!`
+          : `${newBlocks.length} sessions from AI Studio added to your schedule!`
+      );
+    } finally {
+      setApplyingDraft(false);
+    }
+  };
 
   const centerTodayTabHorizontally = (behavior: ScrollBehavior = "auto") => {
     const strip = dayStripRef.current;
@@ -133,6 +209,48 @@ export function ScheduleWorkspace() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 md:px-6">
+      {/* Landing AI Studio Draft Import Banner (shown when arriving from `/` generator) */}
+      {ws.canEdit && studioDraft && (
+        <section className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/75 px-4 py-3.5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--phase-2-border)] bg-[var(--node-surface)] text-[var(--phase-2-accent)]">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-bold text-foreground">
+                {ws.locale === "id"
+                  ? `Draft Studio AI siap diterapkan: ${studioDraft.plan.headline}`
+                  : `AI Studio draft ready to import: ${studioDraft.plan.headline}`}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {ws.locale === "id"
+                  ? `${studioDraft.plan.weeklySchedule.length} sesi mingguan & kalibrasi profil usia siap dimasukkan ke jadwal aktif.`
+                  : `${studioDraft.plan.weeklySchedule.length} weekly sessions & age-calibrated profile ready to add.`}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <ActionButton
+              loading={applyingDraft}
+              onClick={handleApplyStudioDraft}
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--phase-2-accent)] px-3.5 py-2 text-xs font-bold text-[var(--phase-on-accent)] transition-opacity hover:opacity-90"
+            >
+              {ws.locale === "id" ? "Terapkan ke Jadwal" : "Apply to Schedule"}
+            </ActionButton>
+            <button
+              type="button"
+              onClick={() => {
+                window.localStorage.removeItem(LANDING_STUDIO_DRAFT_KEY);
+                setStudioDraft(null);
+              }}
+              className="cursor-pointer rounded-[8px] border border-border bg-[var(--node-surface)] px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {ws.locale === "id" ? "Abaikan" : "Dismiss"}
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Guest Read-Only Preview Banner */}
       {!ws.canEdit && (
         <section className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)]/75 px-4 py-3.5 sm:flex-row sm:items-center">

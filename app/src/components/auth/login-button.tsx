@@ -379,30 +379,30 @@ function AccountCommandDialog({
 
           <div className="grid grid-cols-1 gap-1.5">
             <ActionButton
-              onClick={() => navigateAndClose("/")}
-              icon={<CalendarDays className="h-4 w-4 text-[var(--phase-1-accent)]" aria-hidden="true" />}
-              className="flex w-full items-center justify-between rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+              onClick={() => navigateAndClose("/schedule")}
+              icon={<CalendarDays className="h-4 w-4 shrink-0 text-[var(--phase-1-accent)]" aria-hidden="true" />}
+              className="flex w-full items-center justify-between gap-2.5 rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
               <span className="flex-1">{tNav("schedule")}</span>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </ActionButton>
 
             <ActionButton
               onClick={() => navigateAndClose("/tree")}
-              icon={<Network className="h-4 w-4 text-[var(--phase-0-accent)]" aria-hidden="true" />}
-              className="flex w-full items-center justify-between rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+              icon={<Network className="h-4 w-4 shrink-0 text-[var(--phase-0-accent)]" aria-hidden="true" />}
+              className="flex w-full items-center justify-between gap-2.5 rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
               <span className="flex-1">{tNav("skillTree")}</span>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </ActionButton>
 
             <ActionButton
               onClick={() => navigateAndClose("/leaderboard")}
-              icon={<Trophy className="h-4 w-4 text-[var(--phase-3-accent)]" aria-hidden="true" />}
-              className="flex w-full items-center justify-between rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+              icon={<Trophy className="h-4 w-4 shrink-0 text-[var(--phase-3-accent)]" aria-hidden="true" />}
+              className="flex w-full items-center justify-between gap-2.5 rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
               <span className="flex-1">{tNav("leaderboard")}</span>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </ActionButton>
           </div>
 
@@ -410,8 +410,8 @@ function AccountCommandDialog({
           <div className="space-y-1.5 pt-2">
             <ActionButton
               onClick={onOpenSecurity}
-              icon={<ShieldCheck className="h-4 w-4 text-[var(--phase-2-accent)]" aria-hidden="true" />}
-              className="flex w-full items-center justify-between gap-2 rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+              icon={<ShieldCheck className="h-4 w-4 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />}
+              className="flex w-full items-center justify-between gap-2.5 rounded-[9px] border border-border bg-background px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
               <span className="flex-1">
                 {isIdLocale ? "Verifikasi 2 Langkah (2FA)" : "Two-step verification"}
@@ -487,8 +487,8 @@ function AccountCommandDialog({
             <div className="pt-1">
               <ActionButton
                 onClick={onOpenPricing}
-                icon={<Zap className="h-4 w-4 text-[var(--phase-0-accent)]" aria-hidden="true" />}
-                className="flex w-full items-center justify-between rounded-[9px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--phase-0-accent)] transition-opacity hover:opacity-90"
+                icon={<Zap className="h-4 w-4 shrink-0 text-[var(--phase-0-accent)]" aria-hidden="true" />}
+                className="flex w-full items-center justify-between gap-2.5 rounded-[9px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--phase-0-accent)] transition-opacity hover:opacity-90"
               >
                 <span className="flex-1">{t("upgrade")}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -81,12 +81,15 @@ export interface SchoolWindowRule {
 }
 
 export type PreferredAiStyle = "socratic_mentor" | "coach_direct" | "playful_story";
+export type LearnerGender = "male" | "female" | "prefer_not_to_say";
 
 export interface LearnerProfile {
   /** 26-char ULID primary key */
   id: string;
   displayName: string;
   birthDate: string; // YYYY-MM-DD (used dynamically to compute current age)
+  nationality?: string; // e.g. "Indonesia", "Singapore", "United States"
+  gender?: LearnerGender;
   avatarColor?: string;
   gradeLabel?: string;
   bio?: string;
