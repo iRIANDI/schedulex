@@ -77,6 +77,7 @@ import {
 import {
   autoSequenceSameDayOverlaps,
   countSameDayOverlaps,
+  detectTravelBufferConflicts,
   getLocalDateIso,
   getLocalMondayFirstDow,
   getWeekDatesForReference,
@@ -385,6 +386,11 @@ export function useScheduleWorkspace(
 
   const sameDayOverlapCount = useMemo(
     () => countSameDayOverlaps(blocks, modePreset),
+    [blocks, modePreset]
+  );
+
+  const travelConflictsMap = useMemo(
+    () => detectTravelBufferConflicts(blocks, modePreset),
     [blocks, modePreset]
   );
 
@@ -1213,16 +1219,22 @@ export function useScheduleWorkspace(
     const pending = await getPendingOutbox();
     setPendingSyncCount(pending.length);
 
+    const hadOverlaps = sameDayOverlapCount > 0;
+    const hadTravelTight = travelConflictsMap.size > 0;
     notify.updated(
       locale === "id"
-        ? `${result.movedBlocks.length} jadwal bentrok diurutkan otomatis`
-        : `Auto-sequenced ${result.movedBlocks.length} overlapping blocks`,
+        ? hadTravelTight && !hadOverlaps
+          ? `${result.movedBlocks.length} jadwal digeser agar ada jeda berangkat`
+          : `${result.movedBlocks.length} jadwal ditata otomatis (anti bentrok & jeda berangkat)`
+        : hadTravelTight && !hadOverlaps
+          ? `Adjusted ${result.movedBlocks.length} block(s) to create travel buffers`
+          : `Auto-sequenced ${result.movedBlocks.length} blocks with travel buffers`,
       {
         id: "auto-sequence-overlaps",
         description:
           locale === "id"
-            ? "Durasi dan hari tetap sama, jam ditata berurutan pada slot kosong."
-            : "Same day & duration kept; times arranged sequentially into open slots.",
+            ? "Durasi, hari, dan jam tetap venue dijaga; jeda perjalanan otomatis disisipkan (UU PDP: hanya estimasi menit)."
+            : "Durations, days & fixed venue times preserved with clean departure travel buffers.",
         onUndo: async () => {
           await saveBlocksBatchOfflineFirst(rollbackSnapshots, user?.id ?? null);
           const rbMap = new Map(rollbackSnapshots.map((b) => [b.id, b]));
@@ -1241,6 +1253,8 @@ export function useScheduleWorkspace(
     profile.sabbathEnabled,
     profile.sabbathStartDow,
     sabbathWindow.prepStartMin,
+    sameDayOverlapCount,
+    travelConflictsMap.size,
     user?.id,
   ]);
 
@@ -1996,6 +2010,7 @@ export function useScheduleWorkspace(
     sabbathWindow,
     conflictsMap,
     sameDayOverlapCount,
+    travelConflictsMap,
     todayIso,
     todayDowIdx,
     nowMinOfDay,

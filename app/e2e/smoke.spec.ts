@@ -51,15 +51,17 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     await expect(page.locator('[data-timing-mode="auto_prompt"]')).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("[data-manual-timing-panel]")).toHaveAttribute("data-open", "false");
 
-    // Enter complex prompt with explicit days & 16:00–18:00 WITA -> live detection strip appears immediately!
+    // Enter complex prompt with explicit days, 16:00–18:00 WITA, residential address & 15m travel -> live detection + UU PDP shield!
     await page
       .locator("[data-landing-prompt]")
       .fill(
-        "Latihan Matematika Senin sampai Jumat, Piano 30 menit Senin sampai Jumat, Les Badminton 2 jam Rabu dan Jumat pukul 16.00 WITA sampai 18.00 WITA dan pengenalan AI seru 6 jam per minggu di sore hari."
+        "Rumah saya di Guwang Ketewel, latihan Matematika Senin sampai Jumat, Piano 30 menit Senin sampai Jumat, Les Badminton 2 jam Rabu dan Jumat pukul 16.00 WITA sampai 18.00 WITA sekitar 15 menit dari rumah, dan pengenalan AI seru 6 jam per minggu di sore hari."
       );
     await expect(page.locator("[data-prompt-timing-preview]")).toBeVisible();
     await expect(page.locator("[data-prompt-timing-preview]")).toContainText("16:00–18:00");
     await expect(page.locator("[data-prompt-timing-preview]")).toContainText("WITA");
+    await expect(page.locator("[data-prompt-timing-preview]")).toContainText("Berangkat 15m");
+    await expect(page.locator("[data-uupdp-address-shield]")).toBeVisible();
 
     // Verify optional Manual mode toggles open & closes cleanly
     await page.locator('[data-timing-mode="manual"]').click();
@@ -178,6 +180,31 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
       expect(cardAudit.truncatedTime).toEqual([]);
     }
     await page.getByRole("button", { name: /Nyaman|Comfort/i }).click();
+
+    // Verify UU PDP Travel Buffer Strips render cleanly on Timeline Jam with zero visual collision against cards
+    const travelAudit = await page.evaluate(() => {
+      const strips = Array.from(document.querySelectorAll<HTMLElement>("[data-travel-buffer-strip]"))
+        .filter((s) => s.offsetWidth > 0 && s.offsetHeight > 0);
+      const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-timeline-card]"))
+        .filter((c) => c.offsetWidth > 0 && c.offsetHeight > 0);
+      const collisions: string[] = [];
+      for (const s of strips) {
+        const sr = s.getBoundingClientRect();
+        for (const c of cards) {
+          const cr = c.getBoundingClientRect();
+          const horizOverlap = sr.left < cr.right - 2 && sr.right > cr.left + 2;
+          const vertOverlap = sr.top < cr.bottom - 1 && sr.bottom > cr.top + 1;
+          if (horizOverlap && vertOverlap) {
+            collisions.push(
+              `strip(${s.textContent?.trim()}) vs card(${c.querySelector("[data-timeline-card-title]")?.textContent?.trim()})`
+            );
+          }
+        }
+      }
+      return { stripCount: strips.length, collisions };
+    });
+    expect(travelAudit.stripCount).toBeGreaterThan(0);
+    expect(travelAudit.collisions).toEqual([]);
 
     // Verify fail-closed auth on cancel payment endpoint
     const cancelRes = await page.request.post("/api/payments/cancel", {

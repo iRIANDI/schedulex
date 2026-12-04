@@ -7,7 +7,7 @@
  *   2) Both the AI prompt and deterministic fallback honor exact days/times/hours without overlap.
  */
 
-import type { ScheduleCategory } from "@/types/schedule";
+import type { ActivityLocationMode, ScheduleCategory } from "@/types/schedule";
 import { minutesToHHMM } from "./sunset-sabbath";
 
 export type PreferredTimeWindow = "morning" | "afternoon" | "evening" | "weekend";
@@ -22,6 +22,9 @@ export interface DetectedPromptActivity {
   sessionMinutes: number | null; // e.g. 30 for "30 menit", 120 for "2 jam"
   weeklyMinutes: number | null; // e.g. 360 for "6 jam per minggu"
   preferredWindow: PreferredTimeWindow | null;
+  locationMode: ActivityLocationMode;
+  travelBeforeMin: number;
+  travelAfterMin: number;
   rawClause: string;
 }
 
@@ -31,6 +34,66 @@ export interface PromptTimingAnalysis {
   estimatedTotalMinutes: number;
   detectedActivities: DetectedPromptActivity[];
   preferredWindowsDetected: PreferredTimeWindow[];
+  /** True when residential/venue address phrases were detected (auto-redacted before LLM calls per UU PDP No. 27/2022) */
+  piiAddressDetected: boolean;
+}
+
+const RESIDENTIAL_PII_PATTERNS: RegExp[] = [
+  // Indonesian home/residential address cues (keeps surrounding timing phrases intact!)
+  /\b(?:rumah\s+(?:saya|kami|anak(?:\s+saya)?)|alamat(?:\s+rumah)?|tinggal|domisili)\s+(?:di|berada\s+di|dekat)\s+[^,.;\n]+/gi,
+  /\b(?:jl\.?|jalan|gang|gg\.?|komplek|perumahan|banjar|br\.?|desa|kelurahan|kecamatan)\s+[a-z0-9\s./-]{3,45}/gi,
+  // Off-site specific venue street/area cues (stops before timing/duration words!)
+  /\b(?:tempat\s+(?:les|latihan|kursus|sekolah)(?:\s+[a-z]+)?|lokasi\s+(?:les|latihan|kursus))\s+(?:itu\s+)?(?:di|berada\s+di)\s+[^,.;\n]+/gi,
+  // English residential address cues
+  /\b(?:my\s+home|our\s+house|we\s+live|home\s+address)\s+(?:is\s+)?(?:at|in|near)\s+[^,.;\n]+/gi,
+];
+
+/**
+ * UU PDP (UU No. 27/2022) Data-Minimization Redactor:
+ * Strips specific residential street/village/venue address phrases before forwarding free-form
+ * parent prompts to external LLM APIs, while preserving travel-time durations (e.g. "15 menit").
+ */
+export function redactResidentialAddressPii(text: string): {
+  sanitized: string;
+  redacted: boolean;
+} {
+  let sanitized = text;
+  let redacted = false;
+  for (const re of RESIDENTIAL_PII_PATTERNS) {
+    const next = sanitized.replace(re, (match) => {
+      // Preserve any trailing travel-duration phrase accidentally inside the clause
+      const travelKeep = match.match(
+        /(?:sekitar|kurang\s+lebih|jarak|perjalanan|butuh)?\s*\d{1,2}\s*(?:menit|mnt|mins?|minutes?)(?:\s+(?:dari\s+rumah|perjalanan|berangkat|drive|commute|away))?/i
+      );
+      redacted = true;
+      return travelKeep
+        ? `[LOKASI_DISAMARKAN_UU_PDP] (${travelKeep[0].trim()})`
+        : "[LOKASI_DISAMARKAN_UU_PDP]";
+    });
+    sanitized = next;
+  }
+  return { sanitized, redacted };
+}
+
+/**
+ * Extracts abstract departure travel time (integer minutes, 0..90) from natural language
+ * without storing any address or GPS coordinates (e.g., "sekitar 15 menit dari rumah", "perjalanan 20 menit").
+ */
+function extractTravelMinutesFromText(text: string): number | null {
+  const patterns = [
+    /(?:perjalanan|berangkat|jeda\s+berangkat|jarak|waktu\s+tempuh|otw|commute|travel(?:\s+time)?|drive)\s*(?:sekitar|kira-kira|kurang\s+lebih|~)?\s*(\d{1,2})\s*(?:menit|mnt|mins?|minutes?)/i,
+    /(?:sekitar|kurang\s+lebih|~)?\s*(\d{1,2})\s*(?:menit|mnt|mins?|minutes?)\s*(?:dari\s+rumah|perjalanan|berangkat|ke\s+lokasi|untuk\s+berangkat|away|drive|commute|travel)/i,
+  ];
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n >= 5 && n <= 90) {
+        return Math.round(n);
+      }
+    }
+  }
+  return null;
 }
 
 const DAY_INDEX_MAP: Array<[RegExp, number]> = [
@@ -152,9 +215,15 @@ function extractDurationsFromClause(clause: string): {
   // Strip weekly phrase so we don't double-count it as a per-session duration
   const withoutWeekly = wm ? clause.replace(wm[0], "") : clause;
 
+  // Strip travel-duration phrases before parsing session duration so "perjalanan 15 menit" is not mistaken for session length
+  const withoutTravel = withoutWeekly.replace(
+    /(?:perjalanan|berangkat|jeda\s+berangkat|jarak|waktu\s+tempuh|otw|commute|travel(?:\s+time)?|drive)\s*(?:sekitar|kira-kira|kurang\s+lebih|~)?\s*\d{1,2}\s*(?:menit|mnt|mins?|minutes?)|(?:sekitar|kurang\s+lebih|~)?\s*\d{1,2}\s*(?:menit|mnt|mins?|minutes?)\s*(?:dari\s+rumah|perjalanan|berangkat|ke\s+lokasi|untuk\s+berangkat|away|drive|commute|travel)/gi,
+    ""
+  );
+
   // Per-session hours: "2 jam", "1.5 hours"
   const sessHrRe = /(\d+(?:[.,]\d+)?)\s*(?:jam|hours?|hrs?)\b/i;
-  const shm = withoutWeekly.match(sessHrRe);
+  const shm = withoutTravel.match(sessHrRe);
   if (shm) {
     const hrs = Number(shm[1].replace(",", "."));
     if (Number.isFinite(hrs) && hrs >= 0.25 && hrs <= 8) {
@@ -164,7 +233,7 @@ function extractDurationsFromClause(clause: string): {
 
   // Per-session minutes: "30 menit", "45 min"
   const sessMinRe = /(\d{2,3})\s*(?:menit|mnt|mins?|minutes?)\b/i;
-  const smm = withoutWeekly.match(sessMinRe);
+  const smm = withoutTravel.match(sessMinRe);
   if (smm) {
     const mins = Number(smm[1]);
     if (Number.isFinite(mins) && mins >= 10 && mins <= 360) {
@@ -302,8 +371,12 @@ export function parsePromptTimingHints(
       estimatedTotalMinutes: 0,
       detectedActivities: [],
       preferredWindowsDetected: [],
+      piiAddressDetected: false,
     };
   }
+
+  const piiCheck = redactResidentialAddressPii(trimmed);
+  const globalTravelMin = extractTravelMinutesFromText(trimmed);
 
   const tzMatch = trimmed.match(/\b(WIB|WITA|WIT|UTC[+-]\d{1,2}|SGT|JST|EST|PST|GMT)\b/i);
   const detectedTimezone = tzMatch ? tzMatch[1].toUpperCase() : null;
@@ -343,9 +416,29 @@ export function parsePromptTimingHints(
           .trim()
           .slice(0, 48) || (locale === "id" ? "Sesi Belajar" : "Study Session");
 
+    const category = matchedKnown?.category ?? "learning_meta";
+    const clauseTravelMin = extractTravelMinutesFromText(clause);
+    const isOnlineCue = /\b(?:online|zoom|daring|virtual)\b/i.test(clause);
+    const isOnsiteCue =
+      category === "sports" ||
+      category === "school" ||
+      clauseTravelMin !== null ||
+      /\b(?:di\s+luar|lapangan|gor\b|kolam|klub|club|studio|gym|tempat\s+les)\b/i.test(clause);
+    const locationMode: ActivityLocationMode = isOnlineCue
+      ? "online"
+      : isOnsiteCue
+        ? "onsite"
+        : "home";
+    const travelBeforeMin =
+      locationMode === "onsite"
+        ? (clauseTravelMin ?? (category === "sports" && globalTravelMin ? globalTravelMin : 15))
+        : 0;
+    const travelAfterMin =
+      locationMode === "onsite" && category === "sports" ? travelBeforeMin : 0;
+
     detectedActivities.push({
       title,
-      category: matchedKnown?.category ?? "learning_meta",
+      category,
       skillSlug: matchedKnown?.skillSlug ?? null,
       days,
       startMin,
@@ -353,6 +446,9 @@ export function parsePromptTimingHints(
       sessionMinutes: effectiveSessionMin,
       weeklyMinutes,
       preferredWindow,
+      locationMode,
+      travelBeforeMin,
+      travelAfterMin,
       rawClause: clause,
     });
   }
@@ -399,10 +495,11 @@ export function parsePromptTimingHints(
     estimatedTotalMinutes,
     detectedActivities,
     preferredWindowsDetected: Array.from(prefWinSet),
+    piiAddressDetected: piiCheck.redacted,
   };
 }
 
-/** Formats a detected activity into a crisp UI chip label (e.g. "Les Badminton · Rab, Jum · 16:00–18:00") */
+/** Formats a detected activity into a crisp UI chip label (e.g. "Les Badminton · Rab, Jum · 16:00–18:00 · Berangkat 15m") */
 export function formatDetectedActivityChip(
   act: DetectedPromptActivity,
   locale: "id" | "en"
@@ -425,6 +522,12 @@ export function formatDetectedActivityChip(
     parts.push(locale === "id" ? `${hrs}j/mg` : `${hrs}h/wk`);
   } else if (act.sessionMinutes !== null) {
     parts.push(`${act.sessionMinutes}m`);
+  }
+
+  if (act.travelBeforeMin > 0) {
+    parts.push(
+      locale === "id" ? `Berangkat ${act.travelBeforeMin}m` : `${act.travelBeforeMin}m travel`
+    );
   }
 
   return parts.join(" · ");

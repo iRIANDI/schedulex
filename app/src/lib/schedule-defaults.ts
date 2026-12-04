@@ -14,7 +14,12 @@ import {
 } from "./age-progression";
 import { computeWeeklySabbathWindow } from "./sunset-sabbath";
 import { formatUserGradeLabel, inferExactGradeForAge } from "./schedule-i18n";
-import { autoSequenceSameDayOverlaps } from "./schedule-timeline";
+import {
+  autoSequenceSameDayOverlaps,
+  getEffectiveTravelAfterMin,
+  getEffectiveTravelBeforeMin,
+  inferDefaultLocationMode,
+} from "./schedule-timeline";
 import { deterministicUlid, generateUlid } from "./ulid";
 
 export const DEFAULT_PROFILE_ID = deterministicUlid("profile:default-learner", 1700000000000);
@@ -128,19 +133,24 @@ export function findSmartOpenSlot(params: SmartSlotParams): SmartSlotResult | nu
   }
   if (dayEnd - dayStart < durationMin) return null;
 
-  // Build sorted occupied intervals on this day (existing active blocks + enabled school window)
+  // Build sorted occupied intervals on this day (existing active blocks + their travel buffers + enabled school window)
   const occupied: Array<{ start: number; end: number }> = [];
   for (const b of existingBlocks) {
     if (b.deletedAt) continue;
     if (b.modePreset !== modePreset) continue;
     if (b.dayOfWeek !== dayOfWeek) continue;
     if (excludeBlockId && b.id === excludeBlockId) continue;
-    occupied.push({ start: b.startMin, end: b.endMin });
+    const tb = getEffectiveTravelBeforeMin(b);
+    const ta = getEffectiveTravelAfterMin(b);
+    occupied.push({
+      start: Math.max(0, b.startMin - tb),
+      end: Math.min(1440, b.endMin + ta),
+    });
   }
   if (modePreset !== "holiday") {
     const win = profile.schoolWindows.find((w) => w.dayOfWeek === dayOfWeek && w.enabled);
     if (win) {
-      occupied.push({ start: win.startMin, end: win.endMin });
+      occupied.push({ start: Math.max(0, win.startMin - 15), end: win.endMin });
     }
   }
   occupied.sort((a, b) => a.start - b.start);
@@ -389,6 +399,17 @@ export function generateDynamicScheduleTemplate(
     sabbathPolicy: ScheduleBlock["sabbathPolicy"] = "protect"
   ): ScheduleBlock => {
     const { catalogId, notes } = resolveSkillMeta(skillSlug, fallbackNotes);
+    const locMode = inferDefaultLocationMode({ category, objectTitle });
+    const travelBeforeMin = getEffectiveTravelBeforeMin({
+      category,
+      objectTitle,
+      locationMode: locMode,
+    });
+    const travelAfterMin = getEffectiveTravelAfterMin({
+      category,
+      objectTitle,
+      locationMode: locMode,
+    });
     return {
       id: generateUlid(),
       profileId: profile.id,
@@ -403,6 +424,9 @@ export function generateDynamicScheduleTemplate(
       modePreset,
       isLocked,
       sabbathPolicy,
+      locationMode: locMode,
+      ...(travelBeforeMin > 0 ? { travelBeforeMin } : {}),
+      ...(travelAfterMin > 0 ? { travelAfterMin } : {}),
       notes: notes || fallbackNotes,
       targetAgeBand: ageBand.key,
       completedDates: [],
@@ -493,6 +517,20 @@ export function generateDynamicScheduleTemplate(
     ): ScheduleBlock => {
       const skill = entry.catalog;
       const resolved = resolveCatalogObjectForAge(skill, age);
+      const locMode = inferDefaultLocationMode({
+        category: skill.category,
+        objectTitle: skill.title,
+      });
+      const travelBeforeMin = getEffectiveTravelBeforeMin({
+        category: skill.category,
+        objectTitle: skill.title,
+        locationMode: locMode,
+      });
+      const travelAfterMin = getEffectiveTravelAfterMin({
+        category: skill.category,
+        objectTitle: skill.title,
+        locationMode: locMode,
+      });
       return {
         id: generateUlid(),
         profileId: profile.id,
@@ -516,6 +554,9 @@ export function generateDynamicScheduleTemplate(
             : skill.category === "rest"
               ? "rest_allowed"
               : "protect",
+        locationMode: locMode,
+        ...(travelBeforeMin > 0 ? { travelBeforeMin } : {}),
+        ...(travelAfterMin > 0 ? { travelAfterMin } : {}),
         notes: resolved.adaptedGuidance || skill.summary || "",
         targetAgeBand: ageBand.key,
         completedDates: [],

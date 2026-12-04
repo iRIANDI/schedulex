@@ -29,8 +29,13 @@ import {
   AlertTriangle,
   Wand2,
   Zap,
+  Car,
+  Home,
+  Wifi,
+  ShieldCheck,
 } from "lucide-react";
 import type {
+  ActivityLocationMode,
   ActivitySyllabusProgress,
   AiAssistantTelemetry,
   AiClientMutation,
@@ -45,6 +50,11 @@ import { buildActivityBlueprint } from "@/lib/activity-syllabus";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { findSmartOpenSlot, findSmartOpenSlotAcrossWeek } from "@/lib/schedule-defaults";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
+import {
+  getEffectiveTravelAfterMin,
+  getEffectiveTravelBeforeMin,
+  inferDefaultLocationMode,
+} from "@/lib/schedule-timeline";
 import { hhmmToMinutes, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { generateUlid } from "@/lib/ulid";
 import { ActionButton } from "@/components/ui/action-button";
@@ -170,6 +180,9 @@ export function ActivityMentorDrawer({
   const [formLocked, setFormLocked] = useState(false);
   const [formSabbathPolicy, setFormSabbathPolicy] =
     useState<ScheduleBlock["sabbathPolicy"]>("protect");
+  const [formLocationMode, setFormLocationMode] = useState<ActivityLocationMode>("home");
+  const [formTravelBefore, setFormTravelBefore] = useState(0);
+  const [formTravelAfter, setFormTravelAfter] = useState(0);
   const [applyScope, setApplyScope] = useState<"single" | "all_similar">("single");
   const [autoSmartTime, setAutoSmartTime] = useState(false);
   const [smartDurationMin, setSmartDurationMin] = useState(30);
@@ -267,6 +280,10 @@ export function ActivityMentorDrawer({
       setFormNotes(block.notes);
       setFormLocked(block.isLocked);
       setFormSabbathPolicy(block.sabbathPolicy);
+      const inferredLoc = inferDefaultLocationMode(block);
+      setFormLocationMode(inferredLoc);
+      setFormTravelBefore(getEffectiveTravelBeforeMin(block));
+      setFormTravelAfter(getEffectiveTravelAfterMin(block));
       setTimerSec(Math.max(5, block.endMin - block.startMin) * 60);
       setTimerRunning(false);
       setApplyScope("single");
@@ -284,6 +301,9 @@ export function ActivityMentorDrawer({
       setFormNotes("");
       setFormLocked(false);
       setFormSabbathPolicy("protect");
+      setFormLocationMode("home");
+      setFormTravelBefore(0);
+      setFormTravelAfter(0);
       setAutoSmartTime(true);
       setSmartDurationMin(30);
     }
@@ -550,6 +570,9 @@ export function ActivityMentorDrawer({
           endMin,
           isLocked: formLocked,
           sabbathPolicy: formSabbathPolicy,
+          locationMode: formLocationMode,
+          travelBeforeMin: formLocationMode === "onsite" ? formTravelBefore : 0,
+          travelAfterMin: formLocationMode === "onsite" ? formTravelAfter : 0,
           notes: formNotes.trim(),
           version: block.version + 1,
           updatedAt: nowIso,
@@ -569,6 +592,9 @@ export function ActivityMentorDrawer({
           modePreset,
           isLocked: formLocked,
           sabbathPolicy: formSabbathPolicy,
+          locationMode: formLocationMode,
+          travelBeforeMin: formLocationMode === "onsite" ? formTravelBefore : 0,
+          travelAfterMin: formLocationMode === "onsite" ? formTravelAfter : 0,
           notes: formNotes.trim(),
           completedDates: [],
           version: 1,
@@ -602,6 +628,9 @@ export function ActivityMentorDrawer({
             endMin: preserveShorterFriEnd ? b.endMin : endMin,
             isLocked: formLocked,
             sabbathPolicy: formSabbathPolicy,
+            locationMode: formLocationMode,
+            travelBeforeMin: formLocationMode === "onsite" ? formTravelBefore : 0,
+            travelAfterMin: formLocationMode === "onsite" ? formTravelAfter : 0,
             notes: formNotes.trim(),
             version: b.version + 1,
             updatedAt: nowIso,
@@ -1311,6 +1340,13 @@ export function ActivityMentorDrawer({
                             setFormCategory(k);
                             if (k === "rest") setFormSabbathPolicy("rest_allowed");
                             else if (k === "sabbath") setFormSabbathPolicy("worship_allowed");
+                            if (k === "sports" || k === "school") {
+                              setFormLocationMode("onsite");
+                              setFormTravelBefore((prev) => (prev === 0 ? 15 : prev));
+                              if (k === "sports") {
+                                setFormTravelAfter((prev) => (prev === 0 ? 15 : prev));
+                              }
+                            }
                           }}
                           style={getCategoryCssVars(k)}
                           data-selected={selected ? "true" : "false"}
@@ -1477,6 +1513,125 @@ export function ActivityMentorDrawer({
                     />
                     {t("lockDuration")}
                   </label>
+                </div>
+
+                {/* UU PDP Privacy-by-Design Location Mode & Commute Travel Buffers */}
+                <div
+                  data-travel-buffer-controls
+                  className="space-y-2.5 rounded-[9px] border border-border bg-secondary/25 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Car className="h-3.5 w-3.5 text-[var(--phase-1-accent)]" aria-hidden="true" />
+                      {locale === "id"
+                        ? "Lokasi & Jeda Perjalanan"
+                        : "Venue Mode & Travel Buffer"}
+                    </span>
+                    <div
+                      role="radiogroup"
+                      aria-label={locale === "id" ? "Mode lokasi aktivitas" : "Activity location mode"}
+                      className="inline-flex items-center rounded-[7px] border border-border bg-background p-0.5"
+                    >
+                      {(
+                        [
+                          { id: "home", labelId: "Di Rumah", labelEn: "At Home", Icon: Home },
+                          { id: "onsite", labelId: "Di Luar Lokasi", labelEn: "Off-Site", Icon: Car },
+                          { id: "online", labelId: "Online", labelEn: "Online", Icon: Wifi },
+                        ] as const
+                      ).map(({ id, labelId, labelEn, Icon }) => {
+                        const active = formLocationMode === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              setFormLocationMode(id);
+                              if (id === "onsite") {
+                                setFormTravelBefore((prev) => (prev === 0 ? 15 : prev));
+                              } else {
+                                setFormTravelBefore(0);
+                                setFormTravelAfter(0);
+                              }
+                            }}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-[5px] px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                              active
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <Icon className="h-3 w-3" aria-hidden="true" />
+                            <span>{locale === "id" ? labelId : labelEn}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {formLocationMode === "onsite" && (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <span className="block text-[11px] font-medium text-muted-foreground">
+                          {locale === "id"
+                            ? "Jeda Berangkat Sebelum Mulai"
+                            : "Departure Buffer Before"}
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {[0, 10, 15, 20, 30, 45].map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setFormTravelBefore(m)}
+                              className={`cursor-pointer rounded-[6px] border px-2 py-1 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
+                                formTravelBefore === m
+                                  ? "border-[var(--phase-1-accent)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]"
+                                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {m}m
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="block text-[11px] font-medium text-muted-foreground">
+                          {locale === "id"
+                            ? "Jeda Pulang Setelah Selesai"
+                            : "Return Buffer After"}
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {[0, 10, 15, 20, 30].map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setFormTravelAfter(m)}
+                              className={`cursor-pointer rounded-[6px] border px-2 py-1 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
+                                formTravelAfter === m
+                                  ? "border-[var(--phase-1-accent)] bg-[var(--phase-1-tint)] text-[var(--phase-1-accent)]"
+                                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {m}m
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="inline-flex items-start gap-1.5 text-[10.5px] leading-relaxed text-muted-foreground">
+                    <ShieldCheck
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--phase-2-accent)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {locale === "id"
+                        ? "Patuh UU PDP (UU No. 27/2022): hanya estimasi menit perjalanan yang disimpan — tanpa alamat rumah atau koordinat GPS anak."
+                        : "UU PDP Compliant: only abstract travel minutes are stored — zero home addresses or child GPS coordinates."}
+                    </span>
+                  </p>
                 </div>
 
                 {/* Live Validation & Time-Overlap Conflict Alert */}

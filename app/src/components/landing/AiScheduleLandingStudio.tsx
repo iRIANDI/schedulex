@@ -20,6 +20,7 @@ import {
   Network,
   ScanText,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Upload,
@@ -1280,6 +1281,20 @@ export function AiScheduleLandingStudio() {
                     {isId
                       ? "Jam spesifik di prompt tetap diprioritaskan; angka manual di bawah dipakai hanya untuk aktivitas yang belum punya jam."
                       : "Explicit clock times in your prompt stay locked; manual settings below only guide activities without times."}
+                  </p>
+                )}
+
+                {promptTiming.piiAddressDetected && (
+                  <p
+                    data-uupdp-address-shield
+                    className="mt-2 inline-flex items-start gap-1.5 text-[11px] font-medium text-[var(--phase-2-accent)]"
+                  >
+                    <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {isId
+                        ? "Patuh UU PDP (No. 27/2022): alamat rumah/lokasi spesifik otomatis disamarkan sebelum dikirim ke AI — hanya estimasi menit perjalanan yang dipakai untuk jeda berangkat."
+                        : "Privacy Shield (UU PDP): residential & venue addresses are automatically redacted before AI processing — only abstract travel minutes are used."}
+                    </span>
                   </p>
                 )}
               </div>

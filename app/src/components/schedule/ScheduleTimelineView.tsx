@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Car,
   Check,
   Clock,
   GripVertical,
@@ -20,6 +21,7 @@ import type {
   ScheduleBlock,
   ScheduleCategory,
   SunsetWindow,
+  TravelBufferConflict,
 } from "@/types/schedule";
 import { formatTimezoneShort, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
@@ -28,6 +30,7 @@ import {
   computeDayTimelineLayout,
   computeTimelineHourRange,
   formatShortDayDate,
+  getEffectiveTravelBeforeMin,
   minutesFromTimelineOffset,
   resolveTimelineCardTier,
   TIMELINE_DENSITY_PRESETS,
@@ -57,6 +60,7 @@ interface ScheduleTimelineViewProps {
   nowMinOfDay: number;
   sabbathWindow: SunsetWindow;
   conflictsMap: Map<string, SabbathConflict>;
+  travelConflictsMap?: Map<string, TravelBufferConflict>;
   sameDayOverlapCount?: number;
   spotlightCat: ScheduleCategory | null;
   onAutoSequenceOverlaps?: () => Promise<number>;
@@ -86,6 +90,7 @@ export function ScheduleTimelineView({
   nowMinOfDay,
   sabbathWindow,
   conflictsMap,
+  travelConflictsMap,
   sameDayOverlapCount = 0,
   spotlightCat,
   onAutoSequenceOverlaps,
@@ -196,27 +201,42 @@ export function ScheduleTimelineView({
               ? `Garis Waktu Proporsional (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`
               : `Proportional Hourly Timeline (${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:00)`}
           </span>
-          {canEdit && sameDayOverlapCount > 0 && onAutoSequenceOverlaps && (
-            <button
-              type="button"
-              disabled={sequencing}
-              data-auto-sequence-btn
-              onClick={async () => {
-                setSequencing(true);
-                try {
-                  await onAutoSequenceOverlaps();
-                } finally {
-                  setSequencing(false);
-                }
-              }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-1 text-[11px] font-bold text-[var(--phase-3-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              <Wand2 className="h-3 w-3" aria-hidden="true" />
-              {isId
-                ? `Urutkan Otomatis (${sameDayOverlapCount} bentrok)`
-                : `Auto-Sequence (${sameDayOverlapCount} overlaps)`}
-            </button>
-          )}
+          {canEdit &&
+            (sameDayOverlapCount > 0 || (travelConflictsMap?.size ?? 0) > 0) &&
+            onAutoSequenceOverlaps && (() => {
+              const travelCount = travelConflictsMap?.size ?? 0;
+              const labelId =
+                sameDayOverlapCount > 0 && travelCount > 0
+                  ? `Urutkan & Beri Jeda (${sameDayOverlapCount + travelCount})`
+                  : travelCount > 0
+                    ? `Beri Jeda Berangkat (${travelCount} mepet)`
+                    : `Urutkan Otomatis (${sameDayOverlapCount} bentrok)`;
+              const labelEn =
+                sameDayOverlapCount > 0 && travelCount > 0
+                  ? `Fix Overlaps & Travel (${sameDayOverlapCount + travelCount})`
+                  : travelCount > 0
+                    ? `Space Travel Gaps (${travelCount} tight)`
+                    : `Auto-Sequence (${sameDayOverlapCount} overlaps)`;
+              return (
+                <button
+                  type="button"
+                  disabled={sequencing}
+                  data-auto-sequence-btn
+                  onClick={async () => {
+                    setSequencing(true);
+                    try {
+                      await onAutoSequenceOverlaps();
+                    } finally {
+                      setSequencing(false);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-1 text-[11px] font-bold text-[var(--phase-3-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  <Wand2 className="h-3 w-3" aria-hidden="true" />
+                  {isId ? labelId : labelEn}
+                </button>
+              );
+            })()}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -529,11 +549,70 @@ export function ScheduleTimelineView({
                     </div>
                   )}
 
+                  {/* Privacy-Safe Travel Buffer Strips (only rendered in clear open vertical space above off-site blocks — zero card collision!) */}
+                  {positioned.map(({ block: b, topPx, laneCount }) => {
+                    if (laneCount > 1) return null;
+                    const travelBefore = getEffectiveTravelBeforeMin(b);
+                    if (travelBefore <= 0) return null;
+                    const travelConflict = travelConflictsMap?.get(b.id);
+                    if (travelConflict) return null; // Tight gaps render inside the card so previous block is never overlapped
+
+                    const rawStripHeight = Math.round(travelBefore * pxPerMin) - 2;
+                    const stripHeight = Math.max(18, rawStripHeight);
+                    const stripTop = topPx - stripHeight - 2;
+                    if (stripTop < 2) return null;
+
+                    const collidesAnyCard = positioned.some(
+                      (other) =>
+                        other.block.id !== b.id &&
+                        other.topPx < stripTop + stripHeight + 1 &&
+                        other.topPx + Math.max(36, other.heightPx - 2) > stripTop - 1
+                    );
+                    if (collidesAnyCard) return null;
+
+                    const travelStartMin = Math.max(0, b.startMin - travelBefore);
+                    const travelRange = `${minutesToHHMM(travelStartMin)}–${minutesToHHMM(b.startMin)}`;
+
+                    return (
+                      <button
+                        key={`travel-${b.id}`}
+                        type="button"
+                        data-travel-buffer-strip
+                        data-travel-tight="false"
+                        onClick={() => onOpenBlockDrawer(b, "edit")}
+                        title={
+                          isId
+                            ? `Jeda berangkat ${travelBefore} menit (${travelRange}) · Patuh UU PDP (tanpa alamat/GPS)`
+                            : `${travelBefore}m departure travel buffer (${travelRange}) · Privacy-safe (no address/GPS)`
+                        }
+                        style={{
+                          top: stripTop,
+                          height: stripHeight,
+                          left: "4px",
+                          width: "calc(100% - 8px)",
+                        }}
+                        className="absolute z-[5] flex cursor-pointer items-center justify-between gap-1 overflow-hidden rounded-[6px] border border-dashed border-[var(--phase-1-border)] bg-[var(--phase-1-tint)]/55 px-2 text-[9.5px] font-semibold text-[var(--phase-1-accent)] transition-colors hover:bg-[var(--phase-1-tint)] focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                          <Car className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {isId ? `Berangkat ${travelBefore}m` : `${travelBefore}m travel`}
+                          </span>
+                        </span>
+                        <span className="hidden shrink-0 font-mono text-[9px] tabular-nums opacity-85 xl:inline">
+                          {minutesToHHMM(travelStartMin)}
+                        </span>
+                      </button>
+                    );
+                  })}
+
                   {/* Positioned Activity Blocks (4-Tier Mathematically Clip-Free Dynamic Anatomy) */}
                   {positioned.map(({ block: b, topPx, heightPx, laneIndex, laneCount }) => {
                     const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
                     const CatIcon = meta.icon;
                     const conflict = conflictsMap.get(b.id);
+                    const travelConflict = travelConflictsMap?.get(b.id);
+                    const travelBefore = getEffectiveTravelBeforeMin(b);
                     const doneToday = b.completedDates?.includes(todayIso);
                     const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
                     const displayTitle = localizeScheduleBlockTitle(
@@ -552,7 +631,13 @@ export function ScheduleTimelineView({
                     const leftPct = laneIndex * widthPct;
                     const timeRangeText = `${minutesToHHMM(b.startMin)}–${minutesToHHMM(b.endMin)}`;
                     const durationLabel = formatDurationBadge(durationMin, isId);
-                    const fullTooltip = `${displayTitle} (${timeRangeText}, ${durationLabel})`;
+                    const fullTooltip = `${displayTitle} (${timeRangeText}, ${durationLabel}${
+                      travelBefore > 0
+                        ? isId
+                          ? `, jeda berangkat ${travelBefore}m`
+                          : `, ${travelBefore}m travel`
+                        : ""
+                    })`;
                     const timeButtonTitle = canEdit
                       ? isId
                         ? "Klik untuk ubah jam (1 hari / seragam)"
@@ -561,10 +646,15 @@ export function ScheduleTimelineView({
 
                     const showCategoryRow =
                       !isNarrowLane && (cardTier === "tall" || cardHeight >= 106);
+                    const showTravelPillInsideCard =
+                      !isNarrowLane &&
+                      cardTier === "tall" &&
+                      cardHeight >= 150 &&
+                      (Boolean(travelConflict) || travelBefore > 0);
                     const showNotesPreview =
                       !isNarrowLane &&
                       cardTier === "tall" &&
-                      cardHeight >= 230 &&
+                      cardHeight >= 245 &&
                       Boolean(b.notes?.trim());
                     const showTallFooter = !isNarrowLane && cardTier === "tall" && cardHeight >= 180;
                     const showQuizAction =
@@ -613,7 +703,7 @@ export function ScheduleTimelineView({
                         }}
                         className={`schedule-block-card group absolute z-10 flex overflow-hidden rounded-[8px] border shadow-xs hover:z-30 focus-within:z-30 ${
                           canDragThis ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
-                        } ${conflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
+                        } ${conflict || travelConflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
                           doneToday ? "opacity-65" : ""
                         } ${dimmedBySpotlight ? "opacity-30" : ""}`}
                       >
@@ -794,6 +884,34 @@ export function ScheduleTimelineView({
                                 {!showTallFooter && (
                                   <span className="shrink-0 font-mono text-[9.5px] font-semibold leading-none tabular-nums text-muted-foreground">
                                     {durationLabel}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Row 3b: Quiet Travel-Buffer Pill inside Tall Cards (especially when tight/0m gap!) */}
+                            {showTravelPillInsideCard && (
+                              <div className="flex shrink-0 items-center">
+                                {travelConflict ? (
+                                  <span
+                                    data-travel-tight-pill
+                                    className="inline-flex max-w-full items-center gap-1 truncate rounded-[5px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-1.5 py-0.5 text-[9.5px] font-bold leading-none text-[var(--phase-3-accent)]"
+                                  >
+                                    <Car className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">
+                                      {isId
+                                        ? `Jeda ${travelConflict.requiredGapMin}m mepet`
+                                        : `${travelConflict.requiredGapMin}m travel tight`}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex max-w-full items-center gap-1 truncate rounded-[5px] border border-border/70 bg-background/75 px-1.5 py-0.5 text-[9.5px] font-semibold leading-none text-muted-foreground">
+                                    <Car className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">
+                                      {isId
+                                        ? `Berangkat ${travelBefore}m`
+                                        : `${travelBefore}m travel`}
+                                    </span>
                                   </span>
                                 )}
                               </div>

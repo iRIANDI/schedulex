@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarDays, Check } from "lucide-react";
+import { CalendarDays, Car, Check } from "lucide-react";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { minutesToHHMM } from "@/lib/sunset-sabbath";
 import { ActionButton } from "@/components/ui/action-button";
@@ -165,17 +165,29 @@ export function LandingGeneratedPlanView({
                     </p>
                   )}
                 </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <span
-                    className="inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-bold"
-                    style={{
-                      backgroundColor: catMeta.accentVar,
-                      color: "var(--phase-on-accent)",
-                    }}
-                  >
-                    <CatIcon className="h-2.5 w-2.5" aria-hidden="true" />
-                    <span>{tSchedule(`cat_${slot.category}`)}</span>
-                  </span>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-bold"
+                      style={{
+                        backgroundColor: catMeta.accentVar,
+                        color: "var(--phase-on-accent)",
+                      }}
+                    >
+                      <CatIcon className="h-2.5 w-2.5" aria-hidden="true" />
+                      <span>{tSchedule(`cat_${slot.category}`)}</span>
+                    </span>
+                    {typeof slot.travelBeforeMin === "number" && slot.travelBeforeMin > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-[5px] border border-border bg-background/85 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-muted-foreground">
+                        <Car className="h-2.5 w-2.5" aria-hidden="true" />
+                        <span>
+                          {isId
+                            ? `Berangkat ${slot.travelBeforeMin}m`
+                            : `${slot.travelBeforeMin}m travel`}
+                        </span>
+                      </span>
+                    )}
+                  </div>
                   <span className="font-mono text-[10.5px] font-semibold tabular-nums text-muted-foreground">
                     {slot.endMin - slot.startMin}m
                   </span>

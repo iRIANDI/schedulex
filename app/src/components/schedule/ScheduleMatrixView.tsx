@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import { useState } from "react";
 import {
   AlertTriangle,
+  Car,
   Check,
   Clock,
   GripVertical,
@@ -23,11 +24,16 @@ import type {
   ScheduleBlock,
   ScheduleCategory,
   SunsetWindow,
+  TravelBufferConflict,
 } from "@/types/schedule";
 import { formatTimezoneShort, minutesToHHMM } from "@/lib/sunset-sabbath";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
-import { estimateDefaultModuleCount, formatShortDayDate } from "@/lib/schedule-timeline";
+import {
+  estimateDefaultModuleCount,
+  formatShortDayDate,
+  getEffectiveTravelBeforeMin,
+} from "@/lib/schedule-timeline";
 import { ActionButton } from "@/components/ui/action-button";
 
 interface ScheduleMatrixViewProps {
@@ -45,6 +51,7 @@ interface ScheduleMatrixViewProps {
   weekDates: Date[];
   sabbathWindow: SunsetWindow;
   conflictsMap: Map<string, SabbathConflict>;
+  travelConflictsMap?: Map<string, TravelBufferConflict>;
   syllabusMap: Record<string, ActivitySyllabusProgress>;
   spotlightCat: ScheduleCategory | null;
   onOpenBlockDrawer: (
@@ -74,6 +81,7 @@ export function ScheduleMatrixView({
   weekDates,
   sabbathWindow,
   conflictsMap,
+  travelConflictsMap,
   syllabusMap,
   spotlightCat,
   onOpenBlockDrawer,
@@ -248,6 +256,8 @@ export function ScheduleMatrixView({
                 const meta = CATEGORY_THEME[b.category] ?? CATEGORY_THEME.learning_meta;
                 const CatIcon = meta.icon;
                 const conflict = conflictsMap.get(b.id);
+                const travelConflict = travelConflictsMap?.get(b.id);
+                const travelBefore = getEffectiveTravelBeforeMin(b);
                 const doneToday = b.completedDates?.includes(todayIso);
                 const dimmedBySpotlight = Boolean(spotlightCat && spotlightCat !== b.category);
                 const displayTitle = localizeScheduleBlockTitle(
@@ -285,7 +295,7 @@ export function ScheduleMatrixView({
                     onClick={() => onOpenBlockDrawer(b, "syllabus")}
                     className={`schedule-block-card group relative flex overflow-hidden rounded-[10px] border ${
                       canDragThis ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
-                    } ${conflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
+                    } ${conflict || travelConflict ? "ring-2 ring-[var(--phase-3-accent)]" : ""} ${
                       doneToday ? "opacity-65" : ""
                     } ${dimmedBySpotlight ? "opacity-35" : ""}`}
                   >
@@ -415,6 +425,26 @@ export function ScheduleMatrixView({
                           </div>
                         </div>
                       )}
+
+                      {travelConflict ? (
+                        <p className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--phase-3-accent)]">
+                          <Car className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isId
+                              ? `Jeda berangkat ${travelConflict.requiredGapMin}m mepet (${travelConflict.actualGapMin}m)`
+                              : `${travelConflict.requiredGapMin}m travel tight (${travelConflict.actualGapMin}m gap)`}
+                          </span>
+                        </p>
+                      ) : travelBefore > 0 ? (
+                        <p className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+                          <Car className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isId
+                              ? `Di luar · Berangkat ${travelBefore}m`
+                              : `Off-site · ${travelBefore}m travel`}
+                          </span>
+                        </p>
+                      ) : null}
 
                       {conflict && (
                         <p className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--phase-3-accent)]">

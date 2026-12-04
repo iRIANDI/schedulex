@@ -197,6 +197,9 @@ create table if not exists public.schedule_blocks (
   mode_preset text not null default 'normal',
   is_locked boolean not null default false,
   sabbath_policy text not null default 'protect' check (sabbath_policy in ('protect', 'worship_allowed', 'rest_allowed')),
+  location_mode text check (location_mode is null or location_mode in ('home', 'onsite', 'online')),
+  travel_before_min smallint check (travel_before_min is null or (travel_before_min between 0 and 90)),
+  travel_after_min smallint check (travel_after_min is null or (travel_after_min between 0 and 90)),
   notes text not null default '',
   target_age_band text default 'all',
   completed_dates text[] not null default '{}',
@@ -827,3 +830,9 @@ grant execute on function public.list_schedule_blocks_cursor(
 grant execute on function public.list_activity_logs_cursor(
   text, date, text, integer
 ) to authenticated, service_role;
+
+-- Idempotent UU PDP Privacy-by-Design Travel Buffer Columns (zero street address or GPS stored)
+alter table public.schedule_blocks
+  add column if not exists location_mode text check (location_mode is null or location_mode in ('home', 'onsite', 'online')),
+  add column if not exists travel_before_min smallint check (travel_before_min is null or (travel_before_min between 0 and 90)),
+  add column if not exists travel_after_min smallint check (travel_after_min is null or (travel_after_min between 0 and 90));

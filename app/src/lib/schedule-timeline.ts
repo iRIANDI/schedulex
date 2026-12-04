@@ -1,4 +1,9 @@
-import type { ScheduleBlock, ScheduleCategory } from "@/types/schedule";
+import type {
+  ActivityLocationMode,
+  ScheduleBlock,
+  ScheduleCategory,
+  TravelBufferConflict,
+} from "@/types/schedule";
 
 export type TimeAdjustmentScope = "single" | "all_similar";
 
@@ -241,6 +246,155 @@ export interface AutoSequenceResult {
 
 const FIXED_ANCHOR_CATEGORIES = new Set<ScheduleCategory>(["school", "sabbath"]);
 
+const ONLINE_TITLE_RE = /\b(?:online|zoom|daring|virtual|webinar|google\s*meet)\b/i;
+const ONSITE_TITLE_RE =
+  /\b(?:kebaktian|gereja|church|sekolah\s*sabat|kolam|lapangan|\bgor\b|studio|bimbel|klub|club|gym|stadion|badminton|berenang|renang|swimming|futsal|basket)\b/i;
+
+/**
+ * Infers an abstract, privacy-minimized venue mode ("home" | "onsite" | "online")
+ * compliant with UU PDP (UU No. 27/2022) — zero street addresses or child GPS stored.
+ */
+export function inferDefaultLocationMode(
+  block: Pick<ScheduleBlock, "category" | "objectTitle" | "locationMode">
+): ActivityLocationMode {
+  if (
+    block.locationMode === "home" ||
+    block.locationMode === "onsite" ||
+    block.locationMode === "online"
+  ) {
+    return block.locationMode;
+  }
+  const title = block.objectTitle || "";
+  if (ONLINE_TITLE_RE.test(title)) return "online";
+  if (block.category === "sports" || block.category === "school") return "onsite";
+  if (block.category !== "rest" && ONSITE_TITLE_RE.test(title)) return "onsite";
+  return "home";
+}
+
+/**
+ * Returns the effective departure travel buffer (minutes, 0..90) needed BEFORE a block begins.
+ * Explicit user values (including 0) always win; off-site non-rest blocks default to 15 minutes.
+ */
+export function getEffectiveTravelBeforeMin(
+  block: Pick<ScheduleBlock, "category" | "objectTitle" | "locationMode" | "travelBeforeMin">
+): number {
+  if (typeof block.travelBeforeMin === "number" && Number.isFinite(block.travelBeforeMin)) {
+    return Math.max(0, Math.min(90, Math.round(block.travelBeforeMin)));
+  }
+  const mode = inferDefaultLocationMode(block);
+  if (mode === "onsite" && block.category !== "rest") {
+    return 15;
+  }
+  return 0;
+}
+
+/**
+ * Returns the effective return/transition buffer (minutes, 0..90) needed AFTER a block ends.
+ * Explicit user values always win; off-site sports blocks default to 15 minutes for return commute.
+ */
+export function getEffectiveTravelAfterMin(
+  block: Pick<ScheduleBlock, "category" | "objectTitle" | "locationMode" | "travelAfterMin">
+): number {
+  if (typeof block.travelAfterMin === "number" && Number.isFinite(block.travelAfterMin)) {
+    return Math.max(0, Math.min(90, Math.round(block.travelAfterMin)));
+  }
+  const mode = inferDefaultLocationMode(block);
+  if (mode === "onsite" && block.category === "sports") {
+    return 15;
+  }
+  return 0;
+}
+
+export function computeRequiredTransitionGapMin(
+  prev: Pick<
+    ScheduleBlock,
+    "category" | "objectTitle" | "locationMode" | "travelBeforeMin" | "travelAfterMin"
+  >,
+  curr: Pick<
+    ScheduleBlock,
+    "category" | "objectTitle" | "locationMode" | "travelBeforeMin" | "travelAfterMin"
+  >
+): { requiredGapMin: number; reason: "departure_before" | "return_after" } {
+  const prevMode = inferDefaultLocationMode(prev);
+  const currMode = inferDefaultLocationMode(curr);
+
+  // Back-to-back sessions with identical title at the same venue need no transit between them
+  if (
+    prevMode === "onsite" &&
+    currMode === "onsite" &&
+    normalizeMatchTitle(prev.objectTitle) === normalizeMatchTitle(curr.objectTitle)
+  ) {
+    return { requiredGapMin: 0, reason: "departure_before" };
+  }
+
+  const explicitCurrBefore =
+    typeof curr.travelBeforeMin === "number" && curr.travelBeforeMin > 0;
+  const explicitPrevAfter =
+    typeof prev.travelAfterMin === "number" && prev.travelAfterMin > 0;
+
+  const needBefore =
+    currMode === "onsite" || explicitCurrBefore ? getEffectiveTravelBeforeMin(curr) : 0;
+  const needAfter =
+    (prevMode === "onsite" && prevMode !== currMode) || explicitPrevAfter
+      ? getEffectiveTravelAfterMin(prev)
+      : 0;
+
+  if (needBefore >= needAfter) {
+    return { requiredGapMin: needBefore, reason: "departure_before" };
+  }
+  return { requiredGapMin: needAfter, reason: "return_after" };
+}
+
+/**
+ * Detects consecutive same-day transitions that lack sufficient departure or return travel time
+ * (e.g., Les Piano at Home ending 16:00 immediately before Les Badminton On-site starting 16:00).
+ */
+export function detectTravelBufferConflicts(
+  blocks: ScheduleBlock[],
+  modePreset: string
+): Map<string, TravelBufferConflict> {
+  const conflicts = new Map<string, TravelBufferConflict>();
+
+  for (let d = 0; d < 7; d++) {
+    const dayItems = blocks
+      .filter((b) => !b.deletedAt && b.modePreset === modePreset && b.dayOfWeek === d)
+      .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+
+    for (let i = 1; i < dayItems.length; i++) {
+      const prev = dayItems[i - 1];
+      const curr = dayItems[i];
+      const { requiredGapMin, reason } = computeRequiredTransitionGapMin(prev, curr);
+      if (requiredGapMin <= 0) continue;
+
+      const actualGapMin = curr.startMin - prev.endMin;
+      if (actualGapMin < requiredGapMin) {
+        const travelStartMin =
+          reason === "departure_before"
+            ? Math.max(0, curr.startMin - requiredGapMin)
+            : prev.endMin;
+        const travelEndMin =
+          reason === "departure_before"
+            ? curr.startMin
+            : Math.min(1440, prev.endMin + requiredGapMin);
+
+        conflicts.set(curr.id, {
+          blockId: curr.id,
+          previousBlockId: prev.id,
+          previousBlockTitle: prev.objectTitle,
+          requiredGapMin,
+          actualGapMin: Math.max(0, actualGapMin),
+          shortfallMin: requiredGapMin - Math.max(0, actualGapMin),
+          travelStartMin,
+          travelEndMin,
+          reason,
+        });
+      }
+    }
+  }
+
+  return conflicts;
+}
+
 const CATEGORY_SEQUENCE_ORDER: Record<ScheduleCategory, number> = {
   school: 0,
   sabbath: 1,
@@ -256,6 +410,12 @@ const CATEGORY_SEQUENCE_ORDER: Record<ScheduleCategory, number> = {
   play: 11,
 };
 
+interface OccupiedScheduleItem {
+  start: number;
+  end: number;
+  block: ScheduleBlock;
+}
+
 function hasIntervalOverlap(
   startMin: number,
   endMin: number,
@@ -264,61 +424,84 @@ function hasIntervalOverlap(
   return occupied.some((iv) => iv.start < endMin && iv.end > startMin);
 }
 
+function hasTravelSafeConflict(
+  candStart: number,
+  candEnd: number,
+  candBlock: ScheduleBlock,
+  occupied: OccupiedScheduleItem[],
+  respectTravel: boolean
+): boolean {
+  for (const iv of occupied) {
+    if (iv.start < candEnd && iv.end > candStart) return true;
+    if (!respectTravel) continue;
+    if (candEnd <= iv.start) {
+      const { requiredGapMin } = computeRequiredTransitionGapMin(candBlock, iv.block);
+      if (iv.start - candEnd < requiredGapMin) return true;
+    } else if (iv.end <= candStart) {
+      const { requiredGapMin } = computeRequiredTransitionGapMin(iv.block, candBlock);
+      if (candStart - iv.end < requiredGapMin) return true;
+    }
+  }
+  return false;
+}
+
 function findNearestOpenSlotSameDay(
   desiredStart: number,
   durationMin: number,
-  occupied: Array<{ start: number; end: number }>,
+  blk: ScheduleBlock,
+  occupied: OccupiedScheduleItem[],
   earliestMin: number,
   latestMin: number,
-  gapMin: number
+  gapMin: number,
+  respectTravel: boolean
 ): number | null {
   const safeDur = Math.max(15, durationMin);
   const clampedDesired = Math.max(earliestMin, Math.min(latestMin - safeDur, desiredStart));
 
-  // If desired position has zero conflict, keep it untouched
-  if (!hasIntervalOverlap(clampedDesired, clampedDesired + safeDur, occupied)) {
+  // If desired position has zero conflict (including travel buffers when enabled), keep it untouched
+  if (!hasTravelSafeConflict(clampedDesired, clampedDesired + safeDur, blk, occupied, respectTravel)) {
     return clampedDesired;
   }
 
-  // Build candidate start points: exact consecutive edges after/before placed intervals + 5m grid
-  const forwardCandidates = new Set<number>();
-  const backwardCandidates = new Set<number>();
-
+  const candidates = new Set<number>();
   for (const iv of occupied) {
-    const afterEdge = Math.ceil((iv.end + gapMin) / 5) * 5;
-    if (afterEdge >= clampedDesired && afterEdge + safeDur <= latestMin) {
-      forwardCandidates.add(afterEdge);
-    }
-    const beforeEdge = Math.floor((iv.start - gapMin - safeDur) / 5) * 5;
-    if (beforeEdge >= earliestMin && beforeEdge <= clampedDesired) {
-      backwardCandidates.add(beforeEdge);
-    }
-  }
+    const reqAfter = respectTravel
+      ? Math.max(gapMin, computeRequiredTransitionGapMin(iv.block, blk).requiredGapMin)
+      : gapMin;
+    const reqBefore = respectTravel
+      ? Math.max(gapMin, computeRequiredTransitionGapMin(blk, iv.block).requiredGapMin)
+      : gapMin;
 
-  for (let t = Math.ceil(clampedDesired / 5) * 5; t + safeDur <= latestMin; t += 5) {
-    forwardCandidates.add(t);
-  }
-  for (let t = Math.floor(clampedDesired / 5) * 5; t >= earliestMin; t -= 5) {
-    backwardCandidates.add(t);
-  }
-
-  // 1. Prefer the earliest consecutive slot AFTER the colliding block (e.g. 15:00-15:30 -> 15:30-16:00)
-  const sortedForward = Array.from(forwardCandidates).sort((a, b) => a - b);
-  for (const cand of sortedForward) {
-    if (!hasIntervalOverlap(cand, cand + safeDur, occupied)) {
-      return cand;
+    const afterEdge = Math.ceil((iv.end + reqAfter) / 5) * 5;
+    if (afterEdge >= earliestMin && afterEdge + safeDur <= latestMin) {
+      candidates.add(afterEdge);
+    }
+    const beforeEdge = Math.floor((iv.start - reqBefore - safeDur) / 5) * 5;
+    if (beforeEdge >= earliestMin && beforeEdge + safeDur <= latestMin) {
+      candidates.add(beforeEdge);
     }
   }
 
-  // 2. Fallback: nearest conflict-free slot EARLIER on the same day (e.g. before Friday Sabbath sunset)
-  const sortedBackward = Array.from(backwardCandidates).sort((a, b) => b - a);
-  for (const cand of sortedBackward) {
-    if (!hasIntervalOverlap(cand, cand + safeDur, occupied)) {
-      return cand;
-    }
+  for (let t = Math.ceil(earliestMin / 5) * 5; t + safeDur <= latestMin; t += 5) {
+    candidates.add(t);
   }
 
-  return null;
+  const valid = Array.from(candidates).filter(
+    (c) => !hasTravelSafeConflict(c, c + safeDur, blk, occupied, respectTravel)
+  );
+  if (valid.length === 0) return null;
+
+  // Prefer nearest valid slot to desiredStart; break exact distance ties in favor of forward consecutive order
+  valid.sort((a, b) => {
+    const da = Math.abs(a - clampedDesired);
+    const db = Math.abs(b - clampedDesired);
+    if (da !== db) return da - db;
+    const aForward = a >= clampedDesired ? 0 : 1;
+    const bForward = b >= clampedDesired ? 0 : 1;
+    return aForward - bForward || a - b;
+  });
+
+  return valid[0];
 }
 
 /**
@@ -342,9 +525,138 @@ export function countSameDayOverlaps(blocks: ScheduleBlock[], modePreset: string
 }
 
 /**
- * Automatically sequences colliding same-day activities into consecutive conflict-free time slots
- * while preserving exact durations, keeping School & Sabbath anchors immovable, and leaving
- * non-overlapping days completely untouched.
+ * Gentle chronology-preserving solver for non-overlapping days that only lack travel buffers
+ * (e.g., Les Matematika 15:00–15:30 + Les Piano 15:30–16:00 right before Les Badminton 16:00–18:00).
+ * Pulls back flexible home chains before fixed off-site venues so the exact original order & venue clock stay intact.
+ */
+function tryGentleTravelGapResolution(
+  sortedDayItems: ScheduleBlock[],
+  earliestMin: number,
+  latestMin: number,
+  sabbathCapForDay: number | undefined
+): ScheduleBlock[] | null {
+  const working = sortedDayItems.map((b) => ({ ...b }));
+
+  const isMovable = (b: ScheduleBlock): boolean =>
+    !FIXED_ANCHOR_CATEGORIES.has(b.category);
+
+  // Up to 3 passes to settle cascading chain adjustments cleanly
+  for (let pass = 0; pass < 3; pass++) {
+    let anyAdjusted = false;
+
+    for (let i = 1; i < working.length; i++) {
+      const prev = working[i - 1];
+      const curr = working[i];
+      const { requiredGapMin } = computeRequiredTransitionGapMin(prev, curr);
+      if (requiredGapMin <= 0) continue;
+
+      const actualGap = curr.startMin - prev.endMin;
+      if (actualGap >= requiredGapMin) continue;
+
+      const shortfall = requiredGapMin - actualGap;
+      const currIsVenueAnchor =
+        !isMovable(curr) || inferDefaultLocationMode(curr) === "onsite";
+
+      // 1. Prefer pulling back the contiguous movable chain BEFORE a fixed/off-site activity
+      if (currIsVenueAnchor && isMovable(prev)) {
+        let chainStartIdx = i - 1;
+        while (chainStartIdx > 0 && isMovable(working[chainStartIdx - 1])) {
+          const left = working[chainStartIdx - 1];
+          const right = working[chainStartIdx];
+          const reqBetween = computeRequiredTransitionGapMin(left, right).requiredGapMin;
+          if (right.startMin - left.endMin < reqBetween + shortfall) {
+            chainStartIdx--;
+          } else {
+            break;
+          }
+        }
+
+        const boundBefore =
+          chainStartIdx > 0
+            ? working[chainStartIdx - 1].endMin +
+              computeRequiredTransitionGapMin(
+                working[chainStartIdx - 1],
+                working[chainStartIdx]
+              ).requiredGapMin
+            : earliestMin;
+
+        const slackBefore = working[chainStartIdx].startMin - boundBefore;
+        if (slackBefore >= shortfall) {
+          for (let k = chainStartIdx; k <= i - 1; k++) {
+            working[k] = {
+              ...working[k],
+              startMin: working[k].startMin - shortfall,
+              endMin: working[k].endMin - shortfall,
+            };
+          }
+          anyAdjusted = true;
+          continue;
+        }
+      }
+
+      // 2. Otherwise try pushing the contiguous movable chain starting at `curr` LATER
+      if (isMovable(curr)) {
+        let chainEndIdx = i;
+        while (chainEndIdx + 1 < working.length && isMovable(working[chainEndIdx + 1])) {
+          const left = working[chainEndIdx];
+          const right = working[chainEndIdx + 1];
+          const reqBetween = computeRequiredTransitionGapMin(left, right).requiredGapMin;
+          if (right.startMin - left.endMin < reqBetween + shortfall) {
+            chainEndIdx++;
+          } else {
+            break;
+          }
+        }
+
+        const nextFixedBound =
+          chainEndIdx + 1 < working.length
+            ? working[chainEndIdx + 1].startMin -
+              computeRequiredTransitionGapMin(
+                working[chainEndIdx],
+                working[chainEndIdx + 1]
+              ).requiredGapMin
+            : latestMin;
+
+        let maxAllowedEnd = Math.min(latestMin, nextFixedBound);
+        for (let k = i; k <= chainEndIdx; k++) {
+          if (working[k].sabbathPolicy === "protect" && typeof sabbathCapForDay === "number") {
+            const deltaAfterK = working[chainEndIdx].endMin - working[k].endMin;
+            maxAllowedEnd = Math.min(maxAllowedEnd, sabbathCapForDay + deltaAfterK);
+          }
+        }
+
+        const slackAfter = maxAllowedEnd - working[chainEndIdx].endMin;
+        if (slackAfter >= shortfall) {
+          for (let k = i; k <= chainEndIdx; k++) {
+            working[k] = {
+              ...working[k],
+              startMin: working[k].startMin + shortfall,
+              endMin: working[k].endMin + shortfall,
+            };
+          }
+          anyAdjusted = true;
+        }
+      }
+    }
+
+    if (!anyAdjusted) break;
+  }
+
+  // Verify zero overlaps and zero remaining travel-buffer conflicts on this day
+  working.sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+  for (let i = 1; i < working.length; i++) {
+    if (working[i].startMin < working[i - 1].endMin) return null;
+    const { requiredGapMin } = computeRequiredTransitionGapMin(working[i - 1], working[i]);
+    if (working[i].startMin - working[i - 1].endMin < requiredGapMin) return null;
+  }
+
+  return working;
+}
+
+/**
+ * Automatically sequences colliding same-day activities AND tight off-site travel transitions
+ * into conflict-free time slots while preserving exact durations, keeping School & Sabbath anchors
+ * immovable, honoring UU PDP travel buffers, and leaving clean days completely untouched.
  */
 export function autoSequenceSameDayOverlaps(
   blocks: ScheduleBlock[],
@@ -354,6 +666,7 @@ export function autoSequenceSameDayOverlaps(
     earliestMin?: number;
     latestMin?: number;
     sabbathEndLimitByDay?: Record<number, number>;
+    respectTravelBuffers?: boolean;
     nowIso?: string;
   }
 ): AutoSequenceResult {
@@ -361,7 +674,12 @@ export function autoSequenceSameDayOverlaps(
   const earliestMin = options?.earliestMin ?? 5 * 60 + 30;
   const latestMin = options?.latestMin ?? 22 * 60 + 30;
   const sabbathEndLimitByDay = options?.sabbathEndLimitByDay ?? {};
+  const respectTravelBuffers = options?.respectTravelBuffers ?? true;
   const nowIso = options?.nowIso ?? new Date().toISOString();
+
+  const travelConflictsAll = respectTravelBuffers
+    ? detectTravelBufferConflicts(blocks, modePreset)
+    : new Map<string, TravelBufferConflict>();
 
   const movedMap = new Map<string, ScheduleBlock>();
   let resolvedDayCount = 0;
@@ -372,7 +690,7 @@ export function autoSequenceSameDayOverlaps(
     );
     if (dayItems.length < 2) continue;
 
-    // Fast skip when the day already has zero overlaps
+    // Fast skip when the day already has zero overlaps AND zero travel-buffer conflicts
     const sortedCheck = [...dayItems].sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
     let dayHasOverlap = false;
     for (let i = 1; i < sortedCheck.length; i++) {
@@ -381,11 +699,71 @@ export function autoSequenceSameDayOverlaps(
         break;
       }
     }
-    if (!dayHasOverlap) continue;
+    const dayHasTravelConflict =
+      respectTravelBuffers && dayItems.some((b) => travelConflictsAll.has(b.id));
 
-    const anchors = dayItems.filter((b) => FIXED_ANCHOR_CATEGORIES.has(b.category));
+    if (!dayHasOverlap && !dayHasTravelConflict) continue;
+
+    // Path A: Non-overlapping day with only tight travel gaps -> gentle chronology-preserving chain pull-back
+    if (!dayHasOverlap && dayHasTravelConflict) {
+      const gentle = tryGentleTravelGapResolution(
+        sortedCheck,
+        earliestMin,
+        latestMin,
+        sabbathEndLimitByDay[d]
+      );
+      if (gentle) {
+        const origById = new Map(dayItems.map((b) => [b.id, b]));
+        let dayChanged = false;
+        for (const item of gentle) {
+          const orig = origById.get(item.id);
+          if (orig && (orig.startMin !== item.startMin || orig.endMin !== item.endMin)) {
+            movedMap.set(item.id, {
+              ...orig,
+              startMin: item.startMin,
+              endMin: item.endMin,
+              version: orig.version + 1,
+              updatedAt: nowIso,
+            });
+            dayChanged = true;
+          }
+        }
+        if (dayChanged) resolvedDayCount++;
+        continue;
+      }
+    }
+
+    // Path B: General anchor-first packing solver (handles overlaps + Sabbath + travel buffers)
+    const hardAnchors = dayItems.filter((b) => FIXED_ANCHOR_CATEGORIES.has(b.category));
+    const occupied: OccupiedScheduleItem[] = hardAnchors.map((a) => ({
+      start: a.startMin,
+      end: a.endMin,
+      block: a,
+    }));
+
+    // Keep valid non-colliding off-site fixed venues anchored where possible (e.g., Les Badminton 16:00–18:00)
+    const anchoredIds = new Set(hardAnchors.map((a) => a.id));
+    if (respectTravelBuffers) {
+      const onsiteCandidates = dayItems
+        .filter((b) => !anchoredIds.has(b.id) && inferDefaultLocationMode(b) === "onsite")
+        .sort((a, b) => a.startMin - b.startMin);
+      for (const cand of onsiteCandidates) {
+        const sabbathCap =
+          cand.sabbathPolicy === "protect" && typeof sabbathEndLimitByDay[d] === "number"
+            ? sabbathEndLimitByDay[d]
+            : latestMin;
+        if (
+          cand.endMin <= sabbathCap &&
+          !hasIntervalOverlap(cand.startMin, cand.endMin, occupied)
+        ) {
+          anchoredIds.add(cand.id);
+          occupied.push({ start: cand.startMin, end: cand.endMin, block: cand });
+        }
+      }
+    }
+
     const movable = dayItems
-      .filter((b) => !FIXED_ANCHOR_CATEGORIES.has(b.category))
+      .filter((b) => !anchoredIds.has(b.id))
       .sort(
         (a, b) =>
           a.startMin - b.startMin ||
@@ -394,11 +772,6 @@ export function autoSequenceSameDayOverlaps(
             (CATEGORY_SEQUENCE_ORDER[b.category] ?? 99) ||
           a.id.localeCompare(b.id)
       );
-
-    const occupied: Array<{ start: number; end: number }> = anchors.map((a) => ({
-      start: a.startMin,
-      end: a.endMin,
-    }));
 
     let dayChanged = false;
     for (const blk of movable) {
@@ -409,14 +782,27 @@ export function autoSequenceSameDayOverlaps(
           : latestMin;
       const effectiveLatest = Math.min(latestMin, Math.max(earliestMin + durationMin, sabbathCap));
 
-      const nextStart = findNearestOpenSlotSameDay(
-        blk.startMin,
-        durationMin,
-        occupied,
-        earliestMin,
-        effectiveLatest,
-        gapMin
-      );
+      const nextStart =
+        findNearestOpenSlotSameDay(
+          blk.startMin,
+          durationMin,
+          blk,
+          occupied,
+          earliestMin,
+          effectiveLatest,
+          gapMin,
+          respectTravelBuffers
+        ) ??
+        findNearestOpenSlotSameDay(
+          blk.startMin,
+          durationMin,
+          blk,
+          occupied,
+          earliestMin,
+          effectiveLatest,
+          gapMin,
+          false
+        );
 
       if (nextStart !== null && nextStart !== blk.startMin) {
         const updated: ScheduleBlock = {
@@ -427,10 +813,10 @@ export function autoSequenceSameDayOverlaps(
           updatedAt: nowIso,
         };
         movedMap.set(blk.id, updated);
-        occupied.push({ start: updated.startMin, end: updated.endMin });
+        occupied.push({ start: updated.startMin, end: updated.endMin, block: updated });
         dayChanged = true;
       } else {
-        occupied.push({ start: blk.startMin, end: blk.endMin });
+        occupied.push({ start: blk.startMin, end: blk.endMin, block: blk });
       }
     }
 

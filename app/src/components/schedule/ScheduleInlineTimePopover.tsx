@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Calendar, Check, Clock, Layers, Lock, X } from "lucide-react";
+import { AlertTriangle, Calendar, Car, Check, Clock, Layers, Lock, X } from "lucide-react";
 import type { LearnerProfile, ScheduleBlock } from "@/types/schedule";
 import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import {
@@ -14,6 +14,7 @@ import {
 import { localizeScheduleBlockTitle } from "@/lib/schedule-i18n";
 import {
   buildTimeAdjustmentUpdates,
+  detectTravelBufferConflicts,
   findSimilarBlocks,
   type TimeAdjustmentScope,
 } from "@/lib/schedule-timeline";
@@ -106,6 +107,18 @@ export function ScheduleInlineTimePopover({
       .map((u) => evaluateBlockAgainstSabbath(u, win, profile))
       .filter((c): c is NonNullable<typeof c> => Boolean(c));
   }, [preview, profile]);
+
+  const travelWarnings = useMemo(() => {
+    if (!preview.valid || preview.updatedBlocks.length === 0) return [];
+    const updById = new Map(preview.updatedBlocks.map((u) => [u.id, u]));
+    const simulated = blocks.map((b) => updById.get(b.id) ?? b);
+    const affectedDays = new Set(preview.updatedBlocks.map((u) => u.dayOfWeek));
+    const conflicts = detectTravelBufferConflicts(simulated, block.modePreset);
+    return Array.from(conflicts.values()).filter((c) => {
+      const target = simulated.find((b) => b.id === c.blockId);
+      return target ? affectedDays.has(target.dayOfWeek) : false;
+    });
+  }, [preview, blocks, block.modePreset]);
 
   const applyNudge = (deltaMin: number) => {
     setFormError("");
@@ -402,8 +415,10 @@ export function ScheduleInlineTimePopover({
             </div>
           </fieldset>
 
-          {/* Live Clash / Sabbath Preview */}
-          {(preview.overlapClashes.length > 0 || sabbathWarnings.length > 0) && (
+          {/* Live Clash / Travel Buffer / Sabbath Preview */}
+          {(preview.overlapClashes.length > 0 ||
+            sabbathWarnings.length > 0 ||
+            travelWarnings.length > 0) && (
             <div className="space-y-1.5 rounded-[9px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-3 py-2 text-[11px] text-foreground">
               {preview.overlapClashes.length > 0 && (
                 <p className="flex items-start gap-1.5 font-medium">
@@ -412,6 +427,16 @@ export function ScheduleInlineTimePopover({
                     {isId
                       ? `Beririsan dengan ${preview.overlapClashes.length} aktivitas lain (tetap bisa disimpan).`
                       : `Overlaps with ${preview.overlapClashes.length} other activity block(s) (still saveable).`}
+                  </span>
+                </p>
+              )}
+              {travelWarnings.length > 0 && (
+                <p className="flex items-start gap-1.5 font-medium">
+                  <Car className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--phase-3-accent)]" aria-hidden="true" />
+                  <span>
+                    {isId
+                      ? `Jeda perjalanan kurang (${travelWarnings[0].actualGapMin}m, ideal ${travelWarnings[0].requiredGapMin}m untuk lokasi di luar rumah).`
+                      : `Tight off-site travel gap (${travelWarnings[0].actualGapMin}m available, ${travelWarnings[0].requiredGapMin}m needed).`}
                   </span>
                 </p>
               )}

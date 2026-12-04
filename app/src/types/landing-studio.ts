@@ -1,4 +1,4 @@
-import type { ScheduleCategory } from "./schedule";
+import type { ActivityLocationMode, ScheduleCategory } from "./schedule";
 
 export interface GeneratedSyllabusModule {
   id: string;
@@ -18,6 +18,9 @@ export interface GeneratedScheduleSlot {
   title: string;
   category: ScheduleCategory;
   skillSlug: string | null;
+  locationMode?: ActivityLocationMode;
+  travelBeforeMin?: number;
+  travelAfterMin?: number;
   notes: string;
 }
 

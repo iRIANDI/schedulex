@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDetectedActivityChip,
   parsePromptTimingHints,
+  redactResidentialAddressPii,
 } from "@/lib/landing-prompt-parser";
 
 describe("landing-prompt-parser single-source-of-truth prompt timing extraction", () => {
@@ -68,5 +69,24 @@ describe("landing-prompt-parser single-source-of-truth prompt timing extraction"
     const ai = parsed.detectedActivities.find((a) => a.category === "ai_tech");
     expect(ai?.weeklyMinutes).toBe(300);
     expect(ai?.preferredWindow).toBe("evening");
+  });
+
+  it("extracts travel minutes and redacts residential/venue street addresses per UU PDP (UU No. 27/2022)", () => {
+    const promptWithLocation =
+      "Rumah saya di Guwang Ketewel, latihan Piano 30 menit Senin sampai Jumat, dan Les Badminton 2 jam Rabu dan Jumat pukul 16.00 WITA sampai 18.00 WITA di tempat les badminton di Sekar Tunjung Denpasar sekitar 15 menit dari rumah.";
+
+    const redacted = redactResidentialAddressPii(promptWithLocation);
+    expect(redacted.redacted).toBe(true);
+    expect(redacted.sanitized).not.toContain("Guwang Ketewel");
+    expect(redacted.sanitized).not.toContain("Sekar Tunjung");
+    expect(redacted.sanitized).toContain("[LOKASI_DISAMARKAN_UU_PDP]");
+    expect(redacted.sanitized).toContain("15 menit");
+
+    const parsed = parsePromptTimingHints(promptWithLocation, "id");
+    expect(parsed.piiAddressDetected).toBe(true);
+    const badminton = parsed.detectedActivities.find((a) => a.category === "sports");
+    expect(badminton?.locationMode).toBe("onsite");
+    expect(badminton?.travelBeforeMin).toBe(15);
+    expect(formatDetectedActivityChip(badminton!, "id")).toContain("Berangkat 15m");
   });
 });

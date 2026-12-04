@@ -24,9 +24,15 @@ import { getSkillIndex } from "@/lib/skills-index";
 import {
   formatDetectedActivityChip,
   parsePromptTimingHints,
+  redactResidentialAddressPii,
   type PromptTimingAnalysis,
 } from "@/lib/landing-prompt-parser";
-import type { ScheduleCategory } from "@/types/schedule";
+import {
+  getEffectiveTravelAfterMin,
+  getEffectiveTravelBeforeMin,
+  inferDefaultLocationMode,
+} from "@/lib/schedule-timeline";
+import type { ActivityLocationMode, ScheduleCategory } from "@/types/schedule";
 import type {
   GeneratedLandingPlan,
   GeneratedScheduleSlot,
@@ -173,11 +179,14 @@ function buildDeterministicPlan(params: {
   // Branch A: Honor explicit prompt activities (exact days, clock ranges, durations, weekly hours!)
   if (promptTiming.hasExplicitTiming && promptTiming.detectedActivities.length > 0) {
     // 1. Place fixed-clock activities first (e.g. Les Badminton Wed & Fri 16:00-18:00)
+    //    AND reserve their UU PDP travel departure/return buffer so home lessons never collide!
     for (const act of promptTiming.detectedActivities) {
       if (act.startMin !== null && act.endMin !== null) {
         const targetDays = act.days.length > 0 ? act.days : [2, 4];
+        const tb = act.travelBeforeMin;
+        const ta = act.travelAfterMin;
         for (const d of targetDays) {
-          reserveOnDay(d, act.startMin, act.endMin);
+          reserveOnDay(d, Math.max(360, act.startMin - tb), Math.min(1320, act.endMin + ta));
           weeklySchedule.push({
             dayOfWeek: d,
             startMin: act.startMin,
@@ -185,17 +194,22 @@ function buildDeterministicPlan(params: {
             title: act.title,
             category: act.category,
             skillSlug: act.skillSlug,
+            locationMode: act.locationMode,
+            ...(tb > 0 ? { travelBeforeMin: tb } : {}),
+            ...(ta > 0 ? { travelAfterMin: ta } : {}),
             notes: isId
-              ? `Sesuai jadwal prompt${promptTiming.detectedTimezone ? ` (${promptTiming.detectedTimezone})` : ""}`
-              : `Exact prompt slot${promptTiming.detectedTimezone ? ` (${promptTiming.detectedTimezone})` : ""}`,
+              ? `Sesuai jadwal prompt${promptTiming.detectedTimezone ? ` (${promptTiming.detectedTimezone})` : ""}${tb > 0 ? ` · Jeda berangkat ${tb}m` : ""}`
+              : `Exact prompt slot${promptTiming.detectedTimezone ? ` (${promptTiming.detectedTimezone})` : ""}${tb > 0 ? ` · ${tb}m travel buffer` : ""}`,
           });
         }
       }
     }
 
-    // 2. Place remaining prompt activities (day-range or weekly-hour budget) without overlap
+    // 2. Place remaining prompt activities (day-range or weekly-hour budget) without overlap or travel-buffer squeeze
     for (const act of promptTiming.detectedActivities) {
       if (act.startMin !== null && act.endMin !== null) continue;
+      const tb = act.travelBeforeMin;
+      const ta = act.travelAfterMin;
 
       if (act.weeklyMinutes !== null) {
         const sessDur = act.sessionMinutes ?? (act.weeklyMinutes >= 240 ? 60 : idealSessionMin);
@@ -206,16 +220,20 @@ function buildDeterministicPlan(params: {
         for (let pass = 0; pass < 2 && placed < count; pass++) {
           for (const d of candidateDays) {
             if (placed >= count) break;
-            const s = findFreeStart(d, sessDur, act.preferredWindow ?? preferredWindows[0] ?? "afternoon");
+            const s = findFreeStart(d, sessDur + tb + ta, act.preferredWindow ?? preferredWindows[0] ?? "afternoon");
             if (s !== null) {
-              reserveOnDay(d, s, s + sessDur);
+              const realStart = s + tb;
+              reserveOnDay(d, s, realStart + sessDur + ta);
               weeklySchedule.push({
                 dayOfWeek: d,
-                startMin: s,
-                endMin: s + sessDur,
+                startMin: realStart,
+                endMin: realStart + sessDur,
                 title: act.title,
                 category: act.category,
                 skillSlug: act.skillSlug,
+                locationMode: act.locationMode,
+                ...(tb > 0 ? { travelBeforeMin: tb } : {}),
+                ...(ta > 0 ? { travelAfterMin: ta } : {}),
                 notes: isId
                   ? `Target ${(act.weeklyMinutes / 60).toFixed(1)}j/minggu (${levelInfo.range})`
                   : `Target ${(act.weeklyMinutes / 60).toFixed(1)}h/week (${levelInfo.range})`,
@@ -228,16 +246,20 @@ function buildDeterministicPlan(params: {
         const targetDays = act.days.length > 0 ? act.days : [0, 2, 4];
         const sessDur = act.sessionMinutes ?? idealSessionMin;
         for (const d of targetDays) {
-          const s = findFreeStart(d, sessDur, act.preferredWindow ?? preferredWindows[0] ?? "afternoon");
+          const s = findFreeStart(d, sessDur + tb + ta, act.preferredWindow ?? preferredWindows[0] ?? "afternoon");
           if (s !== null) {
-            reserveOnDay(d, s, s + sessDur);
+            const realStart = s + tb;
+            reserveOnDay(d, s, realStart + sessDur + ta);
             weeklySchedule.push({
               dayOfWeek: d,
-              startMin: s,
-              endMin: s + sessDur,
+              startMin: realStart,
+              endMin: realStart + sessDur,
               title: act.title,
               category: act.category,
               skillSlug: act.skillSlug,
+              locationMode: act.locationMode,
+              ...(tb > 0 ? { travelBeforeMin: tb } : {}),
+              ...(ta > 0 ? { travelAfterMin: ta } : {}),
               notes: isId
                 ? `Sesi rutin ${sessDur} menit (${ageBandLabel} · ${levelInfo.range})`
                 : `Routine ${sessDur}-min session (${ageBandLabel} · ${levelInfo.range})`,
@@ -439,8 +461,10 @@ export async function POST(request: NextRequest) {
     .map((slug) => allSkills.find((s) => s.slug === slug))
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
-  // Parse explicit days, clock times, durations, and weekly commitments directly from the prompt
+  // Parse explicit days, clock times, durations, travel buffers, and weekly commitments from prompt
   const promptTiming = parsePromptTimingHints(safePrompt, input.locale);
+  // UU PDP (UU No. 27/2022) Data Minimization: redact residential/venue address phrases BEFORE sending to external AI APIs
+  const llmSafePrompt = redactResidentialAddressPii(safePrompt).sanitized;
 
   const fallbackPlan = buildDeterministicPlan({
     displayName: input.displayName,
@@ -493,10 +517,10 @@ Format JSON wajib persis:
     { "skillSlug": "slug-atau-null", "title": "string", "levelRange": "${levelMeta.range}", "objective": "string 1 kalimat", "keyTopics": ["topik 1", "topik 2", "topik 3"], "weeklyMinutes": 60, "projectIdea": "string 1 kalimat" }
   ],
   "weeklySchedule": [
-    { "dayOfWeek": 0, "startMin": 930, "endMin": 990, "title": "string", "category": "math|music|sports|ai_tech|finance_biz|communication|learning_meta|wellness|school|play", "skillSlug": "slug-atau-null", "notes": "string singkat" }
+    { "dayOfWeek": 0, "startMin": 930, "endMin": 990, "title": "string", "category": "math|music|sports|ai_tech|finance_biz|communication|learning_meta|wellness|school|play", "skillSlug": "slug-atau-null", "locationMode": "home|onsite|online", "travelBeforeMin": 0, "notes": "string singkat" }
   ]
 }
-Aturan: dayOfWeek 0=Senin..6=Minggu; startMin & endMin kelipatan 15 antara 360 (06:00) dan 1290 (21:30); jangan ada dua jadwal bentrok pada hari yang sama. ${timingInstructionId}`
+Aturan: dayOfWeek 0=Senin..6=Minggu; startMin & endMin kelipatan 15 antara 360 (06:00) dan 1290 (21:30); jangan ada dua jadwal bentrok pada hari yang sama; WAJIB sisakan jeda berangkat minimal 15 menit (atau sesuai prompt) sebelum aktivitas di luar rumah ("onsite" seperti Les Badminton/Berenang); patuh UU PDP (JANGAN pernah menyimpan atau menulis alamat jalan rumah / koordinat GPS anak). ${timingInstructionId}`
     : `You are ScheduleX's AI Curriculum & Learning Schedule Architect.
 Return ONLY valid raw JSON (NO markdown fences, NO prose outside JSON).
 Adapt depth and session duration to the learner's exact age, nationality/curriculum context, level package, prompt idea, and pre-converted Markdown attachments (if any).
@@ -508,10 +532,10 @@ Required JSON schema:
     { "skillSlug": "slug-or-null", "title": "string", "levelRange": "${levelMeta.range}", "objective": "1-sentence goal", "keyTopics": ["topic 1", "topic 2", "topic 3"], "weeklyMinutes": 60, "projectIdea": "1-sentence applied milestone" }
   ],
   "weeklySchedule": [
-    { "dayOfWeek": 0, "startMin": 930, "endMin": 990, "title": "string", "category": "math|music|sports|ai_tech|finance_biz|communication|learning_meta|wellness|school|play", "skillSlug": "slug-or-null", "notes": "concise focus note" }
+    { "dayOfWeek": 0, "startMin": 930, "endMin": 990, "title": "string", "category": "math|music|sports|ai_tech|finance_biz|communication|learning_meta|wellness|school|play", "skillSlug": "slug-or-null", "locationMode": "home|onsite|online", "travelBeforeMin": 0, "notes": "concise focus note" }
   ]
 }
-Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and 1290; zero overlapping slots on the same day. ${timingInstructionEn}`;
+Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and 1290; zero overlapping slots on the same day; ALWAYS leave at least a 15-minute departure travel buffer before off-site ("onsite") venues like sports/swimming/clubs; privacy-by-design (NEVER include home street addresses or GPS coordinates). ${timingInstructionEn}`;
 
   const userMessage = [
     `Learner: ${input.displayName || "Guest Learner"}`,
@@ -528,7 +552,7 @@ Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and
     `Selected Skill Tree Disciplines (${selectedSkills.length}): ${
       selectedSkills.map((s) => `${s.slug} (${s.title})`).join("; ") || "Infer from prompt"
     }`,
-    `Learning Idea Prompt: ${safePrompt || "(Use selected skills & attachments)"}`,
+    `Learning Idea Prompt: ${llmSafePrompt || "(Use selected skills & attachments)"}`,
     attachmentsBlock ? `\nPre-Converted Reference Markdown:\n${attachmentsBlock}` : "",
   ]
     .filter(Boolean)
@@ -600,6 +624,19 @@ Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and
               const category = validCategories.has(rawCat)
                 ? rawCat
                 : inferCategoryFromSkillSlug(typeof s.skillSlug === "string" ? s.skillSlug : null, title);
+              const rawLoc = String(s.locationMode || "") as ActivityLocationMode;
+              const locMode: ActivityLocationMode =
+                rawLoc === "home" || rawLoc === "onsite" || rawLoc === "online"
+                  ? rawLoc
+                  : inferDefaultLocationMode({ category, objectTitle: title });
+              const tb =
+                typeof s.travelBeforeMin === "number" && Number.isFinite(s.travelBeforeMin)
+                  ? Math.max(0, Math.min(90, Math.round(s.travelBeforeMin)))
+                  : getEffectiveTravelBeforeMin({ category, objectTitle: title, locationMode: locMode });
+              const ta =
+                typeof s.travelAfterMin === "number" && Number.isFinite(s.travelAfterMin)
+                  ? Math.max(0, Math.min(90, Math.round(s.travelAfterMin)))
+                  : getEffectiveTravelAfterMin({ category, objectTitle: title, locationMode: locMode });
               return {
                 dayOfWeek: day,
                 startMin,
@@ -607,6 +644,9 @@ Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and
                 title,
                 category,
                 skillSlug: typeof s.skillSlug === "string" ? s.skillSlug : null,
+                locationMode: locMode,
+                ...(tb > 0 ? { travelBeforeMin: tb } : {}),
+                ...(ta > 0 ? { travelAfterMin: ta } : {}),
                 notes: String(s.notes || "").slice(0, 200),
               };
             })

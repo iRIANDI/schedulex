@@ -6,11 +6,14 @@ import {
   computeDayTimelineLayout,
   computeTimelineHourRange,
   countSameDayOverlaps,
+  detectTravelBufferConflicts,
   findSimilarBlocks,
   formatShortDayDate,
+  getEffectiveTravelBeforeMin,
   getLocalDateIso,
   getLocalMondayFirstDow,
   getWeekDatesForReference,
+  inferDefaultLocationMode,
   minutesFromTimelineOffset,
   resolveTimelineCardTier,
 } from "@/lib/schedule-timeline";
@@ -270,5 +273,134 @@ describe("schedule-timeline domain engine", () => {
     expect(resolveTimelineCardTier(136)).toBe("tall");
     expect(resolveTimelineCardTier(166)).toBe("tall"); // 2h Les Berenang
     expect(resolveTimelineCardTier(418)).toBe("tall"); // 5h Sekolah · Kelas 4
+  });
+
+  it("detects missing departure travel buffer between home Les Piano (15:30-16:00) and off-site Les Badminton (16:00-18:00) and resolves via chronology-preserving pull-back", () => {
+    const school = makeBlock({
+      id: "fri-school",
+      dayOfWeek: 4,
+      category: "school",
+      objectTitle: "Sekolah (Jumat)",
+      startMin: 7 * 60 + 30,
+      endMin: 11 * 60 + 30,
+      isLocked: true,
+    });
+    const nap = makeBlock({
+      id: "fri-nap",
+      dayOfWeek: 4,
+      category: "rest",
+      objectTitle: "Tidur Siang",
+      startMin: 12 * 60 + 30,
+      endMin: 13 * 60 + 15,
+    });
+    const math = makeBlock({
+      id: "fri-math",
+      dayOfWeek: 4,
+      category: "math",
+      objectTitle: "Les Matematika",
+      startMin: 15 * 60,
+      endMin: 15 * 60 + 30,
+    });
+    const piano = makeBlock({
+      id: "fri-piano",
+      dayOfWeek: 4,
+      category: "music",
+      objectTitle: "Les Piano",
+      startMin: 15 * 60 + 30,
+      endMin: 16 * 60,
+    });
+    const badminton = makeBlock({
+      id: "fri-badminton",
+      dayOfWeek: 4,
+      category: "sports",
+      objectTitle: "Les Badminton",
+      startMin: 16 * 60,
+      endMin: 18 * 60,
+    });
+    const sunset = makeBlock({
+      id: "fri-sunset",
+      dayOfWeek: 4,
+      category: "sabbath",
+      objectTitle: "Sunset: Ibadah Pembukaan Sabat",
+      startMin: 18 * 60 + 27,
+      endMin: 19 * 60 + 27,
+      isLocked: true,
+      sabbathPolicy: "worship_allowed",
+    });
+
+    const all = [school, nap, math, piano, badminton, sunset];
+    expect(inferDefaultLocationMode(piano)).toBe("home");
+    expect(inferDefaultLocationMode(badminton)).toBe("onsite");
+    expect(getEffectiveTravelBeforeMin(badminton)).toBe(15);
+
+    const conflictsBefore = detectTravelBufferConflicts(all, "normal");
+    expect(conflictsBefore.size).toBe(1);
+    const badConflict = conflictsBefore.get("fri-badminton")!;
+    expect(badConflict.previousBlockTitle).toBe("Les Piano");
+    expect(badConflict.actualGapMin).toBe(0);
+    expect(badConflict.requiredGapMin).toBe(15);
+    expect(badConflict.travelStartMin).toBe(15 * 60 + 45);
+
+    const res = autoSequenceSameDayOverlaps(all, "normal", {
+      nowIso: "2026-12-04T00:00:00Z",
+    });
+    expect(res.resolvedDayCount).toBe(1);
+    expect(countSameDayOverlaps(res.resolvedBlocks, "normal")).toBe(0);
+    expect(detectTravelBufferConflicts(res.resolvedBlocks, "normal").size).toBe(0);
+
+    const nextMath = res.resolvedBlocks.find((b) => b.id === "fri-math")!;
+    const nextPiano = res.resolvedBlocks.find((b) => b.id === "fri-piano")!;
+    const nextBadminton = res.resolvedBlocks.find((b) => b.id === "fri-badminton")!;
+
+    // Exact 15-minute departure buffer (15:45-16:00) created while keeping Badminton at 16:00-18:00 & preserving Math -> Piano order
+    expect(nextMath.startMin).toBe(14 * 60 + 45);
+    expect(nextMath.endMin).toBe(15 * 60 + 15);
+    expect(nextPiano.startMin).toBe(15 * 60 + 15);
+    expect(nextPiano.endMin).toBe(15 * 60 + 45);
+    expect(nextBadminton.startMin).toBe(16 * 60);
+    expect(nextBadminton.endMin).toBe(18 * 60);
+  });
+
+  it("detects return travel buffer shortage after off-site sports and respects explicit 0m/home overrides", () => {
+    const badminton = makeBlock({
+      id: "wed-badminton",
+      dayOfWeek: 2,
+      category: "sports",
+      objectTitle: "Les Badminton",
+      startMin: 16 * 60,
+      endMin: 18 * 60,
+      locationMode: "onsite",
+      travelBeforeMin: 15,
+      travelAfterMin: 15,
+    });
+    const eveningPiano = makeBlock({
+      id: "wed-piano",
+      dayOfWeek: 2,
+      category: "music",
+      objectTitle: "Latihan Piano",
+      startMin: 18 * 60,
+      endMin: 18 * 60 + 30,
+      locationMode: "home",
+    });
+
+    const conflicts = detectTravelBufferConflicts([badminton, eveningPiano], "normal");
+    expect(conflicts.size).toBe(1);
+    expect(conflicts.get("wed-piano")?.reason).toBe("return_after");
+    expect(conflicts.get("wed-piano")?.requiredGapMin).toBe(15);
+
+    const fixed = autoSequenceSameDayOverlaps([badminton, eveningPiano], "normal", {
+      nowIso: "2026-12-04T00:00:00Z",
+    });
+    expect(detectTravelBufferConflicts(fixed.resolvedBlocks, "normal").size).toBe(0);
+    expect(fixed.resolvedBlocks.find((b) => b.id === "wed-piano")?.startMin).toBe(18 * 60 + 15);
+
+    // Explicit home / 0m override suppresses travel warnings cleanly
+    const homeStretch = makeBlock({
+      ...badminton,
+      locationMode: "home",
+      travelBeforeMin: 0,
+      travelAfterMin: 0,
+    });
+    expect(detectTravelBufferConflicts([homeStretch, eveningPiano], "normal").size).toBe(0);
   });
 });

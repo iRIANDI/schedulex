@@ -116,6 +116,24 @@ export type RecurrenceType = "weekly" | "once";
 
 export type SabbathPolicy = "protect" | "worship_allowed" | "rest_allowed";
 
+/**
+ * Privacy-by-design location abstraction (UU PDP / UU No. 27/2022 compliant).
+ * Never stores home street addresses or child GPS coordinates — only abstract venue mode + travel minutes.
+ */
+export type ActivityLocationMode = "home" | "onsite" | "online";
+
+export interface TravelBufferConflict {
+  blockId: string;
+  previousBlockId: string;
+  previousBlockTitle: string;
+  requiredGapMin: number;
+  actualGapMin: number;
+  shortfallMin: number;
+  travelStartMin: number;
+  travelEndMin: number;
+  reason: "departure_before" | "return_after";
+}
+
 export interface ScheduleBlock {
   /** 26-char ULID primary key */
   id: string;
@@ -134,6 +152,12 @@ export interface ScheduleBlock {
   modePreset: string; // "normal" | "exam" | "holiday" | custom
   isLocked: boolean;
   sabbathPolicy: SabbathPolicy;
+  /** Abstract venue type ("home" | "onsite" | "online") — zero street address or GPS stored */
+  locationMode?: ActivityLocationMode;
+  /** Departure/prep travel buffer before block start (minutes, 0..90) */
+  travelBeforeMin?: number;
+  /** Return/transition travel buffer after block end (minutes, 0..90) */
+  travelAfterMin?: number;
   notes: string;
   targetAgeBand?: AgeBandKey;
   completedDates: string[]; // YYYY-MM-DD dates marked complete

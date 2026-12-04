@@ -3,6 +3,58 @@ import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js
 import { createClient } from "@/lib/supabase/server";
 import { decodeTimestampCursor, encodeTimestampCursor } from "@/lib/cursor";
 import { deterministicUlid, generateUlid, isValidUlid } from "@/lib/ulid";
+import type { ActivityLocationMode } from "@/types/schedule";
+
+const VALID_LOCATION_MODES = new Set<ActivityLocationMode>(["home", "onsite", "online"]);
+const LOGISTICS_MARKER_RE = /\n?<!--sx:loc=(home|onsite|online|_);tb=(\d+|_);ta=(\d+|_)-->\s*$/;
+
+function parseLocationMode(raw: unknown): ActivityLocationMode | undefined {
+  if (typeof raw === "string" && VALID_LOCATION_MODES.has(raw as ActivityLocationMode)) {
+    return raw as ActivityLocationMode;
+  }
+  return undefined;
+}
+
+function parseTravelMinutes(raw: unknown): number | undefined {
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return undefined;
+  return Math.max(0, Math.min(90, Math.round(n)));
+}
+
+function decodeLogisticsFromNotes(rawNotes: string): {
+  cleanNotes: string;
+  locationMode?: ActivityLocationMode;
+  travelBeforeMin?: number;
+  travelAfterMin?: number;
+} {
+  const m = rawNotes.match(LOGISTICS_MARKER_RE);
+  if (!m) return { cleanNotes: rawNotes };
+  return {
+    cleanNotes: rawNotes.replace(LOGISTICS_MARKER_RE, ""),
+    locationMode: m[1] !== "_" ? parseLocationMode(m[1]) : undefined,
+    travelBeforeMin: m[2] !== "_" ? parseTravelMinutes(m[2]) : undefined,
+    travelAfterMin: m[3] !== "_" ? parseTravelMinutes(m[3]) : undefined,
+  };
+}
+
+function encodeLogisticsIntoNotes(
+  cleanNotes: string,
+  locationMode?: ActivityLocationMode,
+  travelBeforeMin?: number,
+  travelAfterMin?: number
+): string {
+  const stripped = cleanNotes.replace(LOGISTICS_MARKER_RE, "");
+  if (
+    locationMode === undefined &&
+    travelBeforeMin === undefined &&
+    travelAfterMin === undefined
+  ) {
+    return stripped;
+  }
+  const tag = `<!--sx:loc=${locationMode ?? "_"};tb=${travelBeforeMin ?? "_"};ta=${travelAfterMin ?? "_"}-->`;
+  return stripped ? `${stripped}\n${tag}` : tag;
+}
 
 function isAuthorizedWebhook(request: NextRequest): boolean {
   const secret = process.env.SCHEDULE_SYNC_SECRET;
@@ -112,28 +164,40 @@ export async function GET(request: NextRequest) {
     const hasMore = rawRows.length > limit;
     const pageRows = hasMore ? rawRows.slice(0, limit) : rawRows;
 
-    const blocks = pageRows.map((b) => ({
-      id: String(b.id),
-      profileId: String(b.profile_id),
-      catalogObjectId: b.catalog_object_id ? String(b.catalog_object_id) : null,
-      skillSlug: b.skill_slug ? String(b.skill_slug) : null,
-      objectTitle: String(b.object_title),
-      category: String(b.category),
-      recurrenceType: String(b.recurrence_type || "weekly"),
-      dayOfWeek: Number(b.day_of_week ?? 0),
-      specificDate: b.specific_date ? String(b.specific_date) : null,
-      startMin: Number(b.start_min ?? 0),
-      endMin: Number(b.end_min ?? 30),
-      modePreset: String(b.mode_preset || "normal"),
-      isLocked: Boolean(b.is_locked),
-      sabbathPolicy: String(b.sabbath_policy || "protect"),
-      notes: String(b.notes || ""),
-      targetAgeBand: String(b.target_age_band || "all"),
-      completedDates: Array.isArray(b.completed_dates) ? b.completed_dates : [],
-      version: Number(b.version || 1),
-      deletedAt: b.deleted_at ? String(b.deleted_at) : null,
-      updatedAt: String(b.updated_at || new Date().toISOString()),
-    }));
+    const blocks = pageRows.map((b) => {
+      const decoded = decodeLogisticsFromNotes(String(b.notes || ""));
+      const locationMode = parseLocationMode(b.location_mode) ?? decoded.locationMode;
+      const travelBeforeMin =
+        parseTravelMinutes(b.travel_before_min) ?? decoded.travelBeforeMin;
+      const travelAfterMin =
+        parseTravelMinutes(b.travel_after_min) ?? decoded.travelAfterMin;
+
+      return {
+        id: String(b.id),
+        profileId: String(b.profile_id),
+        catalogObjectId: b.catalog_object_id ? String(b.catalog_object_id) : null,
+        skillSlug: b.skill_slug ? String(b.skill_slug) : null,
+        objectTitle: String(b.object_title),
+        category: String(b.category),
+        recurrenceType: String(b.recurrence_type || "weekly"),
+        dayOfWeek: Number(b.day_of_week ?? 0),
+        specificDate: b.specific_date ? String(b.specific_date) : null,
+        startMin: Number(b.start_min ?? 0),
+        endMin: Number(b.end_min ?? 30),
+        modePreset: String(b.mode_preset || "normal"),
+        isLocked: Boolean(b.is_locked),
+        sabbathPolicy: String(b.sabbath_policy || "protect"),
+        ...(locationMode ? { locationMode } : {}),
+        ...(travelBeforeMin !== undefined ? { travelBeforeMin } : {}),
+        ...(travelAfterMin !== undefined ? { travelAfterMin } : {}),
+        notes: decoded.cleanNotes,
+        targetAgeBand: String(b.target_age_band || "all"),
+        completedDates: Array.isArray(b.completed_dates) ? b.completed_dates : [],
+        version: Number(b.version || 1),
+        deletedAt: b.deleted_at ? String(b.deleted_at) : null,
+        updatedAt: String(b.updated_at || new Date().toISOString()),
+      };
+    });
 
     const last = blocks[blocks.length - 1];
     const nextCursor =
@@ -225,13 +289,17 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const rows = sliced.map((b) => {
+      const prepared = sliced.map((b) => {
         const startMin = Math.max(0, Math.min(1438, Number(b.startMin ?? 480)));
         const rawEnd = Number(b.endMin ?? startMin + 30);
         const endMin = Math.max(startMin + 1, Math.min(1440, rawEnd));
         const rawCatId = b.catalogObjectId ? String(b.catalogObjectId) : "";
+        const locationMode = parseLocationMode(b.locationMode);
+        const travelBeforeMin = parseTravelMinutes(b.travelBeforeMin);
+        const travelAfterMin = parseTravelMinutes(b.travelAfterMin);
+        const cleanNotes = decodeLogisticsFromNotes(String(b.notes || "")).cleanNotes;
 
-        return {
+        const baseRow = {
           id: normalizeUlid(b.id, "block"),
           user_id: targetUserId,
           profile_id: normalizeUlid(b.profileId || fallbackProfileId, "profile"),
@@ -248,18 +316,55 @@ export async function POST(request: NextRequest) {
           mode_preset: String(b.modePreset || "normal"),
           is_locked: Boolean(b.isLocked),
           sabbath_policy: String(b.sabbathPolicy || "protect"),
-          notes: String(b.notes || ""),
+          notes: cleanNotes,
           target_age_band: String(b.targetAgeBand || "all"),
           completed_dates: Array.isArray(b.completedDates) ? b.completedDates : [],
           version: Number(b.version || 1),
           deleted_at: b.deletedAt ? String(b.deletedAt) : null,
           updated_at: String(b.updatedAt || nowIso),
         };
+
+        return {
+          withColumns: {
+            ...baseRow,
+            location_mode: locationMode ?? null,
+            travel_before_min: travelBeforeMin ?? null,
+            travel_after_min: travelAfterMin ?? null,
+          },
+          legacyFallback: {
+            ...baseRow,
+            notes: encodeLogisticsIntoNotes(
+              cleanNotes,
+              locationMode,
+              travelBeforeMin,
+              travelAfterMin
+            ),
+          },
+        };
       });
 
-      const { error } = await dbClient
+      let { error } = await dbClient
         .from("schedule_blocks")
-        .upsert(rows, { onConflict: "id" });
+        .upsert(
+          prepared.map((p) => p.withColumns),
+          { onConflict: "id" }
+        );
+
+      // Zero-downtime fallback when live Supabase hasn't migrated location_mode/travel_* columns yet
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.code === "PGRST204" ||
+          /location_mode|travel_before_min|travel_after_min|schema cache/i.test(error.message))
+      ) {
+        const retry = await dbClient
+          .from("schedule_blocks")
+          .upsert(
+            prepared.map((p) => p.legacyFallback),
+            { onConflict: "id" }
+          );
+        error = retry.error;
+      }
 
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });

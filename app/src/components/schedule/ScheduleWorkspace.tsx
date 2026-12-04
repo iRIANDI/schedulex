@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Bot,
   CalendarCheck,
+  Car,
   ChevronDown,
   Clock,
   Cloud,
@@ -19,6 +20,7 @@ import {
   Map as MapIcon,
   Plus,
   RefreshCw,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Sunrise,
@@ -142,6 +144,9 @@ export function ScheduleWorkspace() {
         modePreset: ws.modePreset,
         isLocked: false,
         sabbathPolicy: "protect",
+        ...(slot.locationMode ? { locationMode: slot.locationMode } : {}),
+        ...(typeof slot.travelBeforeMin === "number" ? { travelBeforeMin: slot.travelBeforeMin } : {}),
+        ...(typeof slot.travelAfterMin === "number" ? { travelAfterMin: slot.travelAfterMin } : {}),
         notes: slot.notes || "",
         completedDates: [],
         version: 1,
@@ -852,6 +857,47 @@ export function ScheduleWorkspace() {
             )}
           </div>
         )}
+
+        {ws.travelConflictsMap.size > 0 && (() => {
+          const firstConflict = Array.from(ws.travelConflictsMap.values())[0];
+          const targetBlk = ws.blocks.find((b) => b.id === firstConflict?.blockId);
+          return (
+            <div
+              data-travel-conflict-banner
+              className="flex flex-col justify-between gap-2.5 rounded-[9px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/75 p-3 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="inline-flex items-start gap-2 text-xs font-semibold text-foreground">
+                  <Car
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--phase-3-accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {ws.locale === "id"
+                      ? `${ws.travelConflictsMap.size} transisi jadwal di luar rumah belum punya jeda berangkat cukup (${firstConflict.previousBlockTitle} → ${targetBlk?.objectTitle ?? "Aktivitas"} butuh jeda ${firstConflict.requiredGapMin}m, saat ini ${firstConflict.actualGapMin}m).`
+                      : `${ws.travelConflictsMap.size} off-site transition(s) lack enough travel buffer (${firstConflict.previousBlockTitle} → ${targetBlk?.objectTitle ?? "Activity"} needs ${firstConflict.requiredGapMin}m, currently ${firstConflict.actualGapMin}m).`}
+                  </span>
+                </p>
+                <p className="inline-flex items-center gap-1.5 pl-6 text-[11px] text-muted-foreground">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
+                  <span>
+                    {ws.locale === "id"
+                      ? "Patuh UU PDP (UU No. 27/2022): hanya estimasi menit perjalanan yang disimpan — tanpa alamat rumah atau GPS anak."
+                      : "UU PDP Compliant: only abstract travel minutes are stored — zero home addresses or child GPS."}
+                  </span>
+                </p>
+              </div>
+              {ws.canEdit && (
+                <ActionButton
+                  onClick={ws.handleAutoSequenceOverlaps}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[7px] bg-[var(--phase-3-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--phase-on-accent)] hover:opacity-90"
+                >
+                  {ws.locale === "id" ? "Beri Jeda Otomatis" : "Auto-Space Travel Gaps"}
+                </ActionButton>
+              )}
+            </div>
+          );
+        })()}
             </div>
           </div>
         </div>
@@ -1075,6 +1121,7 @@ export function ScheduleWorkspace() {
           nowMinOfDay={ws.nowMinOfDay}
           sabbathWindow={ws.sabbathWindow}
           conflictsMap={ws.conflictsMap}
+          travelConflictsMap={ws.travelConflictsMap}
           sameDayOverlapCount={ws.sameDayOverlapCount}
           spotlightCat={ws.spotlightCat}
           onAutoSequenceOverlaps={ws.handleAutoSequenceOverlaps}
@@ -1100,6 +1147,7 @@ export function ScheduleWorkspace() {
           weekDates={ws.weekDates}
           sabbathWindow={ws.sabbathWindow}
           conflictsMap={ws.conflictsMap}
+          travelConflictsMap={ws.travelConflictsMap}
           syllabusMap={ws.syllabusMap}
           spotlightCat={ws.spotlightCat}
           onOpenBlockDrawer={ws.openBlockDrawer}
