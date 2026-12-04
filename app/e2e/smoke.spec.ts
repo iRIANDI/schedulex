@@ -47,14 +47,30 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     expect(converted.ok).toBe(true);
     expect(converted.markdown).toContain("| Minggu | Topik | Durasi |");
 
-    // 5. Enter prompt idea & generate syllabus + weekly schedule
+    // 5. Default timing mode is "Otomatis dari Prompt" (manual slider hidden so it never contradicts prompt!)
+    await expect(page.locator('[data-timing-mode="auto_prompt"]')).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("[data-manual-timing-panel]")).toHaveAttribute("data-open", "false");
+
+    // Enter complex prompt with explicit days & 16:00–18:00 WITA -> live detection strip appears immediately!
     await page
       .locator("[data-landing-prompt]")
-      .fill("Saya ingin belajar AI, statistik data, dan matematika 6 jam seminggu setiap sore.");
+      .fill(
+        "Latihan Matematika Senin sampai Jumat, Piano 30 menit Senin sampai Jumat, Les Badminton 2 jam Rabu dan Jumat pukul 16.00 WITA sampai 18.00 WITA dan pengenalan AI seru 6 jam per minggu di sore hari."
+      );
+    await expect(page.locator("[data-prompt-timing-preview]")).toBeVisible();
+    await expect(page.locator("[data-prompt-timing-preview]")).toContainText("16:00–18:00");
+    await expect(page.locator("[data-prompt-timing-preview]")).toContainText("WITA");
+
+    // Verify optional Manual mode toggles open & closes cleanly
+    await page.locator('[data-timing-mode="manual"]').click();
+    await expect(page.locator("[data-manual-timing-panel]")).toHaveAttribute("data-open", "true");
+    await page.locator('[data-timing-mode="auto_prompt"]').click();
+    await expect(page.locator("[data-manual-timing-panel]")).toHaveAttribute("data-open", "false");
+
     await page.locator("[data-generate-plan-btn]").click();
     await expect(page.locator("[data-generated-plan-result]")).toBeVisible({ timeout: 25000 });
     await page.getByRole("button", { name: /Jadwal Mingguan/i }).click();
-    await expect(page.locator("[data-generated-plan-result]")).toContainText(/00|30|45/);
+    await expect(page.locator("[data-generated-plan-result]")).toContainText("16:00–18:00");
 
     // 6. Tier-1 English locale (/en) works cleanly too
     await page.goto("/en", { waitUntil: "networkidle" });

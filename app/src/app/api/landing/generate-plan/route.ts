@@ -21,6 +21,11 @@ import {
 } from "@/lib/ai-security-guard";
 import { localizeAgeBand, inferExactGradeForAge } from "@/lib/schedule-i18n";
 import { getSkillIndex } from "@/lib/skills-index";
+import {
+  formatDetectedActivityChip,
+  parsePromptTimingHints,
+  type PromptTimingAnalysis,
+} from "@/lib/landing-prompt-parser";
 import type { ScheduleCategory } from "@/types/schedule";
 import type {
   GeneratedLandingPlan,
@@ -41,6 +46,7 @@ const GeneratePlanSchema = z.object({
   gender: z.enum(["male", "female", "prefer_not_to_say"]).default("prefer_not_to_say"),
   selectedSkillSlugs: z.array(z.string().min(1).max(80)).max(12).default([]),
   levelPackage: z.enum(["explorer", "scholar", "mastery"]).default("scholar"),
+  timingMode: z.enum(["auto_prompt", "manual"]).default("auto_prompt"),
   weeklyHours: z.number().min(1).max(40).default(6),
   preferredWindows: z
     .array(z.enum(["morning", "afternoon", "evening", "weekend"]))
@@ -100,6 +106,8 @@ function buildDeterministicPlan(params: {
   gradeRecommendation: string;
   nationality: string;
   levelPackage: "explorer" | "scholar" | "mastery";
+  timingMode: "auto_prompt" | "manual";
+  promptTiming: PromptTimingAnalysis;
   weeklyHours: number;
   preferredWindows: Array<"morning" | "afternoon" | "evening" | "weekend">;
   selectedSkills: Array<{ slug: string; title: string; description: string; phase: number }>;
@@ -115,6 +123,8 @@ function buildDeterministicPlan(params: {
     gradeRecommendation,
     nationality,
     levelPackage,
+    timingMode,
+    promptTiming,
     weeklyHours,
     preferredWindows,
     selectedSkills,
@@ -124,10 +134,147 @@ function buildDeterministicPlan(params: {
   } = params;
   const isId = locale === "id";
   const levelInfo = LEVEL_PACKAGE_META[levelPackage];
-  const totalMinutes = Math.round(weeklyHours * 60);
   const extractedTopics = extractMarkdownTopics(attachments);
+  const idealSessionMin = age <= 9 ? 30 : age <= 12 ? 40 : age <= 15 ? 45 : 60;
 
-  const effectiveSkills =
+  // Track occupied intervals per day so generated sessions NEVER overlap
+  const occupiedByDay: Array<Array<[number, number]>> = Array.from({ length: 7 }, () => []);
+  const fitsOnDay = (day: number, s: number, e: number): boolean => {
+    if (s < 360 || e > 1320 || e <= s) return false;
+    return !occupiedByDay[day].some(([os, oe]) => s < oe && e > os);
+  };
+  const reserveOnDay = (day: number, s: number, e: number) => {
+    occupiedByDay[day].push([s, e]);
+  };
+  const findFreeStart = (
+    day: number,
+    durationMin: number,
+    winPref: "morning" | "afternoon" | "evening" | "weekend" | null
+  ): number | null => {
+    const candidateWindows: Array<[number, number]> =
+      winPref === "morning"
+        ? [[6 * 60 + 30, 11 * 60], [15 * 60, 19 * 60], [19 * 60, 21 * 60 + 30]]
+        : winPref === "evening"
+          ? [[18 * 60 + 30, 21 * 60 + 30], [15 * 60, 18 * 60 + 30], [9 * 60, 12 * 60]]
+          : winPref === "weekend"
+            ? [[9 * 60, 12 * 60], [14 * 60 + 30, 18 * 60], [19 * 60, 21 * 60]]
+            : [[14 * 60 + 30, 18 * 60 + 30], [18 * 60 + 30, 21 * 60], [6 * 60 + 30, 10 * 60]];
+
+    for (const [wStart, wEnd] of candidateWindows) {
+      for (let t = wStart; t + durationMin <= wEnd; t += 15) {
+        if (fitsOnDay(day, t, t + durationMin)) return t;
+      }
+    }
+    return null;
+  };
+
+  const weeklySchedule: GeneratedScheduleSlot[] = [];
+
+  // Branch A: Honor explicit prompt activities (exact days, clock ranges, durations, weekly hours!)
+  if (promptTiming.hasExplicitTiming && promptTiming.detectedActivities.length > 0) {
+    // 1. Place fixed-clock activities first (e.g. Les Badminton Wed & Fri 16:00-18:00)
+    for (const act of promptTiming.detectedActivities) {
+      if (act.startMin !== null && act.endMin !== null) {
+        const targetDays = act.days.length > 0 ? act.days : [2, 4];
+        for (const d of targetDays) {
+          reserveOnDay(d, act.startMin, act.endMin);
+          weeklySchedule.push({
+            dayOfWeek: d,
+            startMin: act.startMin,
+            endMin: act.endMin,
+            title: act.title,
+            category: act.category,
+            skillSlug: act.skillSlug,
+            notes: isId
+              ? `Sesuai jadwal prompt${promptTiming.detectedTimezone ? ` (${promptTiming.detectedTimezone})` : ""}`
+              : `Exact prompt slot${promptTiming.detectedTimezone ? ` (${promptTiming.detectedTimezone})` : ""}`,
+          });
+        }
+      }
+    }
+
+    // 2. Place remaining prompt activities (day-range or weekly-hour budget) without overlap
+    for (const act of promptTiming.detectedActivities) {
+      if (act.startMin !== null && act.endMin !== null) continue;
+
+      if (act.weeklyMinutes !== null) {
+        const sessDur = act.sessionMinutes ?? (act.weeklyMinutes >= 240 ? 60 : idealSessionMin);
+        const count = Math.max(1, Math.min(7, Math.round(act.weeklyMinutes / sessDur)));
+        const candidateDays =
+          act.days.length > 0 ? act.days : [0, 1, 2, 3, 4, 5, 6].slice(0, Math.max(count, 5));
+        let placed = 0;
+        for (let pass = 0; pass < 2 && placed < count; pass++) {
+          for (const d of candidateDays) {
+            if (placed >= count) break;
+            const s = findFreeStart(d, sessDur, act.preferredWindow ?? preferredWindows[0] ?? "afternoon");
+            if (s !== null) {
+              reserveOnDay(d, s, s + sessDur);
+              weeklySchedule.push({
+                dayOfWeek: d,
+                startMin: s,
+                endMin: s + sessDur,
+                title: act.title,
+                category: act.category,
+                skillSlug: act.skillSlug,
+                notes: isId
+                  ? `Target ${(act.weeklyMinutes / 60).toFixed(1)}j/minggu (${levelInfo.range})`
+                  : `Target ${(act.weeklyMinutes / 60).toFixed(1)}h/week (${levelInfo.range})`,
+              });
+              placed++;
+            }
+          }
+        }
+      } else {
+        const targetDays = act.days.length > 0 ? act.days : [0, 2, 4];
+        const sessDur = act.sessionMinutes ?? idealSessionMin;
+        for (const d of targetDays) {
+          const s = findFreeStart(d, sessDur, act.preferredWindow ?? preferredWindows[0] ?? "afternoon");
+          if (s !== null) {
+            reserveOnDay(d, s, s + sessDur);
+            weeklySchedule.push({
+              dayOfWeek: d,
+              startMin: s,
+              endMin: s + sessDur,
+              title: act.title,
+              category: act.category,
+              skillSlug: act.skillSlug,
+              notes: isId
+                ? `Sesi rutin ${sessDur} menit (${ageBandLabel} · ${levelInfo.range})`
+                : `Routine ${sessDur}-min session (${ageBandLabel} · ${levelInfo.range})`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Merge syllabus sources: prompt activities + selected Skill Tree entries (deduplicated)
+  const syllabusSources: Array<{
+    slug: string | null;
+    title: string;
+    weeklyMinutes: number;
+  }> = [];
+  const seenTitleKey = new Set<string>();
+
+  if (weeklySchedule.length > 0) {
+    const minsByTitle = new Map<string, { slug: string | null; title: string; mins: number }>();
+    for (const slot of weeklySchedule) {
+      const cur = minsByTitle.get(slot.title);
+      const dur = slot.endMin - slot.startMin;
+      if (cur) cur.mins += dur;
+      else minsByTitle.set(slot.title, { slug: slot.skillSlug, title: slot.title, mins: dur });
+    }
+    for (const entry of minsByTitle.values()) {
+      seenTitleKey.add(entry.slug || entry.title.toLowerCase());
+      syllabusSources.push({
+        slug: entry.slug,
+        title: entry.title,
+        weeklyMinutes: entry.mins,
+      });
+    }
+  }
+
+  const fallbackSkills =
     selectedSkills.length > 0
       ? selectedSkills
       : [
@@ -145,11 +292,20 @@ function buildDeterministicPlan(params: {
           },
         ];
 
-  // Optimal session length adapted to exact age
-  const idealSessionMin = age <= 9 ? 30 : age <= 12 ? 40 : age <= 15 ? 45 : 60;
-  const perSkillWeeklyMin = Math.max(30, Math.round(totalMinutes / effectiveSkills.length));
+  const totalMinutesFallback = Math.round(weeklyHours * 60);
+  const perSkillFallbackMin = Math.max(30, Math.round(totalMinutesFallback / fallbackSkills.length));
+  for (const sk of fallbackSkills) {
+    if (!seenTitleKey.has(sk.slug) && !seenTitleKey.has(sk.title.toLowerCase())) {
+      seenTitleKey.add(sk.slug);
+      syllabusSources.push({
+        slug: sk.slug,
+        title: sk.title,
+        weeklyMinutes: perSkillFallbackMin,
+      });
+    }
+  }
 
-  const syllabus: GeneratedSyllabusModule[] = effectiveSkills.map((sk, idx) => {
+  const syllabus: GeneratedSyllabusModule[] = syllabusSources.map((sk, idx) => {
     const docTopic = extractedTopics[idx] || extractedTopics[0];
     const baseTopics = isId
       ? [
@@ -172,99 +328,50 @@ function buildDeterministicPlan(params: {
         ? `Menguasai fondasi dan praktik ${sk.title} sesuai usia ${age} tahun (${gradeRecommendation}) pada jalur ${levelInfo.labelId}.`
         : `Master foundations and practical drills in ${sk.title} tailored for age ${age} (${gradeRecommendation}) on the ${levelInfo.labelEn} track.`,
       keyTopics: baseTopics,
-      weeklyMinutes: perSkillWeeklyMin,
+      weeklyMinutes: sk.weeklyMinutes,
       projectIdea: isId
         ? `Proyek mini minggu ke-4: presentasi 3 menit & kuis evaluasi ${sk.title}`
         : `Week 4 mini-project: 3-minute Feynman teach-back & checkpoint quiz in ${sk.title}`,
     };
   });
 
-  // Build non-overlapping candidate day+startMin slots from preferredWindows
-  const windowStarts: Record<"morning" | "afternoon" | "evening" | "weekend", Array<{ day: number; start: number }>> = {
-    morning: [
-      { day: 0, start: 6 * 60 + 30 },
-      { day: 2, start: 6 * 60 + 30 },
-      { day: 4, start: 6 * 60 + 30 },
-      { day: 1, start: 6 * 60 + 30 },
-      { day: 3, start: 6 * 60 + 30 },
-    ],
-    afternoon: [
-      { day: 0, start: 15 * 60 + 30 },
-      { day: 1, start: 15 * 60 + 30 },
-      { day: 2, start: 15 * 60 + 30 },
-      { day: 3, start: 15 * 60 + 30 },
-      { day: 4, start: 14 * 60 + 30 },
-      { day: 0, start: 16 * 60 + 45 },
-      { day: 2, start: 16 * 60 + 45 },
-    ],
-    evening: [
-      { day: 0, start: 19 * 60 },
-      { day: 1, start: 19 * 60 },
-      { day: 2, start: 19 * 60 },
-      { day: 3, start: 19 * 60 },
-      { day: 6, start: 19 * 60 },
-    ],
-    weekend: [
-      { day: 5, start: 9 * 60 },
-      { day: 6, start: 9 * 60 },
-      { day: 6, start: 15 * 60 },
-      { day: 5, start: 15 * 60 },
-    ],
-  };
+  // Branch B: No explicit prompt timing -> allocate selected skills across preferredWindows
+  if (weeklySchedule.length === 0) {
+    const targetMin = timingMode === "manual" ? totalMinutesFallback : Math.max(180, totalMinutesFallback);
+    const totalSessions = Math.max(
+      fallbackSkills.length,
+      Math.min(18, Math.round(targetMin / idealSessionMin))
+    );
+    const sessionMin = Math.max(25, Math.min(90, Math.round(targetMin / totalSessions / 5) * 5));
+    const prefDays = preferredWindows.includes("weekend")
+      ? [0, 1, 2, 3, 4, 5, 6]
+      : [0, 1, 2, 3, 4];
 
-  const slotPool: Array<{ day: number; start: number }> = [];
-  const seenKey = new Set<string>();
-  for (const w of preferredWindows) {
-    for (const s of windowStarts[w]) {
-      const k = `${s.day}-${s.start}`;
-      if (!seenKey.has(k)) {
-        seenKey.add(k);
-        slotPool.push(s);
+    for (let i = 0; i < totalSessions; i++) {
+      const sk = fallbackSkills[i % fallbackSkills.length];
+      const day = prefDays[i % prefDays.length];
+      const prefWin = preferredWindows[i % preferredWindows.length] ?? "afternoon";
+      const s = findFreeStart(day, sessionMin, prefWin);
+      if (s !== null) {
+        reserveOnDay(day, s, s + sessionMin);
+        weeklySchedule.push({
+          dayOfWeek: day,
+          startMin: s,
+          endMin: s + sessionMin,
+          title: sk.title,
+          category: inferCategoryFromSkillSlug(sk.slug, sk.title),
+          skillSlug: sk.slug,
+          notes:
+            extractedTopics[i % Math.max(1, extractedTopics.length)]
+              ? isId
+                ? `Fokus sesi: ${extractedTopics[i % extractedTopics.length]} (${levelInfo.range})`
+                : `Session focus: ${extractedTopics[i % extractedTopics.length]} (${levelInfo.range})`
+              : isId
+                ? `Sesi terarah ${sessionMin} menit (${ageBandLabel} · ${levelInfo.range})`
+                : `Focused ${sessionMin}-min session (${ageBandLabel} · ${levelInfo.range})`,
+        });
       }
     }
-  }
-  // Top up from afternoon/evening/weekend if needed for high weeklyHours
-  for (const fallbackW of ["afternoon", "evening", "weekend", "morning"] as const) {
-    for (const s of windowStarts[fallbackW]) {
-      const k = `${s.day}-${s.start}`;
-      if (!seenKey.has(k)) {
-        seenKey.add(k);
-        slotPool.push(s);
-      }
-    }
-  }
-
-  const totalSessions = Math.max(
-    effectiveSkills.length,
-    Math.min(slotPool.length, Math.round(totalMinutes / idealSessionMin))
-  );
-  const sessionMin = Math.max(
-    25,
-    Math.min(90, Math.round(totalMinutes / totalSessions / 5) * 5)
-  );
-
-  const weeklySchedule: GeneratedScheduleSlot[] = [];
-  for (let i = 0; i < totalSessions; i++) {
-    const slot = slotPool[i % slotPool.length];
-    const sk = effectiveSkills[i % effectiveSkills.length];
-    const startMin = slot.start;
-    const endMin = Math.min(22 * 60, startMin + sessionMin);
-    weeklySchedule.push({
-      dayOfWeek: slot.day,
-      startMin,
-      endMin,
-      title: sk.title,
-      category: inferCategoryFromSkillSlug(sk.slug, sk.title),
-      skillSlug: sk.slug,
-      notes:
-        extractedTopics[i % Math.max(1, extractedTopics.length)]
-          ? isId
-            ? `Fokus sesi: ${extractedTopics[i % extractedTopics.length]} (${levelInfo.range})`
-            : `Session focus: ${extractedTopics[i % extractedTopics.length]} (${levelInfo.range})`
-          : isId
-            ? `Sesi terarah ${sessionMin} menit (${ageBandLabel} · ${levelInfo.range})`
-            : `Focused ${sessionMin}-min session (${ageBandLabel} · ${levelInfo.range})`,
-    });
   }
 
   weeklySchedule.sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startMin - b.startMin);
@@ -280,11 +387,11 @@ function buildDeterministicPlan(params: {
     gradeRecommendation,
     levelPackage,
     headline: isId
-      ? `${nameTag}Silabus & Jadwal Personal (${effectiveSkills.length} Skill · ${(actualTotalMin / 60).toFixed(1)}j/minggu)`
-      : `${nameTag}Personal Syllabus & Schedule (${effectiveSkills.length} Skills · ${(actualTotalMin / 60).toFixed(1)}h/week)`,
+      ? `${nameTag}Silabus & Jadwal Personal (${syllabus.length} Topik · ${(actualTotalMin / 60).toFixed(1)}j/minggu)`
+      : `${nameTag}Personal Syllabus & Schedule (${syllabus.length} Tracks · ${(actualTotalMin / 60).toFixed(1)}h/week)`,
     summary: isId
-      ? `Dirancang khusus untuk usia ${age} tahun (${gradeRecommendation}, ${nationality}) pada paket ${levelInfo.labelId}.${attachments.length > 0 ? ` Memuat ekstraksi Markdown dari ${attachments.length} lampiran secara hemat token.` : ""}`
-      : `Tailored for age ${age} (${gradeRecommendation}, ${nationality}) on the ${levelInfo.labelEn} track.${attachments.length > 0 ? ` Incorporates clean Markdown extracted from ${attachments.length} attachment(s) with zero raw-file token bloat.` : ""}`,
+      ? `Dirancang khusus untuk usia ${age} tahun (${gradeRecommendation}, ${nationality}) pada paket ${levelInfo.labelId}.${promptTiming.hasExplicitTiming ? " Seluruh hari & jam spesifik dari prompt Anda diprioritaskan tanpa bentrok." : ""}${attachments.length > 0 ? ` Memuat ekstraksi Markdown dari ${attachments.length} lampiran secara hemat token.` : ""}`
+      : `Tailored for age ${age} (${gradeRecommendation}, ${nationality}) on the ${levelInfo.labelEn} track.${promptTiming.hasExplicitTiming ? " All explicit days & clock times from your prompt are honored conflict-free." : ""}${attachments.length > 0 ? ` Incorporates clean Markdown from ${attachments.length} attachment(s).` : ""}`,
     totalWeeklyMinutes: actualTotalMin,
     syllabus,
     weeklySchedule,
@@ -332,6 +439,9 @@ export async function POST(request: NextRequest) {
     .map((slug) => allSkills.find((s) => s.slug === slug))
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
+  // Parse explicit days, clock times, durations, and weekly commitments directly from the prompt
+  const promptTiming = parsePromptTimingHints(safePrompt, input.locale);
+
   const fallbackPlan = buildDeterministicPlan({
     displayName: input.displayName,
     age,
@@ -340,6 +450,8 @@ export async function POST(request: NextRequest) {
     gradeRecommendation,
     nationality: input.nationality,
     levelPackage: input.levelPackage,
+    timingMode: input.timingMode,
+    promptTiming,
     weeklyHours: input.weeklyHours,
     preferredWindows: input.preferredWindows,
     selectedSkills,
@@ -362,10 +474,17 @@ export async function POST(request: NextRequest) {
       : "";
 
   const levelMeta = LEVEL_PACKAGE_META[input.levelPackage];
+  const timingInstructionId = promptTiming.hasExplicitTiming
+    ? `PRIORITAS UTAMA: ikuti secara persis hari, jam mulai-selesai, dan durasi yang tertulis di prompt user (${promptTiming.detectedActivities.map((a) => formatDetectedActivityChip(a, "id")).join("; ")}). JANGAN memotong jadwal ke 6 jam jika total kegiatan di prompt lebih besar!`
+    : `Total menit mingguan mendekati ${Math.round(input.weeklyHours * 60)} menit pada jendela waktu: ${input.preferredWindows.join(", ")}.`;
+  const timingInstructionEn = promptTiming.hasExplicitTiming
+    ? `TOP PRIORITY: honor exact days, clock ranges, durations, and weekly hours written in the user's prompt (${promptTiming.detectedActivities.map((a) => formatDetectedActivityChip(a, "en")).join("; ")}). NEVER trim explicit prompt schedules down to 6 hours!`
+    : `Total weekly minutes close to ${Math.round(input.weeklyHours * 60)} min in preferred windows: ${input.preferredWindows.join(", ")}.`;
+
   const systemPrompt = isId
     ? `Kamu adalah Arsitek Kurikulum & Jadwal Belajar AI ScheduleX.
 Buat rencana belajar (silabus + jadwal mingguan) dalam JSON murni (TANPA blok kode markdown, TANPA teks di luar JSON).
-Sesuaikan kedalaman materi dengan umur pasti pelajar, kewarganegaraan/konteks kurikulum, paket level, ide prompt, jam/minggu, dan lampiran Markdown (jika ada).
+Sesuaikan kedalaman materi dengan umur pasti pelajar, kewarganegaraan/konteks kurikulum, paket level, ide prompt, dan lampiran Markdown (jika ada).
 Format JSON wajib persis:
 {
   "headline": "string singkat max 85 karakter",
@@ -377,10 +496,10 @@ Format JSON wajib persis:
     { "dayOfWeek": 0, "startMin": 930, "endMin": 990, "title": "string", "category": "math|music|sports|ai_tech|finance_biz|communication|learning_meta|wellness|school|play", "skillSlug": "slug-atau-null", "notes": "string singkat" }
   ]
 }
-Aturan: dayOfWeek 0=Senin..6=Minggu; startMin & endMin kelipatan 15 antara 360 (06:00) dan 1290 (21:30); jangan ada dua jadwal bentrok pada hari yang sama; total menit mingguan mendekati ${Math.round(input.weeklyHours * 60)} menit.`
+Aturan: dayOfWeek 0=Senin..6=Minggu; startMin & endMin kelipatan 15 antara 360 (06:00) dan 1290 (21:30); jangan ada dua jadwal bentrok pada hari yang sama. ${timingInstructionId}`
     : `You are ScheduleX's AI Curriculum & Learning Schedule Architect.
 Return ONLY valid raw JSON (NO markdown fences, NO prose outside JSON).
-Adapt depth and session duration to the learner's exact age, nationality/curriculum context, level package, prompt idea, weekly hours, and pre-converted Markdown attachments (if any).
+Adapt depth and session duration to the learner's exact age, nationality/curriculum context, level package, prompt idea, and pre-converted Markdown attachments (if any).
 Required JSON schema:
 {
   "headline": "concise string max 85 chars",
@@ -392,7 +511,7 @@ Required JSON schema:
     { "dayOfWeek": 0, "startMin": 930, "endMin": 990, "title": "string", "category": "math|music|sports|ai_tech|finance_biz|communication|learning_meta|wellness|school|play", "skillSlug": "slug-or-null", "notes": "concise focus note" }
   ]
 }
-Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and 1290; zero overlapping slots on the same day; total weekly minutes close to ${Math.round(input.weeklyHours * 60)} min.`;
+Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and 1290; zero overlapping slots on the same day. ${timingInstructionEn}`;
 
   const userMessage = [
     `Learner: ${input.displayName || "Guest Learner"}`,
@@ -400,8 +519,12 @@ Rules: dayOfWeek 0=Mon..6=Sun; startMin & endMin multiples of 15 between 360 and
     `Nationality: ${input.nationality}`,
     `Gender: ${input.gender}`,
     `Level Package: ${levelMeta.labelEn}`,
-    `Weekly Target: ${input.weeklyHours} hours/week (${Math.round(input.weeklyHours * 60)} min)`,
-    `Preferred Time Windows: ${input.preferredWindows.join(", ")}`,
+    `Timing Source: ${input.timingMode === "auto_prompt" ? "Auto-extract directly from prompt" : `Manual override (${input.weeklyHours}h/week, windows: ${input.preferredWindows.join(", ")})`}`,
+    promptTiming.hasExplicitTiming
+      ? `Explicit Prompt Schedule Constraints: ${promptTiming.detectedActivities
+          .map((a) => formatDetectedActivityChip(a, "en"))
+          .join("; ")}`
+      : "",
     `Selected Skill Tree Disciplines (${selectedSkills.length}): ${
       selectedSkills.map((s) => `${s.slug} (${s.title})`).join("; ") || "Infer from prompt"
     }`,

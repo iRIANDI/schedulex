@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import {
   Network,
   ScanText,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Upload,
   User,
@@ -27,7 +28,6 @@ import {
   X,
 } from "lucide-react";
 import { calculateAgeYears, getAgeBandForAge } from "@/lib/age-progression";
-import { CATEGORY_THEME, getCategoryCssVars } from "@/lib/category-theme";
 import {
   MAX_OCR_IMAGE_BYTES,
   runImageOcrExtraction,
@@ -35,24 +35,29 @@ import {
   type ImageOcrResult,
 } from "@/lib/image-ocr-engine";
 import {
+  formatDetectedActivityChip,
+  parsePromptTimingHints,
+  type PreferredTimeWindow,
+} from "@/lib/landing-prompt-parser";
+import {
   SUPPORTED_DOCUMENT_EXTENSIONS,
   type MarkItDownResult,
 } from "@/lib/markitdown-converter";
 import { inferExactGradeForAge, localizeAgeBand } from "@/lib/schedule-i18n";
 import { getSkillIndex, type SkillIndexEntry } from "@/lib/skills-index";
-import { minutesToHHMM } from "@/lib/sunset-sabbath";
 import { useStaggerEntrance } from "@/lib/motion";
 import { ActionButton } from "@/components/ui/action-button";
 import { notify } from "@/components/ui/toast";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
+import { LandingGeneratedPlanView } from "./LandingGeneratedPlanView";
 import type { LearnerGender } from "@/types/schedule";
 import type { GeneratedLandingPlan } from "@/types/landing-studio";
 
 export const LANDING_STUDIO_DRAFT_KEY = "hst:landing-studio-draft:v1";
 
 type LevelPackageId = "explorer" | "scholar" | "mastery";
-type TimeWindowId = "morning" | "afternoon" | "evening" | "weekend";
+type TimingMode = "auto_prompt" | "manual";
 
 interface StudioAttachment {
   id: string;
@@ -103,9 +108,6 @@ const PHASE_LABELS: Record<number, { id: string; en: string }> = {
   6: { id: "Kreativitas & Finansial", en: "Creativity & Finance" },
 };
 
-const DAY_NAMES_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
-const DAY_NAMES_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
 function recommendSkillsForAge(age: number): string[] {
   if (age <= 12) {
     return ["00-learning-how-to-learn", "01-k12-mathematics", "02-music-arts", "02-ai-ml-learning"];
@@ -119,7 +121,6 @@ function recommendSkillsForAge(age: number): string[] {
 export function AiScheduleLandingStudio() {
   const locale = useLocale();
   const isId = locale === "id";
-  const tSchedule = useTranslations("schedule");
   const router = useRouter();
   const { user } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -149,10 +150,11 @@ export function AiScheduleLandingStudio() {
   const [phaseFilter, setPhaseFilter] = useState<number | "all">("all");
   const [skillQuery, setSkillQuery] = useState("");
 
-  // Step 3 — Prompt, Weekly Hours & MarkItDown / OCR Attachments
+  // Step 3 — Prompt, Smart Timing Mode (Prompt-First vs Manual) & MarkItDown / OCR Attachments
   const [prompt, setPrompt] = useState("");
+  const [timingMode, setTimingMode] = useState<TimingMode>("auto_prompt");
   const [weeklyHours, setWeeklyHours] = useState(6);
-  const [preferredWindows, setPreferredWindows] = useState<TimeWindowId[]>([
+  const [preferredWindows, setPreferredWindows] = useState<PreferredTimeWindow[]>([
     "afternoon",
     "weekend",
   ]);
@@ -168,7 +170,12 @@ export function AiScheduleLandingStudio() {
   // Generation result state
   const [generating, setGenerating] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<GeneratedLandingPlan | null>(null);
-  const [resultTab, setResultTab] = useState<"syllabus" | "schedule">("syllabus");
+
+  // Live deterministic detection of days, times, and weekly hours directly from the prompt
+  const promptTiming = useMemo(
+    () => parsePromptTimingHints(prompt, isId ? "id" : "en"),
+    [prompt, isId]
+  );
 
   const computedAge = useMemo(() => calculateAgeYears(birthDate), [birthDate]);
   const ageBand = useMemo(() => getAgeBandForAge(computedAge), [computedAge]);
@@ -206,7 +213,7 @@ export function AiScheduleLandingStudio() {
     });
   };
 
-  const toggleTimeWindow = (win: TimeWindowId) => {
+  const toggleTimeWindow = (win: PreferredTimeWindow) => {
     setPreferredWindows((prev) => {
       if (prev.includes(win)) {
         return prev.length > 1 ? prev.filter((w) => w !== win) : prev;
@@ -394,8 +401,19 @@ export function AiScheduleLandingStudio() {
           gender,
           selectedSkillSlugs: selectedSlugs,
           levelPackage,
-          weeklyHours,
-          preferredWindows,
+          timingMode,
+          weeklyHours:
+            timingMode === "manual"
+              ? weeklyHours
+              : promptTiming.estimatedTotalMinutes > 0
+                ? Math.max(1, Math.min(40, Math.round((promptTiming.estimatedTotalMinutes / 60) * 10) / 10))
+                : weeklyHours,
+          preferredWindows:
+            timingMode === "manual"
+              ? preferredWindows
+              : promptTiming.preferredWindowsDetected.length > 0
+                ? promptTiming.preferredWindowsDetected
+                : preferredWindows,
           prompt: prompt.trim(),
           attachments: attachments.map((a) => ({
             filename: a.filename,
@@ -411,7 +429,6 @@ export function AiScheduleLandingStudio() {
         return;
       }
       setGeneratedPlan(json);
-      setResultTab("syllabus");
       notify.created(
         isId
           ? "Silabus & jadwal mingguan siap ditinjau!"
@@ -531,8 +548,6 @@ export function AiScheduleLandingStudio() {
           text: "Design a 10-hour/week evening & weekend mastery syllabus for practical AI/ML, data statistics, and personal financial strategy.",
         },
       ];
-
-  const dayNames = isId ? DAY_NAMES_ID : DAY_NAMES_EN;
 
   return (
     <div
@@ -941,13 +956,13 @@ export function AiScheduleLandingStudio() {
               <div>
                 <h2 className="text-sm font-bold text-foreground sm:text-base">
                   {isId
-                    ? "Ide Belajar, Target Jam/Minggu & Impor Dokumen / Foto Catatan"
-                    : "Learning Prompt, Weekly Hours & MarkItDown / OCR Attachments"}
+                    ? "Ide Belajar & Lampiran Dokumen / Foto"
+                    : "Learning Idea & Document / Image Attachments"}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {isId
-                    ? "Dokumen (PDF, Word, PPT, Excel, CSV, HTML) otomatis dikonversi ke Markdown oleh MarkItDown & gambar diekstrak lewat Tesseract OCR lokal — AI cukup baca teks Markdown super hemat token."
-                    : "Documents (PDF, DOCX, PPTX, XLSX, CSV, HTML) auto-convert to Markdown via MarkItDown & images extract via local Tesseract OCR — AI reads clean Markdown only to save tokens."}
+                    ? "Tulis langsung mata pelajaran, hari, dan jam belajar Anda — atau lampirkan dokumen (MarkItDown) & foto catatan (Tesseract OCR) agar AI hanya membaca teks Markdown hemat token."
+                    : "Write your subjects, days, and hours directly — or attach documents (MarkItDown) & note photos (Tesseract OCR) so AI reads clean, low-token Markdown only."}
                 </p>
               </div>
             </div>
@@ -976,13 +991,14 @@ export function AiScheduleLandingStudio() {
             <textarea
               id="studio-prompt"
               data-landing-prompt
+              lang={isId ? "id" : "en"}
               rows={4}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={
                 isId
-                  ? "Contoh: Saya ingin belajar Matematika olimpiade, dasar coding AI, dan latihan piano 6 jam seminggu setiap sore jam 15:30 dan Sabtu pagi. Fokus ke latihan soal bertahap..."
-                  : "Example: I want to study olympiad Math, practical AI coding, and piano 6 hours per week on weekday afternoons and Saturday morning..."
+                  ? "Contoh: Anak saya ingin latihan Matematika & Piano 30 menit Senin sampai Jumat, Les Badminton Rabu & Jumat 16:00–18:00 WITA, dan pengenalan AI seru 6 jam per minggu di sore hari..."
+                  : "Example: Practice Math & 30-min Piano Monday to Friday, Badminton Wed & Fri 16:00–18:00, and fun AI coding 6 hours per week in the afternoon..."
               }
               className="w-full rounded-[10px] border border-border bg-background p-3.5 text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-[var(--phase-0-accent)] focus-visible:outline-2 focus-visible:outline-ring"
             />
@@ -1171,77 +1187,192 @@ export function AiScheduleLandingStudio() {
             )}
           </div>
 
-          {/* Weekly Hours & Preferred Time Windows */}
-          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 lg:grid-cols-12 lg:items-center">
-            <div className="space-y-2 lg:col-span-6">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                  <Clock className="h-3.5 w-3.5 text-[var(--phase-0-accent)]" aria-hidden="true" />
-                  <span>{isId ? "Target Jam Belajar per Minggu" : "Weekly Study Commitment"}</span>
-                </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[var(--phase-0-accent)]">
-                  {weeklyHours} {isId ? "jam / minggu" : "hours / week"}
+          {/* Single-Source-of-Truth Timing Bar: Auto from Prompt (default) vs Optional Manual Override */}
+          <div className="mt-4 space-y-3 border-t border-border pt-4">
+            <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2 text-xs">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--phase-0-accent)]" aria-hidden="true" />
+                <span className="font-semibold text-foreground">
+                  {isId ? "Sumber Pengaturan Jam & Hari" : "Schedule Timing Source"}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min={1}
-                  max={25}
-                  value={weeklyHours}
-                  onChange={(e) => setWeeklyHours(Number(e.target.value))}
-                  aria-label={isId ? "Target jam per minggu" : "Weekly study hours"}
-                  className="flex-1 accent-[var(--phase-0-accent)]"
-                />
-                <div className="flex items-center gap-1">
-                  {[3, 6, 10, 15].map((h) => (
-                    <button
-                      key={h}
-                      type="button"
-                      onClick={() => setWeeklyHours(h)}
-                      className={`cursor-pointer rounded-[6px] border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
-                        weeklyHours === h
-                          ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {h}{isId ? "j" : "h"}
-                    </button>
-                  ))}
-                </div>
+
+              <div
+                role="radiogroup"
+                aria-label={isId ? "Sumber pengaturan jam belajar" : "Study timing source"}
+                className="inline-flex w-fit items-center rounded-[8px] border border-border bg-secondary/55 p-0.5"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={timingMode === "auto_prompt"}
+                  data-timing-mode="auto_prompt"
+                  onClick={() => setTimingMode("auto_prompt")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    timingMode === "auto_prompt"
+                      ? "bg-[var(--node-surface)] text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3 text-[var(--phase-0-accent)]" aria-hidden="true" />
+                  <span>{isId ? "Otomatis dari Prompt" : "Auto from Prompt"}</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={timingMode === "manual"}
+                  data-timing-mode="manual"
+                  onClick={() => setTimingMode("manual")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    timingMode === "manual"
+                      ? "bg-[var(--node-surface)] text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                  <span>{isId ? "Atur Manual" : "Set Manually"}</span>
+                </button>
               </div>
             </div>
 
-            <div className="space-y-2 lg:col-span-6">
-              <span className="block text-xs font-semibold text-foreground">
-                {isId ? "Preferensi Waktu Belajar" : "Preferred Time Windows"}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: "morning", labelId: "Pagi (06:30)", labelEn: "Morning (06:30)" },
-                    { id: "afternoon", labelId: "Sore (15:30)", labelEn: "Afternoon (15:30)" },
-                    { id: "evening", labelId: "Malam (19:00)", labelEn: "Evening (19:00)" },
-                    { id: "weekend", labelId: "Akhir Pekan", labelEn: "Weekend" },
-                  ] as const
-                ).map((w) => {
-                  const active = preferredWindows.includes(w.id);
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleTimeWindow(w.id)}
-                      className={`cursor-pointer rounded-[7px] border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {isId ? w.labelId : w.labelEn}
-                    </button>
-                  );
-                })}
+            {/* Live Prompt Timing Detection Preview (shown when prompt already contains hours/days) */}
+            {promptTiming.hasExplicitTiming ? (
+              <div
+                data-prompt-timing-preview
+                className="rounded-[9px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/55 p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-foreground">
+                    {isId
+                      ? "Jadwal terdeteksi langsung dari prompt Anda"
+                      : "Schedule timing detected directly from your prompt"}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {promptTiming.detectedTimezone && (
+                      <span className="rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--node-surface)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--phase-1-accent)]">
+                        {promptTiming.detectedTimezone}
+                      </span>
+                    )}
+                    {promptTiming.estimatedTotalMinutes > 0 && (
+                      <span className="rounded-[5px] border border-[var(--phase-2-border)] bg-[var(--node-surface)] px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-[var(--phase-2-accent)]">
+                        ~{(promptTiming.estimatedTotalMinutes / 60).toFixed(1)}{" "}
+                        {isId ? "jam / minggu" : "hrs / week"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {promptTiming.detectedActivities.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {promptTiming.detectedActivities.map((act, idx) => (
+                      <span
+                        key={`${act.title}-${idx}`}
+                        className="inline-flex items-center rounded-[6px] border border-border bg-[var(--node-surface)] px-2 py-0.5 text-[11px] font-medium text-foreground"
+                      >
+                        {formatDetectedActivityChip(act, isId ? "id" : "en")}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {timingMode === "manual" && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    {isId
+                      ? "Jam spesifik di prompt tetap diprioritaskan; angka manual di bawah dipakai hanya untuk aktivitas yang belum punya jam."
+                      : "Explicit clock times in your prompt stay locked; manual settings below only guide activities without times."}
+                  </p>
+                )}
+              </div>
+            ) : (
+              timingMode === "auto_prompt" && (
+                <p className="text-xs text-muted-foreground">
+                  {isId
+                    ? "Tulis hari atau jam di kotak prompt di atas agar AI mengikuti secara presisi — atau pilih \"Atur Manual\" bila ingin memakai slider jam mingguan."
+                    : "Write your preferred days or hours directly in the prompt above — or switch to \"Set Manually\" for a quick weekly hour slider."}
+                </p>
+              )
+            )}
+
+            {/* Collapsible Manual Timing Controls (only open when user chooses "Atur Manual") */}
+            <div
+              data-manual-timing-panel
+              data-open={timingMode === "manual" ? "true" : "false"}
+              className="studio-collapsible-panel"
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="grid grid-cols-1 gap-4 rounded-[10px] border border-border bg-secondary/20 p-3.5 lg:grid-cols-12 lg:items-center">
+                  <div className="space-y-2 lg:col-span-6">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-foreground">
+                        {isId ? "Target Jam Belajar per Minggu" : "Weekly Study Commitment"}
+                      </span>
+                      <span className="font-mono text-sm font-bold tabular-nums text-[var(--phase-0-accent)]">
+                        {weeklyHours} {isId ? "jam / minggu" : "hours / week"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="range"
+                        min={1}
+                        max={25}
+                        value={weeklyHours}
+                        onChange={(e) => setWeeklyHours(Number(e.target.value))}
+                        aria-label={isId ? "Target jam per minggu" : "Weekly study hours"}
+                        className="flex-1 accent-[var(--phase-0-accent)]"
+                      />
+                      <div className="flex items-center gap-1">
+                        {[3, 6, 10, 15].map((h) => (
+                          <button
+                            key={h}
+                            type="button"
+                            onClick={() => setWeeklyHours(h)}
+                            className={`cursor-pointer rounded-[6px] border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
+                              weeklyHours === h
+                                ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                                : "border-border bg-background text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {h}
+                            {isId ? "j" : "h"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 lg:col-span-6">
+                    <span className="block text-xs font-semibold text-foreground">
+                      {isId ? "Preferensi Waktu Belajar" : "Preferred Time Windows"}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: "morning", labelId: "Pagi (06:30)", labelEn: "Morning (06:30)" },
+                          { id: "afternoon", labelId: "Sore (15:30)", labelEn: "Afternoon (15:30)" },
+                          { id: "evening", labelId: "Malam (19:00)", labelEn: "Evening (19:00)" },
+                          { id: "weekend", labelId: "Akhir Pekan", labelEn: "Weekend" },
+                        ] as const
+                      ).map((w) => {
+                        const active = preferredWindows.includes(w.id);
+                        return (
+                          <button
+                            key={w.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => toggleTimeWindow(w.id)}
+                            className={`cursor-pointer rounded-[7px] border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                              active
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-background text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {isId ? w.labelId : w.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1267,170 +1398,18 @@ export function AiScheduleLandingStudio() {
         </section>
       </form>
 
-      {/* Generated Syllabus & Weekly Schedule Preview */}
+      {/* Generated Syllabus & Weekly Schedule Preview (modular sub-component) */}
       {generatedPlan && (
         <section
           ref={resultRef}
           data-generated-plan-result
-          className="space-y-4 rounded-[14px] border border-[var(--phase-0-border)] bg-[var(--node-surface)] p-4 shadow-sm sm:p-6"
+          className="rounded-[14px] border border-[var(--phase-0-border)] bg-[var(--node-surface)] p-4 shadow-sm sm:p-6"
         >
-          <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-start">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-[5px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--phase-2-accent)]">
-                  {generatedPlan.engine === "ai"
-                    ? `AI · ${generatedPlan.providerUsed || "Active"}`
-                    : isId
-                      ? "Kurikulum Adaptif Instan"
-                      : "Instant Adaptive Engine"}
-                </span>
-                <span className="rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--phase-1-accent)]">
-                  {isId
-                    ? `Umur ${generatedPlan.computedAge} thn (${generatedPlan.gradeRecommendation})`
-                    : `Age ${generatedPlan.computedAge} (${generatedPlan.gradeRecommendation})`}
-                </span>
-                <span className="rounded-[5px] border border-border bg-secondary px-2 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-foreground">
-                  {(generatedPlan.totalWeeklyMinutes / 60).toFixed(1)} {isId ? "jam/minggu" : "hrs/week"}
-                </span>
-              </div>
-              <h2 className="text-lg font-extrabold tracking-[-0.02em] text-foreground">
-                {generatedPlan.headline}
-              </h2>
-              <p className="max-w-[70ch] text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                {generatedPlan.summary}
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <ActionButton
-                onClick={handleSaveAndOpenWorkspace}
-                icon={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-                className="inline-flex items-center gap-1.5 rounded-[9px] bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                {isId ? "Simpan & Buka Ruang Jadwal" : "Save & Open Schedule Workspace"}
-              </ActionButton>
-            </div>
-          </div>
-
-          {/* Result View Switcher: Silabus vs Jadwal */}
-          <div className="inline-flex items-center rounded-[8px] border border-border bg-secondary/50 p-0.5">
-            <button
-              type="button"
-              aria-pressed={resultTab === "syllabus"}
-              onClick={() => setResultTab("syllabus")}
-              className={`cursor-pointer rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
-                resultTab === "syllabus"
-                  ? "bg-[var(--node-surface)] text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {isId
-                ? `Silabus (${generatedPlan.syllabus.length} modul)`
-                : `Syllabus (${generatedPlan.syllabus.length} modules)`}
-            </button>
-            <button
-              type="button"
-              aria-pressed={resultTab === "schedule"}
-              onClick={() => setResultTab("schedule")}
-              className={`cursor-pointer rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
-                resultTab === "schedule"
-                  ? "bg-[var(--node-surface)] text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {isId
-                ? `Jadwal Mingguan (${generatedPlan.weeklySchedule.length} sesi)`
-                : `Weekly Schedule (${generatedPlan.weeklySchedule.length} sessions)`}
-            </button>
-          </div>
-
-          {resultTab === "syllabus" ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {generatedPlan.syllabus.map((mod) => (
-                <article
-                  key={mod.id}
-                  className="flex flex-col justify-between rounded-[11px] border border-border bg-background p-4"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-bold text-foreground">{mod.title}</h3>
-                      <span className="shrink-0 rounded-[5px] border border-[var(--phase-0-border)] bg-[var(--phase-0-tint)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--phase-0-accent)]">
-                        {mod.levelRange}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                      {mod.objective}
-                    </p>
-                    {mod.keyTopics.length > 0 && (
-                      <ul className="mt-3 space-y-1.5 text-xs text-foreground">
-                        {mod.keyTopics.map((topic) => (
-                          <li key={topic} className="flex items-start gap-2">
-                            <Check
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--phase-2-accent)]"
-                              aria-hidden="true"
-                            />
-                            <span>{topic}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-[11px] text-muted-foreground">
-                    <span className="line-clamp-1">{mod.projectIdea}</span>
-                    <span className="shrink-0 font-mono font-semibold tabular-nums text-foreground">
-                      {mod.weeklyMinutes}m/{isId ? "mg" : "wk"}
-                    </span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {generatedPlan.weeklySchedule.map((slot, idx) => {
-                const catMeta = CATEGORY_THEME[slot.category] ?? CATEGORY_THEME.learning_meta;
-                const CatIcon = catMeta.icon;
-                return (
-                  <div
-                    key={`${slot.dayOfWeek}-${slot.startMin}-${idx}`}
-                    style={getCategoryCssVars(slot.category)}
-                    className="schedule-block-card flex flex-col justify-between rounded-[10px] border p-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-foreground">
-                          {dayNames[slot.dayOfWeek] ?? dayNames[0]}
-                        </span>
-                        <span className="rounded-[4px] bg-background/85 px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-foreground">
-                          {minutesToHHMM(slot.startMin)}–{minutesToHHMM(slot.endMin)}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs font-bold text-foreground">{slot.title}</p>
-                      {slot.notes && (
-                        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                          {slot.notes}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-bold"
-                        style={{
-                          backgroundColor: catMeta.accentVar,
-                          color: "var(--phase-on-accent)",
-                        }}
-                      >
-                        <CatIcon className="h-2.5 w-2.5" aria-hidden="true" />
-                        <span>{tSchedule(`cat_${slot.category}`)}</span>
-                      </span>
-                      <span className="font-mono text-[10.5px] font-semibold tabular-nums text-muted-foreground">
-                        {slot.endMin - slot.startMin}m
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <LandingGeneratedPlanView
+            plan={generatedPlan}
+            isId={isId}
+            onSaveAndOpenWorkspace={handleSaveAndOpenWorkspace}
+          />
         </section>
       )}
     </div>
