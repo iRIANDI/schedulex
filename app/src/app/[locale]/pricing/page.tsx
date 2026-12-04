@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import {
   Check,
+  CreditCard,
+  Landmark,
   QrCode,
   ShieldCheck,
   Sparkles,
@@ -18,11 +20,16 @@ import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { triggerLoginModal } from "@/components/auth/login-button";
 import { SAAS_TIERS, formatIdr } from "@/lib/rbac";
-import { QrisCheckoutView } from "@/components/pricing-modal";
+import {
+  getCheckoutButtonLabel,
+  PaymentMethodSelector,
+  QrisCheckoutView,
+} from "@/components/pricing-modal";
 import { ActionButton } from "@/components/ui/action-button";
 import { animateSurfaceEntrance, shouldReduceMotion, useStaggerEntrance } from "@/lib/motion";
 import { notify } from "@/components/ui/toast";
 import { useTranslations } from "next-intl";
+import type { PaymentMethodPreference } from "@/lib/payment-sync";
 
 export default function PricingPage() {
   const locale = useLocale();
@@ -34,6 +41,7 @@ export default function PricingPage() {
   const checkoutSectionRef = useRef<HTMLElement>(null);
 
   const [cycle, setCycle] = useState<"monthly" | "annual">("annual");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodPreference>("all");
   const [merchantName, setMerchantName] = useState("Neriah Pro");
   const [prices, setPrices] = useState({
     basicMonthlyIdr: 49000,
@@ -86,7 +94,8 @@ export default function PricingPage() {
       activeOrder.connected &&
       activeOrder.status === "pending" &&
       activeOrder.planTier === tier &&
-      activeOrder.billingCycle === cycle
+      activeOrder.billingCycle === cycle &&
+      (activeOrder.paymentMethod ?? "all") === paymentMethod
     ) {
       checkoutSectionRef.current?.scrollIntoView({
         behavior: shouldReduceMotion() ? "auto" : "smooth",
@@ -103,6 +112,7 @@ export default function PricingPage() {
         body: JSON.stringify({
           planTier: tier,
           billingCycle: cycle,
+          paymentMethod,
           locale: isId ? "id" : "en",
           forceNew,
         }),
@@ -247,8 +257,8 @@ export default function PricingPage() {
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
           {isId
-            ? "Mulai gratis hari ini. Naik kelas kapan pun dengan Bank Soal adaptif kurikulum TK hingga Kerja, Liga Kompetisi mingguan, dan AI Mentor multi-model. Pembayaran instan via QRIS resmi Neriah Pro."
-            : "Start free today. Unlock curriculum-aligned Question Banks (Pre-K to Career), weekly Competitive Leagues, and multi-model AI Mentoring with instant QRIS payment."}
+            ? `Mulai gratis hari ini. Naik kelas kapan pun dengan Bank Soal adaptif kurikulum TK hingga Kerja, Liga Kompetisi mingguan, dan AI Mentor multi-model. Mendukung Kartu Kredit/Debit (Visa, Mastercard, JCB), QRIS, E-Wallet & Virtual Account via ${merchantName}.`
+            : `Start free today. Unlock curriculum-aligned Question Banks (Pre-K to Career), weekly Competitive Leagues, and multi-model AI Mentoring — pay via Credit/Debit Card (Visa, Mastercard, JCB), QRIS, E-Wallet & Bank Virtual Account via ${merchantName}.`}
         </p>
 
         {/* Audience Proof Strip */}
@@ -294,6 +304,15 @@ export default function PricingPage() {
               {isId ? "Hemat hingga 23%" : "Save up to 23%"}
             </span>
           </button>
+        </div>
+
+        {/* Multi-Method Payment Selector (Card, QRIS, Bank VA) */}
+        <div className="mx-auto mt-6 max-w-3xl">
+          <PaymentMethodSelector
+            value={paymentMethod}
+            onChange={setPaymentMethod}
+            isId={isId}
+          />
         </div>
       </section>
 
@@ -400,6 +419,10 @@ export default function PricingPage() {
                     icon={
                       busyTier === tier.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : paymentMethod === "credit_card" ? (
+                        <CreditCard className="h-4 w-4" />
+                      ) : paymentMethod === "bank_transfer" ? (
+                        <Landmark className="h-4 w-4" />
                       ) : (
                         <QrCode className="h-4 w-4" />
                       )
@@ -418,9 +441,7 @@ export default function PricingPage() {
                         ? isId
                           ? "Lihat Pembayaran di Bawah"
                           : "View Checkout Below"
-                        : isId
-                          ? `Upgrade via QRIS ${merchantName}`
-                          : `Upgrade via ${merchantName} QRIS`}
+                        : getCheckoutButtonLabel({ paymentMethod, merchantName, isId })}
                   </ActionButton>
                 )}
               </div>

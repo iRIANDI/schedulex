@@ -18,6 +18,7 @@ import {
   MANUAL_FORCE_COOLDOWN_MS,
   MIN_REUSABLE_ORDER_REMAINING_MS,
   PAYMENT_POLL_BACKOFF_MS,
+  resolveEnabledMidtransPayments,
   UPSTREAM_STATUS_COOLDOWN_MS,
 } from "@/lib/payment-sync";
 
@@ -153,20 +154,27 @@ describe("payment-gateway callback allowlist & anti-hold helpers", () => {
       "https://app.midtrans.com/snap/v4/redirection/9e1962f0-c664-4530-84b3-878a44b234d6";
     const pastSkewed = new Date(Date.now() - 7.75 * 60 * 60 * 1000).toISOString();
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          ok: true,
-          transaction_id: "9e1962f0-c664-4530-84b3-878a44b234d6",
-          order_code: "NPRO-SCH-R2VH8VD571",
-          qris_image_url: null,
-          qris_string: null,
-          checkout_url: snapUrl,
-          expires_at: pastSkewed,
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            transaction_id: "9e1962f0-c664-4530-84b3-878a44b234d6",
+            order_code: "NPRO-SCH-R2VH8VD571",
+            qris_image_url: null,
+            qris_string: null,
+            checkout_url: snapUrl,
+            expires_at: pastSkewed,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
       )
-    );
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ enabled_payments: [{ type: "qris" }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
 
     const res = await chargeQrisViaGateway({
       cfg: {
@@ -355,21 +363,78 @@ describe("payment-sync million-user scale policy (zero upstream storm, jitter & 
     ).toBe(false);
   });
 
-  it("sends return_url, finish_url, and Midtrans callbacks.finish to Neriah Pro Proxy", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          ok: true,
-          transaction_id: "tx-return-check",
-          checkout_url: "https://app.midtrans.com/snap/v4/redirection/tx-return-check",
-          expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+  it("maps multi-method preferences (all, credit_card, qris, bank_transfer) to Midtrans enabled_payments and isolates order reuse per method", () => {
+    const all = resolveEnabledMidtransPayments("all");
+    expect(all).toContain("credit_card");
+    expect(all).toContain("other_qris");
+    expect(all).toContain("bca_va");
+    expect(all).toContain("gopay");
+
+    expect(resolveEnabledMidtransPayments("credit_card")).toEqual(["credit_card"]);
+    expect(resolveEnabledMidtransPayments("qris")).toEqual(["other_qris", "gopay", "shopeepay"]);
+    expect(resolveEnabledMidtransPayments("bank_transfer")).toContain("bca_va");
+    expect(resolveEnabledMidtransPayments("bank_transfer")).not.toContain("credit_card");
+
+    const now = Date.UTC(2026, 11, 4, 8, 0, 0);
+    const qrisOrder = {
+      status: "pending",
+      plan_tier: "pro",
+      billing_cycle: "annual",
+      amount_idr: 1190000,
+      payment_method: "midtrans_qris",
+      expires_at: new Date(now + MIN_REUSABLE_ORDER_REMAINING_MS + 60_000).toISOString(),
+      checkout_url: "https://app.midtrans.com/snap/v4/redirection/qris-only",
+    };
+
+    // Switching from QRIS to Credit/Debit Card MUST NOT reuse an old QRIS-only order!
+    expect(
+      isReusablePendingOrder({
+        order: qrisOrder,
+        planTier: "pro",
+        billingCycle: "annual",
+        amountIdr: 1190000,
+        paymentMethod: "credit_card",
+        nowMs: now,
+      })
+    ).toBe(false);
+
+    expect(
+      isReusablePendingOrder({
+        order: qrisOrder,
+        planTier: "pro",
+        billingCycle: "annual",
+        amountIdr: 1190000,
+        paymentMethod: "qris",
+        nowMs: now,
+      })
+    ).toBe(true);
+  });
+
+  it("sends enabled_payments, credit_card 3DS, return_url, and callbacks.finish to Neriah Pro Proxy", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            transaction_id: "tx-return-check",
+            checkout_url: "https://app.midtrans.com/snap/v4/redirection/tx-return-check",
+            expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
       )
-    );
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            enabled_payments: [{ type: "credit_card" }, { type: "qris" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
 
     const returnUrl = "https://schedulex-seven.vercel.app/id/payment/return?order_code=NPRO-SCH-RET01";
-    await chargeQrisViaGateway({
+    const result = await chargeQrisViaGateway({
       cfg: {
         ...DEFAULT_PAYMENT_GATEWAY_CONFIG,
         mode: "neriahpro_proxy",
@@ -384,16 +449,79 @@ describe("payment-sync million-user scale policy (zero upstream storm, jitter & 
       customerName: "Buyer",
       callbackUrl: "https://schedulex-seven.vercel.app/api/webhooks/neriahpro-midtrans",
       returnUrl,
+      paymentMethod: "credit_card",
     });
 
     const sentInit = fetchSpy.mock.calls[0]?.[1];
     const sentBody = JSON.parse(String(sentInit?.body || "{}")) as {
+      payment_channel?: string;
+      enabled_payments?: string[];
+      credit_card?: { secure?: boolean };
       return_url?: string;
       finish_url?: string;
       callbacks?: { finish?: string };
     };
+    expect(sentBody.payment_channel).toBe("credit_card");
+    expect(sentBody.enabled_payments).toEqual(["credit_card"]);
+    expect(sentBody.credit_card?.secure).toBe(true);
     expect(sentBody.return_url).toBe(returnUrl);
     expect(sentBody.finish_url).toBe(returnUrl);
     expect(sentBody.callbacks?.finish).toBe(returnUrl);
+    expect(result.availableChannels).toEqual(["credit_card", "qris"]);
+  });
+
+  it("uses Midtrans Direct Snap API with credit_card 3DS & callbacks.finish when Midtrans Server Key is configured", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            token: "direct-snap-token-123",
+            redirect_url: "https://app.midtrans.com/snap/v4/redirection/direct-snap-token-123",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            enabled_payments: [{ type: "credit_card" }, { type: "bca_va" }, { type: "qris" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const returnUrl = "https://schedulex-seven.vercel.app/id/payment/return?order_code=NPRO-SCH-DIR01";
+    const result = await chargeQrisViaGateway({
+      cfg: {
+        ...DEFAULT_PAYMENT_GATEWAY_CONFIG,
+        mode: "midtrans_direct",
+        midtransServerKey: "Mid-server-test-key",
+        midtransIsProduction: true,
+      },
+      orderCode: "NPRO-SCH-DIR01",
+      amountIdr: 1190000,
+      planTier: "pro",
+      billingCycle: "annual",
+      customerEmail: "buyer@example.com",
+      customerName: "Buyer",
+      callbackUrl: "https://schedulex-seven.vercel.app/api/webhooks/neriahpro-midtrans",
+      returnUrl,
+      paymentMethod: "all",
+    });
+
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe("https://app.midtrans.com/snap/v1/transactions");
+    const sentBody = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body || "{}")) as {
+      enabled_payments?: string[];
+      credit_card?: { secure?: boolean };
+      callbacks?: { finish?: string };
+    };
+    expect(sentBody.enabled_payments).toContain("credit_card");
+    expect(sentBody.enabled_payments).toContain("bca_va");
+    expect(sentBody.credit_card?.secure).toBe(true);
+    expect(sentBody.callbacks?.finish).toBe(returnUrl);
+    expect(result.connected).toBe(true);
+    expect(result.checkoutUrl).toContain("direct-snap-token-123");
+    expect(result.availableChannels).toContain("credit_card");
   });
 });

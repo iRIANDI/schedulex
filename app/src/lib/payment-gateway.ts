@@ -10,6 +10,8 @@ import { generateUlid } from "./ulid";
 import {
   getPaymentBroadcastChannelName,
   PAYMENT_BROADCAST_EVENT,
+  resolveEnabledMidtransPayments,
+  type PaymentMethodPreference,
 } from "./payment-sync";
 
 export type PaymentGatewayMode = "neriahpro_proxy" | "midtrans_direct";
@@ -301,6 +303,7 @@ export interface ChargeQrisResult {
   qrisString: string | null;
   checkoutUrl: string | null;
   expiresAt: string;
+  availableChannels?: string[];
   upstreamExpirySkewed?: boolean;
   callbackUrlUsed?: string;
   warning?: string;
@@ -542,8 +545,43 @@ export async function cancelGatewayOrder(params: {
 }
 
 /**
- * Initiates QRIS payment via Neriah Pro Midtrans Production Proxy (preferred)
- * or falls back to Midtrans Core API Direct QRIS if configured.
+ * Inspects a live Midtrans Snap redirection URL to discover which payment channels
+ * (e.g. `credit_card`, `bca_va`, `gopay`, `qris`) the merchant's Snap session actually enabled.
+ * Fast, read-only, non-fatal (returns undefined on timeout/network failure).
+ */
+async function probeMidtransSnapChannels(checkoutUrl: string | null): Promise<string[] | undefined> {
+  if (!checkoutUrl) return undefined;
+  const match = checkoutUrl.match(
+    /^https:\/\/app\.(?:sandbox\.)?midtrans\.com\/snap\/v\d+\/redirection\/([A-Za-z0-9_-]+)/i
+  );
+  if (!match?.[1]) return undefined;
+  const isSandbox = /app\.sandbox\.midtrans\.com/i.test(checkoutUrl);
+  const apiBase = isSandbox ? "https://app.sandbox.midtrans.com" : "https://app.midtrans.com";
+  try {
+    const res = await fetch(
+      `${apiBase}/snap/v1/transactions/${encodeURIComponent(match[1])}`,
+      {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(1_800),
+      }
+    );
+    if (!res.ok) return undefined;
+    const json = (await res.json()) as {
+      enabled_payments?: Array<{ type?: string } | string>;
+    };
+    if (!Array.isArray(json.enabled_payments)) return undefined;
+    const channels = json.enabled_payments
+      .map((item) => (typeof item === "string" ? item : item?.type || ""))
+      .filter(Boolean);
+    return channels.length > 0 ? Array.from(new Set(channels)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Initiates multi-method payment (Credit/Debit Card 3DS, QRIS, GoPay, ShopeePay, Bank Virtual Account)
+ * via Neriah Pro Midtrans Production Proxy (preferred) or Midtrans Direct Snap API (with Core QRIS fallback).
  */
 export async function chargeQrisViaGateway(params: {
   cfg: PaymentGatewayConfig;
@@ -555,6 +593,7 @@ export async function chargeQrisViaGateway(params: {
   customerName: string;
   callbackUrl: string;
   returnUrl?: string;
+  paymentMethod?: PaymentMethodPreference;
 }): Promise<ChargeQrisResult> {
   const {
     cfg,
@@ -566,7 +605,9 @@ export async function chargeQrisViaGateway(params: {
     customerName,
     callbackUrl,
     returnUrl,
+    paymentMethod = "all",
   } = params;
+  const enabledPayments = resolveEnabledMidtransPayments(paymentMethod);
   const defaultExpiry = new Date(Date.now() + DEFAULT_QRIS_TTL_MS).toISOString();
 
   // Mode 1: Neriah Pro Official Midtrans Production Proxy
@@ -579,7 +620,12 @@ export async function chargeQrisViaGateway(params: {
         order_code: orderCode,
         gross_amount: amountIdr,
         currency: "IDR",
+        // Keep `payment_type: "qris"` for backwards compatibility with strict proxy validators,
+        // while passing full multi-method Snap channels (`credit_card`, VAs, QRIS, e-wallets) + 3DS.
         payment_type: "qris",
+        payment_channel: paymentMethod,
+        enabled_payments: enabledPayments,
+        credit_card: { secure: true },
         merchant_name: cfg.merchantDisplayName || "Neriah Pro",
         source_app: "schedulex",
         plan_tier: planTier,
@@ -709,6 +755,7 @@ export async function chargeQrisViaGateway(params: {
         }
 
         const nowMs = Date.now();
+        const availableChannels = await probeMidtransSnapChannels(checkoutUrl);
         return {
           connected: true,
           proxyProvider: "neriahpro_midtrans",
@@ -717,6 +764,7 @@ export async function chargeQrisViaGateway(params: {
           qrisString,
           checkoutUrl,
           expiresAt: clampOrderExpiryIso(payload.expires_at, nowMs),
+          availableChannels,
           upstreamExpirySkewed: isUpstreamExpirySkewed(payload.expires_at, nowMs),
           callbackUrlUsed: attempt.targetCallbackUrl,
         };
@@ -764,13 +812,95 @@ export async function chargeQrisViaGateway(params: {
     }
   }
 
-  // Mode 2: Direct Midtrans Core API QRIS (when Midtrans Server Key is set directly)
+  // Mode 2: Direct Midtrans Snap API (Credit/Debit Card 3DS, QRIS, GoPay, Virtual Account)
+  // Falls back to Core API QRIS only if Snap is unavailable and user requested QRIS.
   if (cfg.midtransServerKey) {
+    const authHeader = Buffer.from(`${cfg.midtransServerKey}:`).toString("base64");
+    try {
+      const snapEndpoint = cfg.midtransIsProduction
+        ? "https://app.midtrans.com/snap/v1/transactions"
+        : "https://app.sandbox.midtrans.com/snap/v1/transactions";
+      const snapRes = await fetch(snapEndpoint, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Basic ${authHeader}`,
+          "X-Override-Notification": callbackUrl,
+        },
+        body: JSON.stringify({
+          transaction_details: {
+            order_id: orderCode,
+            gross_amount: amountIdr,
+          },
+          enabled_payments: enabledPayments,
+          credit_card: { secure: true },
+          customer_details: {
+            first_name: customerName,
+            email: customerEmail,
+          },
+          item_details: [
+            {
+              id: `${planTier}-${billingCycle}`,
+              price: amountIdr,
+              quantity: 1,
+              name: `ScheduleX ${planTier.toUpperCase()} (${billingCycle})`,
+            },
+          ],
+          ...(returnUrl
+            ? {
+                callbacks: {
+                  finish: returnUrl,
+                  unfinish: returnUrl,
+                  error: returnUrl,
+                },
+              }
+            : {}),
+          expiry: {
+            unit: "minutes",
+            duration: 15,
+          },
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+
+      const snapJson = (await snapRes.json().catch(() => ({}))) as {
+        token?: string;
+        redirect_url?: string;
+        error_messages?: string[];
+      };
+
+      const directCheckoutUrl =
+        snapJson.redirect_url ||
+        (snapJson.token
+          ? `${cfg.midtransIsProduction ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com"}/snap/v4/redirection/${encodeURIComponent(snapJson.token)}`
+          : null);
+
+      if (snapRes.ok && directCheckoutUrl) {
+        const availableChannels =
+          (await probeMidtransSnapChannels(directCheckoutUrl)) ?? enabledPayments;
+        return {
+          connected: true,
+          proxyProvider: cfg.midtransIsProduction
+            ? "midtrans_prod_snap"
+            : "midtrans_sandbox_snap",
+          proxyTransactionId: snapJson.token || orderCode,
+          qrisImageUrl: null,
+          qrisString: null,
+          checkoutUrl: directCheckoutUrl,
+          expiresAt: defaultExpiry,
+          availableChannels,
+          callbackUrlUsed: proxyCallbackUsed,
+        };
+      }
+    } catch {
+      // Fall through to Core QRIS fallback below
+    }
+
     try {
       const baseUrl = cfg.midtransIsProduction
         ? "https://api.midtrans.com/v2/charge"
         : "https://api.sandbox.midtrans.com/v2/charge";
-      const authHeader = Buffer.from(`${cfg.midtransServerKey}:`).toString("base64");
       const res = await fetch(baseUrl, {
         method: "POST",
         headers: {
@@ -1014,8 +1144,10 @@ export const NERIAHPRO_LARAVEL_PROXY_SNIPPET = `<?php
 // Letakkan di neriahpro.com -> app/Http/Controllers/Api/MidtransProxyController.php
 // Route (routes/api.php):
 // Route::post('/midtrans/proxy/qris', [MidtransProxyController::class, 'createQris']);
-// Pastikan APP_DEBUG=false di .env produksi neriahpro.com agar 404/error tidak menampilkan stack trace!
-// Di webhook Midtrans existing neriahpro.com: bila order_id diawali "NPRO-SCH-", forward ke callback_url ScheduleX + header X-NeriahPro-Signature (HMAC-SHA256).
+// Pastikan APP_DEBUG=false di .env produksi neriahpro.com & aktifkan channel
+// Kartu Kredit/Debit (Visa/Mastercard/JCB), Virtual Account, QRIS, GoPay di Midtrans Production Dashboard!
+// Di webhook Midtrans neriahpro.com: bila order_id diawali "NPRO-SCH-", forward ke callback_url ScheduleX
+// via Redis Queue + header X-NeriahPro-Signature (HMAC-SHA256).
 
 namespace App\\Http\\Controllers\\Api;
 
@@ -1033,7 +1165,7 @@ class MidtransProxyController extends Controller
             return response()->json(['error' => 'Unauthorized proxy token'], 401);
         }
 
-        // Opsional tapi sangat disarankan: verifikasi HMAC-SHA256 dari X-NeriahPro-Signature
+        // Verifikasi HMAC-SHA256 dari X-NeriahPro-Signature
         $webhookSecret = (string) config('services.schedulex.webhook_secret', env('SCHEDULEX_WEBHOOK_SECRET'));
         $sig = (string) $request->header('X-NeriahPro-Signature', '');
         if ($webhookSecret !== '') {
@@ -1044,40 +1176,60 @@ class MidtransProxyController extends Controller
         }
 
         $data = $request->validate([
-            'order_code'   => 'required|string|max:64',
-            'gross_amount' => 'required|integer|min:1000',
-            'plan_tier'    => 'required|in:basic,pro',
-            'customer'     => 'required|array',
-            'callback_url' => 'required|url',
+            'order_code'        => 'required|string|max:64',
+            'gross_amount'      => 'required|integer|min:1000',
+            'plan_tier'         => 'required|in:basic,pro',
+            'customer'          => 'required|array',
+            'callback_url'      => 'required|url',
+            'return_url'        => 'nullable|url',
+            'enabled_payments'  => 'nullable|array',
+            'enabled_payments.*'=> 'string|in:credit_card,gopay,other_qris,shopeepay,bca_va,bni_va,bri_va,echannel,permata_va,cimb_va',
         ]);
 
-        // Memakai Midtrans Production Server Key resmi milik neriahpro.com -> QRIS atas nama "Neriah Pro"
+        // Memakai Midtrans Production Server Key resmi milik neriahpro.com (Merchant: "Neriah Pro")
         $serverKey = (string) config('services.midtrans.server_key', env('MIDTRANS_SERVER_KEY', ''));
         if ($serverKey === '') {
             return response()->json(['ok' => false, 'error' => 'MIDTRANS_SERVER_KEY belum terkonfigurasi di neriahpro.com'], 503);
         }
         $isProd = (bool) config('services.midtrans.is_production', env('MIDTRANS_IS_PRODUCTION', true));
-        $endpoint = $isProd
-            ? 'https://api.midtrans.com/v2/charge'
-            : 'https://api.sandbox.midtrans.com/v2/charge';
+        $snapEndpoint = $isProd
+            ? 'https://app.midtrans.com/snap/v1/transactions'
+            : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+
+        // Multi-metode default: Kartu Kredit/Debit (3DS), QRIS, GoPay, ShopeePay, Virtual Account Bank
+        $enabledPayments = !empty($data['enabled_payments'])
+            ? array_values($data['enabled_payments'])
+            : ['credit_card', 'gopay', 'other_qris', 'shopeepay', 'bca_va', 'bni_va', 'bri_va', 'echannel', 'permata_va', 'cimb_va'];
+
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $data['order_code'],
+                'gross_amount' => $data['gross_amount'],
+            ],
+            'enabled_payments' => $enabledPayments,
+            'credit_card' => ['secure' => true],
+            'customer_details' => [
+                'first_name' => $data['customer']['name'] ?? 'ScheduleX Member',
+                'email' => $data['customer']['email'] ?? '',
+            ],
+            'expiry' => ['unit' => 'minutes', 'duration' => 15],
+        ];
+
+        // Arahkan kembali ke halaman return ScheduleX setelah pembayaran selesai di Midtrans Snap
+        if (!empty($data['return_url'])) {
+            $payload['callbacks'] = [
+                'finish'   => $data['return_url'],
+                'unfinish' => $data['return_url'],
+                'error'    => $data['return_url'],
+            ];
+        }
 
         try {
             $resp = Http::timeout(10)
                 ->acceptJson()
                 ->withBasicAuth($serverKey, '')
                 ->withHeaders(['X-Override-Notification' => $data['callback_url']])
-                ->post($endpoint, [
-                    'payment_type' => 'qris',
-                    'transaction_details' => [
-                        'order_id' => $data['order_code'],
-                        'gross_amount' => $data['gross_amount'],
-                    ],
-                    'qris' => ['acquirer' => 'gopay'],
-                    'customer_details' => [
-                        'first_name' => $data['customer']['name'] ?? 'ScheduleX Member',
-                        'email' => $data['customer']['email'] ?? '',
-                    ],
-                ]);
+                ->post($snapEndpoint, $payload);
         } catch (\\Throwable $e) {
             return response()->json([
                 'ok' => false,
@@ -1086,18 +1238,19 @@ class MidtransProxyController extends Controller
         }
 
         $json = $resp->json() ?? [];
-        $qrAction = collect($json['actions'] ?? [])->firstWhere('name', 'generate-qr-code');
-        $qrUrl = is_array($qrAction) ? ($qrAction['url'] ?? null) : null;
         $httpStatus = $resp->status();
         $safeStatus = ($httpStatus >= 200 && $httpStatus < 600) ? $httpStatus : 502;
 
         return response()->json([
-            'ok' => $resp->successful() && ($qrUrl !== null || !empty($json['qr_string'])),
-            'transaction_id' => $json['transaction_id'] ?? $data['order_code'],
-            'status_message' => $json['status_message'] ?? null,
-            'qris_image_url' => $qrUrl,
-            'qris_string' => $json['qr_string'] ?? null,
-            'expires_at' => $json['expiry_time'] ?? now()->addMinutes(15)->toIso8601String(),
+            'ok' => $resp->successful() && !empty($json['redirect_url']),
+            'transaction_id' => $json['token'] ?? $data['order_code'],
+            'order_code' => $data['order_code'],
+            'snap_token' => $json['token'] ?? null,
+            'checkout_url' => $json['redirect_url'] ?? null,
+            'qris_image_url' => null,
+            'qris_string' => null,
+            // Selalu kirim UTC ISO-8601 (gmdate / now('UTC')) agar bebas selisih timezone -8 jam!
+            'expires_at' => now('UTC')->addMinutes(15)->toIso8601String(),
         ], $safeStatus);
     }
 }

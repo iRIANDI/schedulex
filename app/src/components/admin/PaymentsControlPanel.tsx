@@ -164,7 +164,7 @@ export function PaymentsControlPanel({ locale }: { locale: string }) {
       setNeriahproWebhookSecret("");
       setMidtransServerKey("");
       setFeedback(null);
-      notify.updated(tt("adminSaved", { section: "QRIS Neriah Pro" }), {
+      notify.updated(tt("adminSaved", { section: "Midtrans Neriah Pro" }), {
         id: "payments-saved",
         description: merchantDisplayName,
       });
@@ -211,7 +211,7 @@ export function PaymentsControlPanel({ locale }: { locale: string }) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] py-14 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin text-[var(--phase-2-accent)]" />
-        <span>{isId ? "Memuat SaaS & Pembayaran QRIS Neriah Pro..." : "Loading SaaS Payments..."}</span>
+        <span>{isId ? "Memuat SaaS & Pembayaran Midtrans Neriah Pro..." : "Loading SaaS Payments..."}</span>
       </div>
     );
   }
@@ -233,7 +233,7 @@ export function PaymentsControlPanel({ locale }: { locale: string }) {
         </div>
         <div className="rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-4">
           <p className="text-xs font-medium text-muted-foreground">
-            {isId ? "Menunggu Pembayaran QRIS" : "Pending QRIS Orders"}
+            {isId ? "Menunggu Pembayaran (Kartu / QRIS / VA)" : "Pending Orders (Card / QRIS / VA)"}
           </p>
           <p className="mt-1 font-mono text-2xl font-bold text-foreground tabular-nums">
             {stats.pendingCount}

@@ -10,11 +10,15 @@ import {
   loadPaymentGatewayConfig,
   resolvePublicCallbackOrigin,
 } from "@/lib/payment-gateway";
-import { isReusablePendingOrder } from "@/lib/payment-sync";
+import {
+  isReusablePendingOrder,
+  type PaymentMethodPreference,
+} from "@/lib/payment-sync";
 
 const CheckoutSchema = z.object({
   planTier: z.enum(["basic", "pro"]),
   billingCycle: z.enum(["monthly", "annual"]).default("monthly"),
+  paymentMethod: z.enum(["all", "credit_card", "qris", "bank_transfer"]).default("all"),
   locale: z.enum(["id", "en"]).default("id"),
   forceNew: z.boolean().default(false),
 });
@@ -52,18 +56,18 @@ export async function POST(request: NextRequest) {
   await expireStalePendingOrders(user.id);
 
   const cfg = await loadPaymentGatewayConfig();
-  const { planTier, billingCycle, locale, forceNew } = parsed.data;
+  const { planTier, billingCycle, paymentMethod, locale, forceNew } = parsed.data;
   const amountIdr = computePriceIdr(cfg, planTier, billingCycle);
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
   // Million-user idempotency guard: reuse an active pending order (>= 3 min left) for the same
-  // user/plan/cycle/amount instead of creating duplicate Midtrans Snap transactions on double-click/retry.
+  // user/plan/cycle/amount/paymentMethod instead of creating duplicate Midtrans Snap transactions.
   if (!forceNew) {
     const { data: existingPending } = await db
       .from("saas_payment_orders")
       .select(
-        "id, order_code, plan_tier, billing_cycle, amount_idr, merchant_display_name, status, qris_image_url, qris_string, checkout_url, expires_at"
+        "id, order_code, plan_tier, billing_cycle, amount_idr, payment_method, merchant_display_name, status, qris_image_url, qris_string, checkout_url, expires_at, metadata"
       )
       .eq("user_id", user.id)
       .eq("status", "pending")
@@ -80,9 +84,14 @@ export async function POST(request: NextRequest) {
         planTier,
         billingCycle,
         amountIdr,
+        paymentMethod,
         nowMs,
       })
     ) {
+      const existingMeta =
+        existingPending.metadata && typeof existingPending.metadata === "object"
+          ? (existingPending.metadata as { availableChannels?: string[] })
+          : {};
       return NextResponse.json({
         ok: true,
         reused: true,
@@ -90,6 +99,8 @@ export async function POST(request: NextRequest) {
         orderCode: existingPending.order_code,
         planTier: existingPending.plan_tier,
         billingCycle: existingPending.billing_cycle,
+        paymentMethod: paymentMethod as PaymentMethodPreference,
+        availableChannels: existingMeta.availableChannels ?? null,
         amountIdr: existingPending.amount_idr,
         merchantDisplayName: existingPending.merchant_display_name || cfg.merchantDisplayName || "Neriah Pro",
         status: existingPending.status,
@@ -134,6 +145,7 @@ export async function POST(request: NextRequest) {
     customerName,
     callbackUrl,
     returnUrl,
+    paymentMethod,
   });
 
   // Never create a zombie `pending` order if the gateway failed to issue a payable QRIS/checkout
@@ -149,7 +161,7 @@ export async function POST(request: NextRequest) {
     billing_cycle: billingCycle,
     amount_idr: amountIdr,
     currency: "IDR",
-    payment_method: "qris_neriahpro",
+    payment_method: `midtrans_${paymentMethod}`,
     merchant_display_name: cfg.merchantDisplayName || "Neriah Pro",
     status: initialStatus,
     proxy_provider: charge.proxyProvider,
@@ -161,6 +173,8 @@ export async function POST(request: NextRequest) {
     metadata: {
       customerName,
       locale,
+      paymentMethod,
+      ...(charge.availableChannels ? { availableChannels: charge.availableChannels } : {}),
       callbackUrl: effectiveCallbackUrl,
       returnUrl,
       connected: charge.connected,
@@ -184,6 +198,8 @@ export async function POST(request: NextRequest) {
     orderCode,
     planTier,
     billingCycle,
+    paymentMethod,
+    availableChannels: charge.availableChannels ?? null,
     amountIdr,
     merchantDisplayName: cfg.merchantDisplayName || "Neriah Pro",
     status: initialStatus,

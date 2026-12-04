@@ -37,6 +37,42 @@ export const MANUAL_FORCE_COOLDOWN_MS = 5_000;
 /** Minimum remaining validity (ms) required to idempotently reuse an active pending order on checkout. */
 export const MIN_REUSABLE_ORDER_REMAINING_MS = 3 * 60 * 1000;
 
+export type PaymentMethodPreference = "all" | "credit_card" | "qris" | "bank_transfer";
+
+export const MIDTRANS_ENABLED_PAYMENTS_BY_PREFERENCE: Record<
+  PaymentMethodPreference,
+  readonly string[]
+> = {
+  all: [
+    "credit_card",
+    "gopay",
+    "other_qris",
+    "shopeepay",
+    "bca_va",
+    "bni_va",
+    "bri_va",
+    "echannel",
+    "permata_va",
+    "cimb_va",
+  ],
+  credit_card: ["credit_card"],
+  qris: ["other_qris", "gopay", "shopeepay"],
+  bank_transfer: ["bca_va", "bni_va", "bri_va", "echannel", "permata_va", "cimb_va"],
+};
+
+export function resolveEnabledMidtransPayments(
+  pref: PaymentMethodPreference = "all"
+): string[] {
+  return [...(MIDTRANS_ENABLED_PAYMENTS_BY_PREFERENCE[pref] ?? MIDTRANS_ENABLED_PAYMENTS_BY_PREFERENCE.all)];
+}
+
+export function normalizePaymentMethodPreference(raw?: string | null): PaymentMethodPreference {
+  if (raw === "credit_card" || raw === "qris" || raw === "bank_transfer" || raw === "all") {
+    return raw;
+  }
+  return "all";
+}
+
 /** Supabase Realtime Broadcast event name pushed by the webhook on terminal transitions. */
 export const PAYMENT_BROADCAST_EVENT = "status_changed";
 
@@ -148,6 +184,7 @@ export interface ReusablePendingOrderCandidate {
   plan_tier?: string | null;
   billing_cycle?: string | null;
   amount_idr?: number | null;
+  payment_method?: string | null;
   expires_at?: string | null;
   checkout_url?: string | null;
   qris_image_url?: string | null;
@@ -156,20 +193,30 @@ export interface ReusablePendingOrderCandidate {
 
 /**
  * Checks whether an existing pending order can be safely reused for an idempotent checkout retry,
- * preventing duplicate Midtrans Snap charges when users double-click or refresh during mass orders.
+ * preventing duplicate Midtrans Snap charges when users double-click or refresh during mass orders,
+ * while issuing a fresh Snap session if the user switches payment method (e.g. QRIS -> Credit/Debit Card).
  */
 export function isReusablePendingOrder(params: {
   order: ReusablePendingOrderCandidate | null | undefined;
   planTier: "basic" | "pro";
   billingCycle: "monthly" | "annual";
   amountIdr: number;
+  paymentMethod?: PaymentMethodPreference;
   nowMs?: number;
 }): boolean {
-  const { order, planTier, billingCycle, amountIdr, nowMs = Date.now() } = params;
+  const { order, planTier, billingCycle, amountIdr, paymentMethod, nowMs = Date.now() } = params;
   if (!order) return false;
   if (order.status !== "pending") return false;
   if (order.plan_tier !== planTier || order.billing_cycle !== billingCycle) return false;
   if (Number(order.amount_idr) !== amountIdr) return false;
+
+  if (paymentMethod && order.payment_method) {
+    const expectedDbMethod = `midtrans_${paymentMethod}`;
+    const legacyCompatible = paymentMethod === "qris" && order.payment_method === "qris_neriahpro";
+    if (order.payment_method !== expectedDbMethod && !legacyCompatible) {
+      return false;
+    }
+  }
 
   const hasPayableArtifact = Boolean(
     order.checkout_url || order.qris_image_url || order.qris_string

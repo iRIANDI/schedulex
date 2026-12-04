@@ -6,6 +6,9 @@ import { useLocale } from "next-intl";
 import {
   ArrowRight,
   Check,
+  CreditCard,
+  Landmark,
+  Layers,
   QrCode,
   ShieldCheck,
   X,
@@ -33,6 +36,7 @@ import {
   getPaymentBroadcastChannelName,
   PAYMENT_BROADCAST_EVENT,
   PAYMENT_IFRAME_RETURN_MESSAGE,
+  type PaymentMethodPreference,
 } from "@/lib/payment-sync";
 
 interface LivePrices {
@@ -46,6 +50,8 @@ interface QrisOrderState {
   orderCode: string;
   planTier: "basic" | "pro";
   billingCycle: "monthly" | "annual";
+  paymentMethod?: PaymentMethodPreference;
+  availableChannels?: string[] | null;
   amountIdr: number;
   merchantDisplayName: string;
   status: "pending" | "paid" | "expired" | "cancelled" | "failed";
@@ -56,6 +62,114 @@ interface QrisOrderState {
   expiresAt: string;
   serverNowIso?: string;
   warning: string | null;
+}
+
+export function PaymentMethodSelector({
+  value,
+  onChange,
+  isId,
+  compact = false,
+}: {
+  value: PaymentMethodPreference;
+  onChange: (next: PaymentMethodPreference) => void;
+  isId: boolean;
+  compact?: boolean;
+}) {
+  const options: Array<{
+    id: PaymentMethodPreference;
+    label: string;
+    hint: string;
+    icon: React.ReactNode;
+  }> = [
+    {
+      id: "all",
+      label: isId ? "Semua Metode" : "All Methods",
+      hint: isId ? "Kartu, QRIS & Bank VA" : "Card, QRIS & Bank VA",
+      icon: <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+    },
+    {
+      id: "credit_card",
+      label: isId ? "Kartu Kredit / Debit" : "Credit / Debit Card",
+      hint: "Visa, Mastercard, JCB · 3DS",
+      icon: <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+    },
+    {
+      id: "qris",
+      label: isId ? "QRIS & E-Wallet" : "QRIS & E-Wallet",
+      hint: "GoPay, OVO, DANA, ShopeePay",
+      icon: <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+    },
+    {
+      id: "bank_transfer",
+      label: isId ? "Transfer Bank (VA)" : "Bank Virtual Account",
+      hint: "BCA, Mandiri, BNI, BRI",
+      icon: <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+    },
+  ];
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={isId ? "Pilih metode pembayaran" : "Choose payment method"}
+      data-payment-method-selector
+      className={`grid gap-2 ${compact ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 lg:grid-cols-4"}`}
+    >
+      {options.map((opt) => {
+        const selected = value === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            data-payment-method={opt.id}
+            onClick={() => onChange(opt.id)}
+            className={`flex cursor-pointer items-start gap-2 rounded-[10px] border px-3 py-2 text-left transition-colors ${
+              selected
+                ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-foreground"
+                : "border-border bg-background/70 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+            }`}
+          >
+            <span
+              className={`mt-0.5 ${
+                selected ? "text-[var(--phase-0-accent)]" : "text-muted-foreground"
+              }`}
+            >
+              {opt.icon}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-xs font-semibold text-foreground">
+                {opt.label}
+              </span>
+              <span className="block truncate text-[10px] text-muted-foreground">
+                {opt.hint}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function getCheckoutButtonLabel(params: {
+  paymentMethod: PaymentMethodPreference;
+  merchantName: string;
+  isId: boolean;
+}): string {
+  const { paymentMethod, merchantName, isId } = params;
+  if (paymentMethod === "credit_card") {
+    return isId ? `Bayar Kartu Kredit / Debit (${merchantName})` : `Pay by Credit / Debit Card (${merchantName})`;
+  }
+  if (paymentMethod === "bank_transfer") {
+    return isId ? `Bayar Virtual Account (${merchantName})` : `Pay via Bank VA (${merchantName})`;
+  }
+  if (paymentMethod === "qris") {
+    return isId ? `Bayar QRIS & E-Wallet (${merchantName})` : `Pay via QRIS & E-Wallet (${merchantName})`;
+  }
+  return isId
+    ? `Lanjut Bayar — Kartu, QRIS & VA (${merchantName})`
+    : `Checkout — Card, QRIS & VA (${merchantName})`;
 }
 
 function formatCountdownMMSS(totalSec: number): string {
@@ -389,6 +503,22 @@ export function QrisCheckoutView({
       : null);
   const isSnapCheckout = !qrRenderUrl && Boolean(order.checkoutUrl);
   const hasPayableSurface = Boolean(qrRenderUrl || order.checkoutUrl);
+  const channels = order.availableChannels ?? null;
+  const hasCreditCardLive = Boolean(channels?.includes("credit_card"));
+  const hasVaLive = Boolean(channels?.some((ch) => /_va$|echannel|bank_transfer/i.test(ch)));
+  const requestedCardOrVa =
+    order.paymentMethod === "credit_card" ||
+    order.paymentMethod === "bank_transfer" ||
+    order.paymentMethod === "all" ||
+    !order.paymentMethod;
+  const missingCardNotice =
+    isSnapCheckout &&
+    Array.isArray(channels) &&
+    channels.length > 0 &&
+    requestedCardOrVa &&
+    ((order.paymentMethod === "credit_card" && !hasCreditCardLive) ||
+      (order.paymentMethod === "bank_transfer" && !hasVaLive) ||
+      ((order.paymentMethod === "all" || !order.paymentMethod) && !hasCreditCardLive && !hasVaLive));
 
   const progressRatio =
     initialTotalSec > 0 ? Math.max(0, Math.min(1, secondsLeft / initialTotalSec)) : 0;
@@ -398,7 +528,13 @@ export function QrisCheckoutView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)]/55 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <QrCode className="h-5 w-5 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
+          {order.paymentMethod === "credit_card" ? (
+            <CreditCard className="h-5 w-5 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
+          ) : order.paymentMethod === "bank_transfer" ? (
+            <Landmark className="h-5 w-5 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
+          ) : (
+            <QrCode className="h-5 w-5 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
+          )}
           <div>
             <p className="text-xs font-bold text-foreground">
               {isSnapCheckout
@@ -406,7 +542,9 @@ export function QrisCheckoutView({
                 : `QRIS Resmi — Merchant: ${order.merchantDisplayName}`}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Midtrans Production Gateway (QRIS, GoPay, OVO, DANA, ShopeePay, BCA, Mandiri, BRI, BNI)
+              {hasCreditCardLive
+                ? "Midtrans Production · Kartu Kredit/Debit (Visa, Mastercard, JCB · 3DS), QRIS, GoPay, Virtual Account"
+                : "Midtrans Production · Kartu Kredit/Debit (Visa, Mastercard, JCB), QRIS, GoPay, OVO, DANA, ShopeePay, Bank VA"}
             </p>
           </div>
         </div>
@@ -636,6 +774,28 @@ export function QrisCheckoutView({
             </>
           ) : order.checkoutUrl ? (
             <div className="w-full space-y-2.5">
+              {missingCardNotice && (
+                <div
+                  data-card-channel-notice
+                  className="flex items-start gap-2.5 rounded-[10px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/65 px-3.5 py-2.5 text-left text-[11px] leading-relaxed text-foreground"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--phase-3-accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isId ? (
+                      <>
+                        <strong>Info Kanal Merchant ({order.merchantDisplayName}):</strong> Saat ini sesi Midtrans Snap dari server proxy baru membuka <strong>QRIS &amp; GoPay</strong>. Anda dapat langsung membayar lewat QRIS di bawah, atau admin dapat mengaktifkan <strong>Kartu Kredit/Debit (Visa/Mastercard/JCB)</strong> &amp; <strong>Virtual Account</strong> di Dashboard Midtrans + meneruskan <code className="font-mono">enabled_payments</code> pada proxy Laravel (contoh lengkap tersedia di <code className="font-mono">/admin</code>).
+                      </>
+                    ) : (
+                      <>
+                        <strong>Merchant Channel Notice ({order.merchantDisplayName}):</strong> The upstream Midtrans Snap proxy currently enables <strong>QRIS &amp; GoPay</strong> only. You can pay via QRIS below now, or enable <strong>Credit/Debit Card (Visa/Mastercard/JCB)</strong> &amp; <strong>Virtual Account</strong> in the Midtrans Dashboard and forward <code className="font-mono">enabled_payments</code> in the Laravel proxy (see <code className="font-mono">/admin</code>).
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
               <div className="w-full overflow-hidden rounded-[12px] border border-border bg-white shadow-sm">
                 <iframe
                   data-midtrans-snap-frame
@@ -647,8 +807,8 @@ export function QrisCheckoutView({
               </div>
               <p className="text-[11px] text-muted-foreground">
                 {isId
-                  ? "Pilih QRIS, GoPay, OVO, DANA, ShopeePay, atau Virtual Account langsung di layar Midtrans di atas. Jika memakai aplikasi e-wallet di HP, Anda juga dapat klik \"Buka di Tab Baru\"."
-                  : "Pick QRIS, GoPay, OVO, DANA, ShopeePay, or Bank Virtual Account directly in the Midtrans checkout above. On mobile e-wallet apps, you can also tap \"Open in New Tab\"."}
+                  ? "Pilih Kartu Kredit/Debit (Visa, Mastercard, JCB), QRIS, GoPay, OVO, DANA, ShopeePay, atau Virtual Account langsung di layar Midtrans di atas. Untuk pengalaman layar penuh, klik \"Buka di Tab Baru\"."
+                  : "Pick Credit/Debit Card (Visa, Mastercard, JCB), QRIS, GoPay, OVO, DANA, ShopeePay, or Bank Virtual Account directly in the Midtrans checkout above. For full-screen checkout, click \"Open in New Tab\"."}
               </p>
             </div>
           ) : null}
@@ -732,6 +892,7 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
   const checkoutSectionRef = useRef<HTMLDivElement>(null);
 
   const [cycle, setCycle] = useState<"monthly" | "annual">("annual");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodPreference>("all");
   const [merchantName, setMerchantName] = useState("Neriah Pro");
   const [prices, setPrices] = useState<LivePrices>({
     basicMonthlyIdr: 49000,
@@ -788,7 +949,8 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
       activeOrder.connected &&
       activeOrder.status === "pending" &&
       activeOrder.planTier === tier &&
-      activeOrder.billingCycle === cycle
+      activeOrder.billingCycle === cycle &&
+      (activeOrder.paymentMethod ?? "all") === paymentMethod
     ) {
       checkoutSectionRef.current?.scrollIntoView({
         behavior: shouldReduceMotion() ? "auto" : "smooth",
@@ -805,6 +967,7 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
         body: JSON.stringify({
           planTier: tier,
           billingCycle: cycle,
+          paymentMethod,
           locale: isId ? "id" : "en",
           forceNew,
         }),
@@ -878,8 +1041,8 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
           </h2>
           <p className="mt-1.5 text-xs text-muted-foreground">
             {isId
-              ? `Pembayaran QRIS resmi Midtrans via ${merchantName}, aktif instan setelah verifikasi webhook.`
-              : `Official Midtrans QRIS via ${merchantName}, activated automatically upon webhook confirmation.`}
+              ? `Pembayaran resmi Midtrans via ${merchantName} (Kartu Kredit/Debit Visa · Mastercard · JCB, QRIS, GoPay, Virtual Account), aktif instan setelah verifikasi webhook.`
+              : `Official Midtrans checkout via ${merchantName} (Credit/Debit Card Visa · Mastercard · JCB, QRIS, GoPay, Bank VA), activated automatically upon webhook confirmation.`}
           </p>
           {contextReason && (
             <p className="mt-2 rounded-[8px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)]/60 px-3 py-1.5 text-xs font-medium text-[var(--phase-3-accent)]">
@@ -889,7 +1052,7 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
         </div>
 
         {/* Billing Cycle Switcher */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-[10px] border border-border bg-secondary/50 p-1">
             <button
               type="button"
@@ -920,9 +1083,19 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="h-4 w-4 text-[var(--phase-2-accent)]" aria-hidden="true" />
             {isId
-              ? `Merchant resmi ${merchantName} (Midtrans Production)`
-              : `Official merchant ${merchantName} (Midtrans Production)`}
+              ? `Merchant resmi ${merchantName} (Midtrans Production · 3DS)`
+              : `Official merchant ${merchantName} (Midtrans Production · 3DS)`}
           </span>
+        </div>
+
+        {/* Multi-Method Payment Selector (Card, QRIS, VA) */}
+        <div className="mb-5">
+          <PaymentMethodSelector
+            value={paymentMethod}
+            onChange={setPaymentMethod}
+            isId={isId}
+            compact
+          />
         </div>
 
         {errMsg && (
@@ -1034,6 +1207,10 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
                       icon={
                         checkoutBusy === tier.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : paymentMethod === "credit_card" ? (
+                          <CreditCard className="h-3.5 w-3.5" />
+                        ) : paymentMethod === "bank_transfer" ? (
+                          <Landmark className="h-3.5 w-3.5" />
                         ) : (
                           <QrCode className="h-3.5 w-3.5" />
                         )
@@ -1052,9 +1229,7 @@ function PricingModalContent({ onClose, highlightTier, contextReason }: PricingM
                           ? isId
                             ? "Lihat Pembayaran di Bawah"
                             : "View Checkout Below"
-                          : isId
-                            ? `Bayar QRIS (${merchantName})`
-                            : `Pay via QRIS (${merchantName})`}
+                          : getCheckoutButtonLabel({ paymentMethod, merchantName, isId })}
                     </ActionButton>
                   )}
                 </div>
