@@ -20,7 +20,7 @@ import { triggerLoginModal } from "@/components/auth/login-button";
 import { SAAS_TIERS, formatIdr } from "@/lib/rbac";
 import { QrisCheckoutView } from "@/components/pricing-modal";
 import { ActionButton } from "@/components/ui/action-button";
-import { useStaggerEntrance } from "@/lib/motion";
+import { animateSurfaceEntrance, shouldReduceMotion, useStaggerEntrance } from "@/lib/motion";
 import { notify } from "@/components/ui/toast";
 import { useTranslations } from "next-intl";
 
@@ -30,6 +30,8 @@ export default function PricingPage() {
   const tt = useTranslations("toast");
   const { user, planInfo, refreshPlan } = useAuth();
   const pageRef = useRef<HTMLDivElement>(null);
+  const plansSectionRef = useRef<HTMLElement>(null);
+  const checkoutSectionRef = useRef<HTMLElement>(null);
 
   const [cycle, setCycle] = useState<"monthly" | "annual">("annual");
   const [merchantName, setMerchantName] = useState("Neriah Pro");
@@ -56,9 +58,40 @@ export default function PricingPage() {
       .catch(() => {});
   }, []);
 
-  const handleCheckout = async (tier: "basic" | "pro") => {
+  // Smoothly animate & scroll down to Neriah Pro Checkout Panel positioned BELOW the plan cards
+  const activeOrderCode = activeOrder?.orderCode ?? null;
+  useEffect(() => {
+    if (!activeOrderCode) return;
+    const raf = window.requestAnimationFrame(() => {
+      const target = checkoutSectionRef.current;
+      if (!target) return;
+      animateSurfaceEntrance(target);
+      target.scrollIntoView({
+        behavior: shouldReduceMotion() ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeOrderCode]);
+
+  const handleCheckout = async (tier: "basic" | "pro", forceNew = false) => {
     if (!user) {
       triggerLoginModal();
+      return;
+    }
+    // 0ms smooth re-scroll if the buyer clicks the already-selected pending plan card
+    if (
+      !forceNew &&
+      activeOrder &&
+      activeOrder.connected &&
+      activeOrder.status === "pending" &&
+      activeOrder.planTier === tier &&
+      activeOrder.billingCycle === cycle
+    ) {
+      checkoutSectionRef.current?.scrollIntoView({
+        behavior: shouldReduceMotion() ? "auto" : "smooth",
+        block: "start",
+      });
       return;
     }
     setBusyTier(tier);
@@ -67,13 +100,18 @@ export default function PricingPage() {
       const res = await fetch("/api/payments/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planTier: tier, billingCycle: cycle }),
+        body: JSON.stringify({
+          planTier: tier,
+          billingCycle: cycle,
+          locale: isId ? "id" : "en",
+          forceNew,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
         const msg = json.error || tt("saveFailed");
         setErrMsg(msg);
-        notify.error(msg, { onRetry: () => handleCheckout(tier) });
+        notify.error(msg, { onRetry: () => handleCheckout(tier, forceNew) });
         return;
       }
       setActiveOrder(json);
@@ -93,10 +131,18 @@ export default function PricingPage() {
       }
     } catch {
       setErrMsg(tt("networkError"));
-      notify.error(tt("networkError"), { onRetry: () => handleCheckout(tier) });
+      notify.error(tt("networkError"), { onRetry: () => handleCheckout(tier, forceNew) });
     } finally {
       setBusyTier(null);
     }
+  };
+
+  const scrollBackToPlans = () => {
+    setActiveOrder(null);
+    plansSectionRef.current?.scrollIntoView({
+      behavior: shouldReduceMotion() ? "auto" : "smooth",
+      block: "start",
+    });
   };
 
   const offerJsonLd = {
@@ -226,7 +272,7 @@ export default function PricingPage() {
           <button
             type="button"
             onClick={() => setCycle("monthly")}
-            className={`rounded-[8px] px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`cursor-pointer rounded-[8px] px-4 py-2 text-xs font-semibold transition-colors ${
               cycle === "monthly"
                 ? "bg-[var(--node-surface)] text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -237,7 +283,7 @@ export default function PricingPage() {
           <button
             type="button"
             onClick={() => setCycle("annual")}
-            className={`inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-4 py-2 text-xs font-semibold transition-colors ${
               cycle === "annual"
                 ? "bg-[var(--node-surface)] text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -251,20 +297,6 @@ export default function PricingPage() {
         </div>
       </section>
 
-      {/* Active QRIS Checkout Box */}
-      {activeOrder && (
-        <section className="mx-auto max-w-2xl rounded-[14px] border border-[var(--phase-2-border)] bg-[var(--node-surface)] p-5 shadow-lg">
-          <QrisCheckoutView
-            key={activeOrder.orderCode}
-            order={activeOrder}
-            isId={isId}
-            onPaid={() => void refreshPlan()}
-            onBack={() => setActiveOrder(null)}
-            onRetry={() => void handleCheckout(activeOrder.planTier)}
-          />
-        </section>
-      )}
-
       {errMsg && (
         <div className="mx-auto max-w-2xl rounded-[10px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-xs text-destructive">
           {errMsg}
@@ -272,9 +304,16 @@ export default function PricingPage() {
       )}
 
       {/* Good-Better-Best Pricing Cards */}
-      <section data-reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <section
+        ref={plansSectionRef}
+        data-reveal
+        data-pricing-cards
+        className="scroll-mt-24 grid grid-cols-1 gap-5 md:grid-cols-3"
+      >
         {SAAS_TIERS.map((tier) => {
           const isCurrent = (planInfo?.plan || "free") === tier.id;
+          const isSelectedCheckout =
+            activeOrder?.planTier === tier.id && activeOrder.status === "pending";
           const monthlyEq =
             tier.id === "free"
               ? 0
@@ -290,10 +329,12 @@ export default function PricingPage() {
           return (
             <div
               key={tier.id}
-              className={`flex flex-col justify-between rounded-[14px] border p-6 transition-transform duration-200 ease-out hover:-translate-y-0.5 ${
-                tier.popular
-                  ? "border-2 border-[var(--phase-0-accent)] bg-[var(--node-surface)] shadow-lg"
-                  : "border-[var(--node-border)] bg-[var(--node-surface)]"
+              className={`flex flex-col justify-between rounded-[14px] border p-6 transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                isSelectedCheckout
+                  ? "border-2 border-[var(--phase-2-accent)] bg-[var(--phase-2-tint)]/25 shadow-lg"
+                  : tier.popular
+                    ? "border-2 border-[var(--phase-0-accent)] bg-[var(--node-surface)] shadow-lg"
+                    : "border-[var(--node-border)] bg-[var(--node-surface)]"
               }`}
             >
               <div>
@@ -301,12 +342,16 @@ export default function PricingPage() {
                   <h2 className="text-lg font-bold text-foreground">
                     {isId ? tier.nameId : tier.nameEn}
                   </h2>
-                  {tier.popular && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--phase-0-accent)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--phase-on-accent)]">
-                      <Sparkles className="h-3 w-3" />
-                      {isId ? "REKOMENDASI" : "BEST VALUE"}
+                  {isSelectedCheckout ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--phase-2-accent)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--phase-on-accent)]">
+                      {isId ? "Dipilih" : "Selected"}
                     </span>
-                  )}
+                  ) : tier.popular ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--phase-0-accent)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--phase-on-accent)]">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      {isId ? "Rekomendasi" : "Best value"}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-1 text-xs font-semibold text-[var(--phase-1-accent)]">
                   {isId ? tier.audienceId : tier.audienceEn}
@@ -331,7 +376,7 @@ export default function PricingPage() {
                 <ul className="mt-5 space-y-2.5 text-xs text-foreground">
                   {(isId ? tier.featuresId : tier.featuresEn).map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--phase-2-accent)]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--phase-2-accent)]" aria-hidden="true" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -345,7 +390,7 @@ export default function PricingPage() {
                     className="flex w-full items-center justify-center gap-1.5 rounded-[10px] border border-border bg-secondary px-4 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-accent"
                   >
                     {isId ? "Mulai Gratis Sekarang" : "Start Free Now"}
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 ) : (
                   <ActionButton
@@ -369,9 +414,13 @@ export default function PricingPage() {
                       ? isId
                         ? "Paket Aktif Anda"
                         : "Current Active Plan"
-                      : isId
-                        ? `Upgrade via QRIS ${merchantName}`
-                        : `Upgrade via ${merchantName} QRIS`}
+                      : isSelectedCheckout
+                        ? isId
+                          ? "Lihat Pembayaran di Bawah"
+                          : "View Checkout Below"
+                        : isId
+                          ? `Upgrade via QRIS ${merchantName}`
+                          : `Upgrade via ${merchantName} QRIS`}
                   </ActionButton>
                 )}
               </div>
@@ -379,6 +428,25 @@ export default function PricingPage() {
           );
         })}
       </section>
+
+      {/* Active Neriah Pro Checkout Box — positioned BELOW the pricing cards with smooth scroll */}
+      {activeOrder && (
+        <section
+          ref={checkoutSectionRef}
+          id="neriahpro-checkout-panel"
+          data-checkout-panel
+          className="mx-auto max-w-2xl scroll-mt-24 rounded-[14px] border border-[var(--phase-2-border)] bg-[var(--node-surface)] p-5 shadow-lg"
+        >
+          <QrisCheckoutView
+            key={activeOrder.orderCode}
+            order={activeOrder}
+            isId={isId}
+            onPaid={() => void refreshPlan()}
+            onBack={scrollBackToPlans}
+            onRetry={() => void handleCheckout(activeOrder.planTier, true)}
+          />
+        </section>
+      )}
 
       {/* Transparent Comparison Table */}
       <section data-reveal className="rounded-[14px] border border-[var(--node-border)] bg-[var(--node-surface)] p-5 sm:p-6">
@@ -430,8 +498,9 @@ export default function PricingPage() {
               >
                 <button
                   type="button"
+                  aria-expanded={open}
                   onClick={() => setOpenFaq(open ? null : i)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-foreground"
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-foreground"
                 >
                   <span>{item.q}</span>
                   <ChevronDown

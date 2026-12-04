@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { loadPaymentGatewayConfig, settleOrderAndUpgradeUser } from "@/lib/payment-gateway";
-import { evaluateUpstreamStatusCooldown } from "@/lib/payment-sync";
+import {
+  broadcastOrderStatusUpdate,
+  loadPaymentGatewayConfig,
+  settleOrderAndUpgradeUser,
+} from "@/lib/payment-gateway";
+import {
+  evaluateUpstreamStatusCooldown,
+  type UpstreamCheckMode,
+} from "@/lib/payment-sync";
 
 const MAX_COOLDOWN_ENTRIES = 2000;
 const upstreamCheckCache = new Map<string, number>();
@@ -27,6 +34,12 @@ function getServiceClient() {
 export async function GET(request: NextRequest) {
   const orderCode = (request.nextUrl.searchParams.get("orderCode") || "").trim();
   const forceUpstream = request.nextUrl.searchParams.get("force") === "1";
+  const isExpiryReconcile = request.nextUrl.searchParams.get("reconcile") === "1";
+  const checkMode: UpstreamCheckMode = forceUpstream
+    ? "manual"
+    : isExpiryReconcile
+      ? "expiry_reconcile"
+      : "passive";
   if (!orderCode) {
     return NextResponse.json({ error: "orderCode required" }, { status: 400 });
   }
@@ -53,7 +66,8 @@ export async function GET(request: NextRequest) {
   const nowIso = new Date(nowMs).toISOString();
 
   // Anti-Hold-Forever: automatically expire overdue pending orders right on status check
-  if (order.status === "pending" && order.expires_at) {
+  // (when `reconcile=1` is NOT set; if `reconcile=1`, allow one final upstream settlement check first!)
+  if (order.status === "pending" && order.expires_at && !isExpiryReconcile) {
     const expMs = Date.parse(String(order.expires_at));
     if (Number.isFinite(expMs) && nowMs >= expMs) {
       await db
@@ -61,6 +75,11 @@ export async function GET(request: NextRequest) {
         .update({ status: "expired", updated_at: nowIso })
         .eq("id", order.id)
         .eq("status", "pending");
+      void broadcastOrderStatusUpdate({
+        orderCode: order.order_code,
+        status: "expired",
+        planTier: order.plan_tier,
+      });
       return NextResponse.json({
         ok: true,
         orderCode: order.order_code,
@@ -71,13 +90,17 @@ export async function GET(request: NextRequest) {
         paidAt: order.paid_at,
         expiresAt: order.expires_at,
         serverNowIso: nowIso,
+        upstreamChecked: false,
+        retryAfterMs: 0,
       });
     }
   }
 
-  // If still pending, check upstream gateway ONLY when outside anti-spam cooldown
-  // (passive fallback >= 15s; manual "Cek Status" button `?force=1` >= 3s).
-  // Webhooks (`POST /api/webhooks/neriahpro-midtrans`) settle orders instantaneously in DB.
+  // Million-user scale invariant:
+  // - Passive background checks NEVER call `neriahpro.com` or Midtrans (O(1) local Postgres read only!).
+  // - Upstream reconcile runs ONLY on explicit manual click (`?force=1`, >= 5s distributed cooldown)
+  //   or single end-of-window reconciliation (`?reconcile=1`, >= 15s distributed cooldown),
+  //   coordinated across all stateless serverless instances via `metadata.lastUpstreamCheckAt`.
   let upstreamChecked = false;
   let retryAfterMs = 0;
 
@@ -96,7 +119,7 @@ export async function GET(request: NextRequest) {
       Number.isFinite(metaLastMs) ? metaLastMs : 0
     );
     const cooldown = evaluateUpstreamStatusCooldown({
-      force: forceUpstream,
+      mode: checkMode,
       lastCheckedAtMs: lastCheckedAtMs > 0 ? lastCheckedAtMs : null,
       nowMs,
     });
@@ -104,8 +127,20 @@ export async function GET(request: NextRequest) {
 
     if (cooldown.shouldQuery) {
       const cfg = await loadPaymentGatewayConfig();
-      if (cfg.mode === "neriahpro_proxy" && cfg.neriahproStatusUrl && cfg.neriahproApiKey) {
+      const persistDistributedCooldown = async () => {
         recordUpstreamCheck(orderCode, nowMs);
+        await db
+          .from("saas_payment_orders")
+          .update({
+            metadata: { ...meta, lastUpstreamCheckAt: nowIso },
+            updated_at: nowIso,
+          })
+          .eq("id", order.id)
+          .eq("status", "pending");
+      };
+
+      if (cfg.mode === "neriahpro_proxy" && cfg.neriahproStatusUrl && cfg.neriahproApiKey) {
+        await persistDistributedCooldown();
         upstreamChecked = true;
         try {
           const sep = cfg.neriahproStatusUrl.includes("?") ? "&" : "?";
@@ -186,7 +221,7 @@ export async function GET(request: NextRequest) {
           // Neriah Pro status endpoint is optional; webhook still handles instant settlement
         }
       } else if (cfg.mode === "midtrans_direct" && cfg.midtransServerKey) {
-        recordUpstreamCheck(orderCode, nowMs);
+        await persistDistributedCooldown();
         upstreamChecked = true;
         try {
           const statusBase = cfg.midtransIsProduction
@@ -250,6 +285,35 @@ export async function GET(request: NextRequest) {
         } catch {
           // Ignore transient poll errors
         }
+      }
+    }
+    // If expiry reconciliation ran and order is still unpaid past expires_at, close cleanly now
+    if (isExpiryReconcile && order.expires_at) {
+      const expMs = Date.parse(String(order.expires_at));
+      if (Number.isFinite(expMs) && nowMs >= expMs) {
+        await db
+          .from("saas_payment_orders")
+          .update({ status: "expired", updated_at: nowIso })
+          .eq("id", order.id)
+          .eq("status", "pending");
+        void broadcastOrderStatusUpdate({
+          orderCode: order.order_code,
+          status: "expired",
+          planTier: order.plan_tier,
+        });
+        return NextResponse.json({
+          ok: true,
+          orderCode: order.order_code,
+          status: "expired",
+          planTier: order.plan_tier,
+          amountIdr: order.amount_idr,
+          merchantDisplayName: order.merchant_display_name,
+          paidAt: order.paid_at,
+          expiresAt: order.expires_at,
+          serverNowIso: nowIso,
+          upstreamChecked,
+          retryAfterMs: 0,
+        });
       }
     }
   }

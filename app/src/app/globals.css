@@ -421,6 +421,7 @@
     @apply bg-background text-foreground;
     overflow-x: clip;
     font-synthesis: none;
+    caret-color: var(--ring);
   }
   ::selection {
     background-color: var(--selection-bg);

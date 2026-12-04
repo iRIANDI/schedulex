@@ -231,10 +231,16 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     await expect(page.getByRole("dialog").getByRole("alert")).toContainText(/email/i);
   });
 
-  test("admin, tree, pricing, and leaderboard load cleanly with zero preload warnings", async ({
+  test("admin, tree, pricing, payment return, and leaderboard load cleanly with zero preload warnings", async ({
     page,
   }) => {
-    for (const route of ["/id/admin", "/id/tree", "/id/pricing", "/id/leaderboard"]) {
+    for (const route of [
+      "/id/admin",
+      "/id/tree",
+      "/id/pricing",
+      "/id/payment/return?order_code=NPRO-SCH-DEMO0001",
+      "/id/leaderboard",
+    ]) {
       const consoleErrors: string[] = [];
       const preloadWarnings: string[] = [];
       page.removeAllListeners("console");

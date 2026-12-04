@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
   // Sweep overdue pending orders before reading stats so Admin never sees ghost pending holds
   await expireStalePendingOrders();
 
-  const [cfg, ordersRes, paidRes, pendingRes] = await Promise.all([
+  const [cfg, ordersRes, paidCountRes, paidSumRes, pendingRes] = await Promise.all([
     loadPaymentGatewayConfig(true),
     (() => {
       // O(1) keyset cursor pagination on saas_payment_orders (id desc — ULID is monotonically time-ordered!)
@@ -65,7 +65,31 @@ export async function GET(request: NextRequest) {
       }
       return q;
     })(),
-    db.from("saas_payment_orders").select("amount_idr").eq("status", "paid"),
+    db
+      .from("saas_payment_orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "paid"),
+    // Safe O(1) SQL aggregate when PostgREST aggregates are enabled, bounded fallback otherwise (never OOMs on 1M rows!)
+    (async () => {
+      const agg = await db
+        .from("saas_payment_orders")
+        .select("total:amount_idr.sum()")
+        .eq("status", "paid")
+        .maybeSingle();
+      if (!agg.error && agg.data && typeof (agg.data as { total?: unknown }).total === "number") {
+        return Number((agg.data as { total: number }).total);
+      }
+      const bounded = await db
+        .from("saas_payment_orders")
+        .select("amount_idr")
+        .eq("status", "paid")
+        .order("id", { ascending: false })
+        .limit(5000);
+      return ((bounded.data ?? []) as Array<{ amount_idr: number }>).reduce(
+        (acc, r) => acc + Number(r.amount_idr || 0),
+        0
+      );
+    })(),
     db
       .from("saas_payment_orders")
       .select("id", { count: "exact", head: true })
@@ -75,15 +99,14 @@ export async function GET(request: NextRequest) {
   const rows = ordersRes.data ?? [];
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const paidRows = (paidRes.data ?? []) as Array<{ amount_idr: number }>;
-  const totalRevenueIdr = paidRows.reduce((acc, r) => acc + Number(r.amount_idr || 0), 0);
+  const totalRevenueIdr = paidSumRes;
 
   return NextResponse.json({
     ok: true,
     config: sanitizePaymentGatewayConfig(cfg),
     stats: {
       totalRevenueIdr,
-      paidCount: paidRows.length,
+      paidCount: paidCountRes.count ?? 0,
       pendingCount: pendingRes.count ?? 0,
     },
     orders: {

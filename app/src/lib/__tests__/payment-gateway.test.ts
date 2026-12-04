@@ -11,8 +11,12 @@ import {
 } from "@/lib/payment-gateway";
 import {
   evaluateUpstreamStatusCooldown,
+  getJitteredPaymentPollDelayMs,
   getNextPaymentPollDelayMs,
+  getPaymentBroadcastChannelName,
+  isReusablePendingOrder,
   MANUAL_FORCE_COOLDOWN_MS,
+  MIN_REUSABLE_ORDER_REMAINING_MS,
   PAYMENT_POLL_BACKOFF_MS,
   UPSTREAM_STATUS_COOLDOWN_MS,
 } from "@/lib/payment-sync";
@@ -215,8 +219,8 @@ describe("payment-gateway callback allowlist & anti-hold helpers", () => {
   });
 });
 
-describe("payment-sync zero-spam adaptive backoff & upstream cooldown", () => {
-  it("uses gentle adaptive backoff (15s -> 20s -> 30s -> 45s -> 60s) and never spams at 5s", () => {
+describe("payment-sync million-user scale policy (zero upstream storm, jitter & idempotency)", () => {
+  it("uses gentle adaptive backoff (15s -> 20s -> 30s -> 45s -> 60s) with decorrelated jitter to avoid Thundering Herd", () => {
     expect(getNextPaymentPollDelayMs(0)).toBe(15_000);
     expect(getNextPaymentPollDelayMs(1)).toBe(20_000);
     expect(getNextPaymentPollDelayMs(2)).toBe(30_000);
@@ -225,7 +229,14 @@ describe("payment-sync zero-spam adaptive backoff & upstream cooldown", () => {
     expect(getNextPaymentPollDelayMs(99)).toBe(60_000);
     expect(getNextPaymentPollDelayMs(-5)).toBe(PAYMENT_POLL_BACKOFF_MS[0]);
 
-    // Simulate a full 15-minute (900s) active checkout window: should fire <= 20 checks (vs 180 at 5s!)
+    // ±20% decorrelated jitter spreads simultaneous buyers smoothly without dropping below 12s
+    expect(getJitteredPaymentPollDelayMs(0, 0)).toBe(12_000);
+    expect(getJitteredPaymentPollDelayMs(0, 0.5)).toBe(15_000);
+    expect(getJitteredPaymentPollDelayMs(0, 1)).toBe(18_000);
+    expect(getJitteredPaymentPollDelayMs(4, 0)).toBe(48_000);
+    expect(getJitteredPaymentPollDelayMs(4, 1)).toBe(72_000);
+
+    // Simulate a full 15-minute (900s) active checkout window: should fire <= 18 DB-only checks (vs 180 at 5s!)
     let elapsedMs = 0;
     let checks = 0;
     while (elapsedMs < 15 * 60 * 1000) {
@@ -237,48 +248,152 @@ describe("payment-sync zero-spam adaptive backoff & upstream cooldown", () => {
     expect(checks).toBeLessThanOrEqual(18);
   });
 
-  it("enforces server-side upstream cooldown (15s passive, 3s manual force)", () => {
+  it("blocks ALL passive upstream gateway calls (0 upstream storm at 1M users) and enforces distributed cooldowns for manual/reconcile", () => {
     const now = 1_700_000_000_000;
 
-    // First-ever check always allowed
+    // Million-user invariant: passive mode NEVER calls neriahpro.com / Midtrans even when lastCheckedAtMs is null!
     expect(
-      evaluateUpstreamStatusCooldown({ force: false, lastCheckedAtMs: null, nowMs: now })
-    ).toEqual({ shouldQuery: true, retryAfterMs: 0 });
+      evaluateUpstreamStatusCooldown({ mode: "passive", lastCheckedAtMs: null, nowMs: now })
+    ).toEqual({ shouldQuery: false, retryAfterMs: 0, reason: "passive_db_only" });
 
-    // Passive poll 5s after last check is blocked by 15s cooldown (served from local DB in O(1))
-    const passiveBlocked = evaluateUpstreamStatusCooldown({
-      force: false,
-      lastCheckedAtMs: now - 5_000,
-      nowMs: now,
-    });
-    expect(passiveBlocked.shouldQuery).toBe(false);
-    expect(passiveBlocked.retryAfterMs).toBe(UPSTREAM_STATUS_COOLDOWN_MS - 5_000);
-
-    // Passive poll at >= 15s is allowed
+    // Manual button ("Saya Sudah Bayar") is allowed on first check
     expect(
-      evaluateUpstreamStatusCooldown({
-        force: false,
-        lastCheckedAtMs: now - UPSTREAM_STATUS_COOLDOWN_MS,
-        nowMs: now,
-      })
-    ).toEqual({ shouldQuery: true, retryAfterMs: 0 });
+      evaluateUpstreamStatusCooldown({ mode: "manual", lastCheckedAtMs: null, nowMs: now })
+    ).toEqual({ shouldQuery: true, retryAfterMs: 0, reason: "allowed" });
 
-    // Manual button ("Saya Sudah Bayar") bypasses 15s passive cooldown after 3s anti-spam floor
-    expect(
-      evaluateUpstreamStatusCooldown({
-        force: true,
-        lastCheckedAtMs: now - 5_000,
-        nowMs: now,
-      })
-    ).toEqual({ shouldQuery: true, retryAfterMs: 0 });
-
-    // Rapid manual spam (< 3s) is still guarded
+    // Rapid manual spam (< 5s) is guarded across serverless instances via DB-persisted cooldown
     const manualBlocked = evaluateUpstreamStatusCooldown({
-      force: true,
-      lastCheckedAtMs: now - 1_000,
+      mode: "manual",
+      lastCheckedAtMs: now - 2_000,
       nowMs: now,
     });
     expect(manualBlocked.shouldQuery).toBe(false);
-    expect(manualBlocked.retryAfterMs).toBe(MANUAL_FORCE_COOLDOWN_MS - 1_000);
+    expect(manualBlocked.reason).toBe("cooldown");
+    expect(manualBlocked.retryAfterMs).toBe(MANUAL_FORCE_COOLDOWN_MS - 2_000);
+
+    // Manual button after >= 5s is allowed
+    expect(
+      evaluateUpstreamStatusCooldown({
+        mode: "manual",
+        lastCheckedAtMs: now - MANUAL_FORCE_COOLDOWN_MS,
+        nowMs: now,
+      })
+    ).toEqual({ shouldQuery: true, retryAfterMs: 0, reason: "allowed" });
+
+    // End-of-window expiry reconcile obeys 15s cooldown
+    const reconcileBlocked = evaluateUpstreamStatusCooldown({
+      mode: "expiry_reconcile",
+      lastCheckedAtMs: now - 5_000,
+      nowMs: now,
+    });
+    expect(reconcileBlocked.shouldQuery).toBe(false);
+    expect(reconcileBlocked.retryAfterMs).toBe(UPSTREAM_STATUS_COOLDOWN_MS - 5_000);
+
+    expect(
+      evaluateUpstreamStatusCooldown({
+        mode: "expiry_reconcile",
+        lastCheckedAtMs: now - UPSTREAM_STATUS_COOLDOWN_MS,
+        nowMs: now,
+      })
+    ).toEqual({ shouldQuery: true, retryAfterMs: 0, reason: "allowed" });
+
+    expect(getPaymentBroadcastChannelName(" NPRO-SCH-ABC123 ")).toBe("payment-order:NPRO-SCH-ABC123");
+  });
+
+  it("idempotently reuses active pending orders (>= 3m remaining) to stop duplicate checkout storms", () => {
+    const now = Date.UTC(2026, 11, 4, 8, 0, 0);
+    const activeOrder = {
+      status: "pending",
+      plan_tier: "pro",
+      billing_cycle: "annual",
+      amount_idr: 1190000,
+      expires_at: new Date(now + MIN_REUSABLE_ORDER_REMAINING_MS + 60_000).toISOString(),
+      checkout_url: "https://app.midtrans.com/snap/v4/redirection/abc",
+      qris_image_url: null,
+      qris_string: null,
+    };
+
+    expect(
+      isReusablePendingOrder({
+        order: activeOrder,
+        planTier: "pro",
+        billingCycle: "annual",
+        amountIdr: 1190000,
+        nowMs: now,
+      })
+    ).toBe(true);
+
+    // Reject if < 3 min remaining, different tier/amount, or no payable artifact
+    expect(
+      isReusablePendingOrder({
+        order: { ...activeOrder, expires_at: new Date(now + 60_000).toISOString() },
+        planTier: "pro",
+        billingCycle: "annual",
+        amountIdr: 1190000,
+        nowMs: now,
+      })
+    ).toBe(false);
+
+    expect(
+      isReusablePendingOrder({
+        order: activeOrder,
+        planTier: "basic",
+        billingCycle: "annual",
+        amountIdr: 1190000,
+        nowMs: now,
+      })
+    ).toBe(false);
+
+    expect(
+      isReusablePendingOrder({
+        order: { ...activeOrder, checkout_url: null },
+        planTier: "pro",
+        billingCycle: "annual",
+        amountIdr: 1190000,
+        nowMs: now,
+      })
+    ).toBe(false);
+  });
+
+  it("sends return_url, finish_url, and Midtrans callbacks.finish to Neriah Pro Proxy", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          transaction_id: "tx-return-check",
+          checkout_url: "https://app.midtrans.com/snap/v4/redirection/tx-return-check",
+          expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const returnUrl = "https://schedulex-seven.vercel.app/id/payment/return?order_code=NPRO-SCH-RET01";
+    await chargeQrisViaGateway({
+      cfg: {
+        ...DEFAULT_PAYMENT_GATEWAY_CONFIG,
+        mode: "neriahpro_proxy",
+        neriahproApiKey: "test-api-key",
+        neriahproWebhookSecret: "test-secret",
+      },
+      orderCode: "NPRO-SCH-RET01",
+      amountIdr: 470000,
+      planTier: "basic",
+      billingCycle: "annual",
+      customerEmail: "buyer@example.com",
+      customerName: "Buyer",
+      callbackUrl: "https://schedulex-seven.vercel.app/api/webhooks/neriahpro-midtrans",
+      returnUrl,
+    });
+
+    const sentInit = fetchSpy.mock.calls[0]?.[1];
+    const sentBody = JSON.parse(String(sentInit?.body || "{}")) as {
+      return_url?: string;
+      finish_url?: string;
+      callbacks?: { finish?: string };
+    };
+    expect(sentBody.return_url).toBe(returnUrl);
+    expect(sentBody.finish_url).toBe(returnUrl);
+    expect(sentBody.callbacks?.finish).toBe(returnUrl);
   });
 });

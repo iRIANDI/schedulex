@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import {
+  broadcastOrderStatusUpdate,
   loadPaymentGatewayConfig,
   settleOrderAndUpgradeUser,
   signHmacSha256,
@@ -95,6 +96,10 @@ export async function POST(request: NextRequest) {
         .update({ status: mappedStatus, updated_at: new Date().toISOString() })
         .eq("order_code", orderCode)
         .eq("status", "pending");
+      await broadcastOrderStatusUpdate({
+        orderCode,
+        status: mappedStatus,
+      });
     }
     return NextResponse.json({ ok: true, status: txStatus, orderCode });
   }

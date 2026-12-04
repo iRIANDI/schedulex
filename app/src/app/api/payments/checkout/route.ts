@@ -10,10 +10,13 @@ import {
   loadPaymentGatewayConfig,
   resolvePublicCallbackOrigin,
 } from "@/lib/payment-gateway";
+import { isReusablePendingOrder } from "@/lib/payment-sync";
 
 const CheckoutSchema = z.object({
   planTier: z.enum(["basic", "pro"]),
   billingCycle: z.enum(["monthly", "annual"]).default("monthly"),
+  locale: z.enum(["id", "en"]).default("id"),
+  forceNew: z.boolean().default(false),
 });
 
 function getServiceClient() {
@@ -49,8 +52,58 @@ export async function POST(request: NextRequest) {
   await expireStalePendingOrders(user.id);
 
   const cfg = await loadPaymentGatewayConfig();
-  const { planTier, billingCycle } = parsed.data;
+  const { planTier, billingCycle, locale, forceNew } = parsed.data;
   const amountIdr = computePriceIdr(cfg, planTier, billingCycle);
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  // Million-user idempotency guard: reuse an active pending order (>= 3 min left) for the same
+  // user/plan/cycle/amount instead of creating duplicate Midtrans Snap transactions on double-click/retry.
+  if (!forceNew) {
+    const { data: existingPending } = await db
+      .from("saas_payment_orders")
+      .select(
+        "id, order_code, plan_tier, billing_cycle, amount_idr, merchant_display_name, status, qris_image_url, qris_string, checkout_url, expires_at"
+      )
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .eq("plan_tier", planTier)
+      .eq("billing_cycle", billingCycle)
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (
+      existingPending &&
+      isReusablePendingOrder({
+        order: existingPending,
+        planTier,
+        billingCycle,
+        amountIdr,
+        nowMs,
+      })
+    ) {
+      return NextResponse.json({
+        ok: true,
+        reused: true,
+        orderId: existingPending.id,
+        orderCode: existingPending.order_code,
+        planTier: existingPending.plan_tier,
+        billingCycle: existingPending.billing_cycle,
+        amountIdr: existingPending.amount_idr,
+        merchantDisplayName: existingPending.merchant_display_name || cfg.merchantDisplayName || "Neriah Pro",
+        status: existingPending.status,
+        connected: true,
+        qrisImageUrl: existingPending.qris_image_url,
+        qrisString: existingPending.qris_string,
+        checkoutUrl: existingPending.checkout_url,
+        expiresAt: existingPending.expires_at,
+        serverNowIso: nowIso,
+        warning: null,
+      });
+    }
+  }
+
   const orderId = generateUlid();
   const orderCode = `NPRO-SCH-${orderId.slice(-10)}`;
 
@@ -61,6 +114,7 @@ export async function POST(request: NextRequest) {
     envPublicAppUrl: process.env.NEXT_PUBLIC_APP_URL,
   });
   const callbackUrl = `${appOrigin}/api/webhooks/neriahpro-midtrans`;
+  const returnUrl = `${appOrigin}/${locale}/payment/return?order_code=${encodeURIComponent(orderCode)}`;
 
   const customerName =
     String(
@@ -79,11 +133,11 @@ export async function POST(request: NextRequest) {
     customerEmail: user.email,
     customerName,
     callbackUrl,
+    returnUrl,
   });
 
   // Never create a zombie `pending` order if the gateway failed to issue a payable QRIS/checkout
   const initialStatus = charge.connected ? "pending" : "failed";
-  const nowIso = new Date().toISOString();
   const effectiveCallbackUrl = charge.callbackUrlUsed || callbackUrl;
 
   const { error: insertErr } = await db.from("saas_payment_orders").insert({
@@ -106,7 +160,9 @@ export async function POST(request: NextRequest) {
     expires_at: charge.expiresAt,
     metadata: {
       customerName,
+      locale,
       callbackUrl: effectiveCallbackUrl,
+      returnUrl,
       connected: charge.connected,
       ...(charge.upstreamExpirySkewed ? { upstreamExpirySkewed: true } : {}),
       ...(charge.warning ? { warning: charge.warning } : {}),
