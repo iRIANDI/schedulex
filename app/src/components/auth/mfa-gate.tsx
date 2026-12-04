@@ -33,28 +33,44 @@ export function MfaGate() {
 
   const check = useCallback(async () => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
-    const sb = getClient();
-    const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") {
-      const { data: factors } = await sb.auth.mfa.listFactors();
-      const totp = factors?.totp?.find((f) => f.status === "verified");
-      setFactorId(totp?.id ?? null);
-    } else {
-      setFactorId(null);
+    try {
+      const sb = getClient();
+      const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") {
+        const { data: factors } = await sb.auth.mfa.listFactors();
+        const totp = factors?.totp?.find((f) => f.status === "verified");
+        setFactorId(totp?.id ?? null);
+      } else {
+        setFactorId(null);
+      }
+    } catch {
+      // Ignore transient AbortError / lock teardown during unmount or navigation
     }
   }, []);
 
-  // Re-check whenever the signed-in user changes, and on auth events (sign-in, token refresh, MFA verified)
+  // Re-check whenever the signed-in user changes, and defer checks triggered by auth events
+  // outside the GoTrue onAuthStateChange callback to prevent Navigator Web Lock re-entry deadlocks.
   useEffect(() => {
     if (!user) return;
-    const t = window.setTimeout(() => void check(), 0);
+    let active = true;
+    let deferredTimer: number | null = null;
+    const scheduleCheck = () => {
+      if (!active) return;
+      if (deferredTimer !== null) window.clearTimeout(deferredTimer);
+      deferredTimer = window.setTimeout(() => {
+        if (active) void check();
+      }, 0);
+    };
+
+    scheduleCheck();
     const { data: sub } = getClient().auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "MFA_CHALLENGE_VERIFIED") {
-        void check();
+        scheduleCheck();
       }
     });
     return () => {
-      window.clearTimeout(t);
+      active = false;
+      if (deferredTimer !== null) window.clearTimeout(deferredTimer);
       sub.subscription.unsubscribe();
     };
   }, [user, check]);

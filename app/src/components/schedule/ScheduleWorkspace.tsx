@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
@@ -82,6 +82,8 @@ export function ScheduleWorkspace() {
   const dayStripRef = useRef<HTMLElement>(null);
   const todayTabRef = useRef<HTMLButtonElement>(null);
   const ws = useScheduleWorkspace(boardRef, panelRef);
+  const [mobileHeroOpen, setMobileHeroOpen] = useState(false);
+  const isMobileAccordionOpen = mobileHeroOpen || ws.openPanel !== "none";
 
   const centerTodayTabHorizontally = (behavior: ScrollBehavior = "auto") => {
     const strip = dayStripRef.current;
@@ -154,108 +156,215 @@ export function ScheduleWorkspace() {
         </section>
       )}
 
-      {/* Command Header Surface */}
-      <section className="space-y-3 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-3.5 sm:space-y-4 sm:p-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
-          <div className="min-w-0 space-y-2">
-            {/* Metadata Strip (expandable in All-tools mode) */}
-            <div
-              className={`${
-                ws.mobileToolsOpen ? "flex" : "hidden"
-              } flex-wrap items-center gap-1.5 text-xs sm:gap-2`}
+      {/* Command Header Surface — Sleek Collapsible Accordion on Mobile Portrait, Always Open on Tablet/Desktop */}
+      <section
+        data-command-header
+        className="rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)] p-3 sm:p-5"
+      >
+        {/* Always-Visible Identity & Accordion Trigger Row */}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                ws.canEdit ? ws.setProfileModalOpen(true) : triggerLoginModal()
+              }
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
+              style={{ backgroundColor: ws.profile.avatarColor || "var(--phase-0-accent)" }}
+              title={ws.canEdit ? t("profileModalTitle") : t("guestLoginCta")}
             >
-              {!ws.canEdit ? (
-                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-semibold text-[var(--phase-3-accent)]">
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  {t("guestReadOnlyBadge")}
-                </span>
+              {ws.canEdit ? (
+                (ws.profile.displayName || "S")[0].toUpperCase()
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-2-accent)]">
-                  {ws.bgSyncing ? (
-                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  ) : ws.isOnline ? (
-                    <Wifi className="h-3 w-3" aria-hidden="true" />
-                  ) : (
-                    <WifiOff className="h-3 w-3" aria-hidden="true" />
-                  )}
-                  {ws.isOnline ? t("onlinePwa") : t("offlineIndexedDb")}
-                </span>
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
               )}
-              <span className="rounded-[6px] border border-border bg-secondary px-2.5 py-0.5 font-mono text-[11px] text-foreground">
-                {t("ulidCursorBadge", { count: ws.catalogCount })}
-              </span>
-              <span className="rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-1-accent)]">
-                {t("ageBadge", { age: ws.activeAge, grade: resolvedGrade })}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-3-accent)]">
-                <Sunrise className="h-3 w-3" aria-hidden="true" />
-                {t("sunsetBadge", {
-                  time: minutesToHHMM(ws.sabbathWindow.fridaySunsetMin),
-                  city: ws.profile.cityName,
-                })}
-              </span>
-            </div>
+            </button>
 
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    ws.canEdit ? ws.setProfileModalOpen(true) : triggerLoginModal()
-                  }
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
-                  style={{ backgroundColor: ws.profile.avatarColor || "var(--phase-0-accent)" }}
-                  title={ws.canEdit ? t("profileModalTitle") : t("guestLoginCta")}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h1 className="truncate text-[15px] font-bold tracking-[-0.02em] text-foreground sm:text-xl">
+                  {ws.profile.displayName || t("guestPreviewTitle")}
+                </h1>
+                <span
+                  className={`${
+                    ws.mobileToolsOpen ? "hidden" : "hidden md:inline-flex"
+                  } rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--phase-1-accent)]`}
                 >
-                  {ws.canEdit ? (
-                    (ws.profile.displayName || "S")[0].toUpperCase()
-                  ) : (
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <h1 className="truncate text-base font-bold tracking-[-0.02em] text-foreground sm:text-xl">
-                      {ws.profile.displayName || t("guestPreviewTitle")}
-                    </h1>
-                    <span
-                      className={`${
-                        ws.mobileToolsOpen ? "hidden" : "inline-flex"
-                      } rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--phase-1-accent)]`}
-                    >
-                      {t("ageBadge", { age: ws.activeAge, grade: resolvedGrade })}
-                    </span>
-                  </div>
-                  <p className="line-clamp-1 text-[11px] text-muted-foreground sm:line-clamp-2 sm:text-xs">
-                    {ws.profile.longTermGoal || t("defaultGoalSubtitle")}
-                  </p>
-                </div>
+                  {t("ageBadge", { age: ws.activeAge, grade: resolvedGrade })}
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={ws.toggleTools}
-                aria-expanded={ws.mobileToolsOpen}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                  ws.mobileToolsOpen
-                    ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
-                    : "border-border bg-secondary text-foreground hover:bg-accent"
-                }`}
+              {/* Compact Mobile Collapsed Summary Pills (reclaims ~500px vertical space above the fold) */}
+              {!isMobileAccordionOpen && (
+                <div className="mt-1 flex flex-wrap items-center gap-1 md:hidden">
+                  <span className="rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--phase-1-accent)]">
+                    {resolvedGrade}
+                  </span>
+                  <span className="rounded-[5px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums text-foreground">
+                    {ws.weeklyMetrics.totalActiveHours}
+                    {t("hoursShort")}
+                  </span>
+                  <span className="max-w-[110px] truncate rounded-[5px] bg-secondary/75 px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+                    {ws.presetLabel}
+                  </span>
+                  {ws.conflictsMap.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileHeroOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-[5px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[var(--phase-3-accent)] focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <AlertTriangle className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {ws.conflictsMap.size} {ws.locale === "id" ? "Sabat" : "Sabbath"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <p
+                className={`${
+                  isMobileAccordionOpen ? "block" : "hidden md:block"
+                } mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:line-clamp-2 sm:text-xs`}
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{ws.mobileToolsOpen ? tux("focusMode") : tux("allTools")}</span>
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform duration-200 ${
-                    ws.mobileToolsOpen ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
+                {ws.profile.longTermGoal || t("defaultGoalSubtitle")}
+              </p>
             </div>
           </div>
 
-          {/* Primary Actions */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {/* Mobile Accordion Trigger (< 768px) */}
+          <button
+            type="button"
+            data-mobile-hero-toggle
+            aria-expanded={isMobileAccordionOpen}
+            aria-controls="command-header-accordion-panel"
+            onClick={() => {
+              if (isMobileAccordionOpen && ws.openPanel !== "none") {
+                ws.setOpenPanel("none");
+              }
+              setMobileHeroOpen((v) => !v);
+            }}
+            className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] border px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring md:hidden ${
+              isMobileAccordionOpen
+                ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                : "border-border bg-secondary text-foreground hover:bg-accent"
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {isMobileAccordionOpen
+                ? ws.locale === "id"
+                  ? "Tutup"
+                  : "Close"
+                : ws.locale === "id"
+                  ? "Kontrol"
+                  : "Controls"}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-200 ease-out ${
+                isMobileAccordionOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {/* Desktop & Tablet All-Tools Toggle (>= 768px) */}
+          <button
+            type="button"
+            onClick={ws.toggleTools}
+            aria-expanded={ws.mobileToolsOpen}
+            className={`hidden shrink-0 cursor-pointer items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring md:inline-flex ${
+              ws.mobileToolsOpen
+                ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                : "border-border bg-secondary text-foreground hover:bg-accent"
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{ws.mobileToolsOpen ? tux("focusMode") : tux("allTools")}</span>
+            <ChevronDown
+              className={`h-3 w-3 transition-transform duration-200 ${
+                ws.mobileToolsOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        {/* Collapsible Accordion Body (Smooth Grid-Row Glide on Mobile, Always Open on Tablet/Desktop) */}
+        <div
+          id="command-header-accordion-panel"
+          data-mobile-hero-body
+          data-open={isMobileAccordionOpen ? "true" : "false"}
+          className="mobile-accordion-body"
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="space-y-3 pt-3 sm:space-y-4 md:pt-3.5">
+              {/* Mobile-Only Expanded Sub-Row: Age/Grade Pill + Advanced All-Tools Toggle */}
+              <div className="flex items-center justify-between gap-2 md:hidden">
+                <span className="rounded-[5px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--phase-1-accent)]">
+                  {t("ageBadge", { age: ws.activeAge, grade: resolvedGrade })}
+                </span>
+                <button
+                  type="button"
+                  onClick={ws.toggleTools}
+                  aria-expanded={ws.mobileToolsOpen}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    ws.mobileToolsOpen
+                      ? "border-[var(--phase-0-accent)] bg-[var(--phase-0-tint)] text-[var(--phase-0-accent)]"
+                      : "border-border bg-secondary text-foreground hover:bg-accent"
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                  <span>{ws.mobileToolsOpen ? tux("focusMode") : tux("allTools")}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform duration-200 ${
+                      ws.mobileToolsOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              {/* Metadata Strip (expandable in All-tools mode) */}
+              <div
+                className={`${
+                  ws.mobileToolsOpen ? "flex" : "hidden"
+                } flex-wrap items-center gap-1.5 text-xs sm:gap-2`}
+              >
+                {!ws.canEdit ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-semibold text-[var(--phase-3-accent)]">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    {t("guestReadOnlyBadge")}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--phase-2-border)] bg-[var(--phase-2-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-2-accent)]">
+                    {ws.bgSyncing ? (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : ws.isOnline ? (
+                      <Wifi className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <WifiOff className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {ws.isOnline ? t("onlinePwa") : t("offlineIndexedDb")}
+                  </span>
+                )}
+                <span className="rounded-[6px] border border-border bg-secondary px-2.5 py-0.5 font-mono text-[11px] text-foreground">
+                  {t("ulidCursorBadge", { count: ws.catalogCount })}
+                </span>
+                <span className="rounded-[6px] border border-[var(--phase-1-border)] bg-[var(--phase-1-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-1-accent)]">
+                  {t("ageBadge", { age: ws.activeAge, grade: resolvedGrade })}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--phase-3-border)] bg-[var(--phase-3-tint)] px-2.5 py-0.5 font-medium text-[var(--phase-3-accent)]">
+                  <Sunrise className="h-3 w-3" aria-hidden="true" />
+                  {t("sunsetBadge", {
+                    time: minutesToHHMM(ws.sabbathWindow.fridaySunsetMin),
+                    city: ws.profile.cityName,
+                  })}
+                </span>
+              </div>
+
+              {/* Primary Actions */}
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {ws.canEdit ? (
               <>
                 <div className="grid grid-cols-2 gap-2 sm:contents">
@@ -391,12 +500,11 @@ export function ScheduleWorkspace() {
                 </ActionButton>
               </div>
             )}
-          </div>
-        </div>
+              </div>
 
-        {/* Dynamic Age Simulation & Mode Bar */}
-        <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 lg:grid-cols-12 lg:items-center">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:col-span-5 lg:flex-wrap">
+              {/* Dynamic Age Simulation & Mode Bar */}
+              <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 lg:grid-cols-12 lg:items-center">
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:col-span-5 lg:flex-wrap">
             {(["normal", "exam", "holiday"] as const).map((m) => (
               <ActionButton
                 key={m}
@@ -626,6 +734,9 @@ export function ScheduleWorkspace() {
             )}
           </div>
         )}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Today's Path Focus Strip */}

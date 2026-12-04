@@ -63,6 +63,21 @@ function applyLocalData(data: Record<string, string>) {
 
 let uploadTimer: ReturnType<typeof setTimeout> | null = null;
 let isUploading = false;
+let inFlightDownload: { userId: string; promise: Promise<boolean> } | null = null;
+
+function isTransientAbortError(err: unknown): boolean {
+  if (!err) return false;
+  if (err instanceof Error) {
+    return (
+      err.name === "AbortError" ||
+      /Lock broken by another request|AbortError/i.test(err.message)
+    );
+  }
+  if (typeof err === "object" && "message" in err) {
+    return /Lock broken by another request|AbortError/i.test(String((err as { message?: unknown }).message ?? ""));
+  }
+  return false;
+}
 
 export async function uploadToCloud(userId: string) {
   if (isUploading) return;
@@ -82,11 +97,13 @@ export async function uploadToCloud(userId: string) {
       { onConflict: "user_id" }
     );
 
-    if (error) {
+    if (error && !isTransientAbortError(error)) {
       console.error("[Sync] Upload failed:", error.message);
     }
   } catch (err) {
-    console.error("[Sync] Upload error:", err);
+    if (!isTransientAbortError(err)) {
+      console.error("[Sync] Upload error:", err);
+    }
   } finally {
     isUploading = false;
   }
@@ -103,34 +120,52 @@ export function scheduleUpload(userId: string) {
 // ============================================================
 
 export async function downloadFromCloud(userId: string): Promise<boolean> {
-  try {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("user_sync_data")
-      .select("data, updated_at")
-      .eq("user_id", userId)
-      .single();
+  // Single-flight deduplication so concurrent initializers never race PostgREST/Auth locks
+  if (inFlightDownload && inFlightDownload.userId === userId) {
+    return inFlightDownload.promise;
+  }
 
-    if (error) {
-      if (error.code === "PGRST116") {
-        // No cloud data yet — first time user, upload current local data
-        await uploadToCloud(userId);
+  const run = (async () => {
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("user_sync_data")
+        .select("data, updated_at")
+        .eq("user_id", userId)
+        .single();
+
+      if (error) {
+        if (error.code === "PGRST116") {
+          // No cloud data yet — first time user, upload current local data
+          await uploadToCloud(userId);
+          return false;
+        }
+        if (!isTransientAbortError(error)) {
+          console.error("[Sync] Download failed:", error.message);
+        }
         return false;
       }
-      console.error("[Sync] Download failed:", error.message);
+
+      if (data?.data) {
+        applyLocalData(data.data as Record<string, string>);
+        return true;
+      }
+
       return false;
+    } catch (err) {
+      if (!isTransientAbortError(err)) {
+        console.error("[Sync] Download error:", err);
+      }
+      return false;
+    } finally {
+      if (inFlightDownload?.userId === userId) {
+        inFlightDownload = null;
+      }
     }
+  })();
 
-    if (data?.data) {
-      applyLocalData(data.data as Record<string, string>);
-      return true;
-    }
-
-    return false;
-  } catch (err) {
-    console.error("[Sync] Download error:", err);
-    return false;
-  }
+  inFlightDownload = { userId, promise: run };
+  return run;
 }
 
 // ============================================================

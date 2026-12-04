@@ -855,3 +855,45 @@ html[data-motion="calm"] .route-loader-sweep {
   width: 100%;
   opacity: 0.45;
 }
+
+/* ── Mobile Portrait Collapsible Command Accordion (GPU-friendly grid-row glide; always open on md+) ── */
+.mobile-accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out,
+    visibility 240ms;
+}
+.mobile-accordion-body[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+@media (min-width: 768px) {
+  .mobile-accordion-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-accordion-body {
+    transition: none !important;
+  }
+}
+html[data-motion="calm"] .mobile-accordion-body {
+  transition: none;
+}
+
+/* Clean touch-scroll horizontal strips without ugly desktop/mobile scrollbar chrome */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

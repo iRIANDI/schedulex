@@ -209,9 +209,29 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
   test("Mobile activates Today (Hari H) by default and Tablet renders 2-column studio grid", async ({
     page,
   }) => {
-    // 1. Mobile (390x844): Today tab active by default + Jump to Today button after switching
+    // 1. Mobile (390x844): Compact collapsed command accordion + Today tab active by default
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/id", { waitUntil: "networkidle" });
+
+    // Mobile portrait command header starts compactly collapsed as an accordion
+    const mobileAccordionToggle = page.locator("[data-mobile-hero-toggle]");
+    const mobileAccordionBody = page.locator("[data-mobile-hero-body]");
+    const commandHeader = page.locator("[data-command-header]");
+    await expect(mobileAccordionToggle).toBeVisible();
+    await expect(mobileAccordionToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(mobileAccordionBody).toHaveAttribute("data-open", "false");
+    const collapsedHeight = await commandHeader.evaluate((el) => el.getBoundingClientRect().height);
+    expect(collapsedHeight).toBeLessThan(120);
+
+    // Expanding accordion reveals controls cleanly, and collapsing closes back
+    await mobileAccordionToggle.click();
+    await expect(mobileAccordionToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(mobileAccordionBody).toHaveAttribute("data-open", "true");
+    await page.waitForTimeout(280);
+    const expandedHeight = await commandHeader.evaluate((el) => el.getBoundingClientRect().height);
+    expect(expandedHeight).toBeGreaterThan(collapsedHeight + 120);
+    await mobileAccordionToggle.click();
+    await expect(mobileAccordionToggle).toHaveAttribute("aria-expanded", "false");
 
     const todayTab = page.locator('[data-day-tab][data-today="true"]');
     await expect(todayTab).toHaveCount(1);

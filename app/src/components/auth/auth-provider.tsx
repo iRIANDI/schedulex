@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   downloadFromCloud,
@@ -69,6 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
   const [serverIsAdmin, setServerIsAdmin] = useState(false);
+  const syncedUserIdRef = useRef<string | null>(null);
 
   const fetchPlanInfo = useCallback(async (userId: string, userEmail: string) => {
     try {
@@ -174,55 +175,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    let active = true;
     const supabase = createClient();
 
-    // Get initial session with timeout protection
-    const timeout = setTimeout(() => setLoading(false), 5000);
+    // Safety fallback so initial paint never blocks indefinitely if auth storage stalls
+    const timeout = setTimeout(() => {
+      if (active) setLoading(false);
+    }, 4000);
 
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        clearTimeout(timeout);
-        setSession(session);
-        setUser(session?.user ?? null);
-        // Unblock page paint IMMEDIATELY (~2ms local session read) — never stall UI behind cloud sync!
-        setLoading(false);
-
-        // Run cloud sync & plan checks asynchronously in background
-        if (session?.user) {
-          void downloadFromCloud(session.user.id).catch(() => {});
-          startSync(session.user.id);
-          void fetchPlanInfo(session.user.id, session.user.email || "");
-        }
-      })
-      .catch(() => {
-        clearTimeout(timeout);
-        setLoading(false);
-      });
-
-    // Listen for auth state changes
+    // IMPORTANT: Keep onAuthStateChange strictly SYNCHRONOUS!
+    // Calling async Supabase queries (downloadFromCloud / fetchPlanInfo / getSession) inside
+    // onAuthStateChange re-enters GoTrue's Navigator Web Lock (`lock:sb-*-auth-token`),
+    // causing a 5000ms deadlock and `AbortError: Lock broken by another request with the 'steal' option`.
+    // INITIAL_SESSION fires automatically on subscribe, avoiding a duplicate concurrent getSession() call.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      clearTimeout(timeout);
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+      setLoading(false);
 
-      if (event === "SIGNED_IN" && session?.user) {
-        // Download cloud data and start syncing
-        await downloadFromCloud(session.user.id);
-        startSync(session.user.id);
-        fetchPlanInfo(session.user.id, session.user.email || "");
-      } else if (event === "SIGNED_OUT") {
+      if (event === "SIGNED_OUT") {
+        syncedUserIdRef.current = null;
         setPlanInfo(null);
         setServerIsAdmin(false);
         stopSync();
       }
-
-      setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
-  }, [fetchPlanInfo]);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Run cloud sync & plan checks in a separate effect AFTER GoTrue releases its auth lock.
+  useEffect(() => {
+    if (!user?.id) {
+      syncedUserIdRef.current = null;
+      return;
+    }
+
+    const userId = user.id;
+    const userEmail = user.email || "";
+
+    // Defer by a macrotask so any concurrent auth initialization lock has fully released
+    const timer = window.setTimeout(() => {
+      if (syncedUserIdRef.current !== userId) {
+        syncedUserIdRef.current = userId;
+        void downloadFromCloud(userId).catch(() => {});
+        startSync(userId);
+      }
+      void fetchPlanInfo(userId, userEmail);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [user?.id, user?.email, fetchPlanInfo]);
 
   // Periodically refresh plan info (catches webhook updates after payment)
   // Also refresh when tab becomes visible (user returns from payment page)
