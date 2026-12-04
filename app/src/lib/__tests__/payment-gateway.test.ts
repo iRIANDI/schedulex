@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   CANONICAL_PRODUCTION_ORIGIN,
   clampOrderExpiryIso,
+  formatUpstreamGatewayError,
+  isRetryableGatewayStatus,
   resolvePublicCallbackOrigin,
 } from "@/lib/payment-gateway";
 
@@ -49,5 +51,76 @@ describe("payment-gateway callback allowlist & anti-hold helpers", () => {
     const tenSecLater = new Date(now + 10 * 1000).toISOString();
     const clampedMinMs = Date.parse(clampOrderExpiryIso(tenSecLater, now));
     expect(clampedMinMs - now).toBe(2 * 60 * 1000);
+  });
+
+  it("never leaks raw Cloudflare HTML 502 markup into user-facing checkout warnings", () => {
+    const rawHtml502 = `<!DOCTYPE html>
+<!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
+<html><head><title>neriahpro.com | 502: Bad gateway</title></head><body><h1>Bad gateway</h1></body></html>`;
+
+    const formatted = formatUpstreamGatewayError({
+      status: 502,
+      rawBody: rawHtml502,
+      contentType: "text/html; charset=UTF-8",
+      cfRay: "a6468c8dbab8ce16-SIN",
+    });
+
+    expect(formatted).not.toMatch(/<!DOCTYPE|<html|<body|ie6 oldie/i);
+    expect(formatted).toContain("HTTP 502");
+    expect(formatted).toContain("neriahpro.com");
+    expect(formatted).toContain("CF-Ray: a6468c8dbab8ce16-SIN");
+  });
+
+  it("formats Cloudflare RFC 9457 origin_bad_gateway JSON and Laravel 422/401 errors cleanly", () => {
+    const cfJson = JSON.stringify({
+      type: "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502/",
+      title: "Error 502: Bad gateway",
+      status: 502,
+      detail: "The origin web server returned an invalid or incomplete response to Cloudflare.",
+      instance: "a6468c8dbab8ce16",
+      error_name: "origin_bad_gateway",
+    });
+    const out502 = formatUpstreamGatewayError({
+      status: 502,
+      rawBody: cfJson,
+      contentType: "application/json; charset=utf-8",
+      cfRay: "a6468c8dbab8ce16-SIN",
+    });
+    expect(out502).toContain("HTTP 502");
+    expect(out502).toContain("Coolify");
+    expect(out502).toContain("a6468c8dbab8ce16-SIN");
+
+    const out422 = formatUpstreamGatewayError({
+      status: 422,
+      rawBody: JSON.stringify({
+        ok: false,
+        error: "Validation failed",
+        errors: { callback_url: ["Callback URL host is not in the allowlist"] },
+      }),
+      contentType: "application/json",
+      callbackUrl: "https://schedulex-seven.vercel.app/api/webhooks/neriahpro-midtrans",
+    });
+    expect(out422).toContain("HTTP 422");
+    expect(out422).toContain("SCHEDULEX_ALLOWED_CALLBACK_HOSTS");
+    expect(out422).toContain("schedulex-seven.vercel.app");
+
+    const out401 = formatUpstreamGatewayError({
+      status: 401,
+      rawBody: JSON.stringify({ ok: false, error: "Unauthorized proxy token" }),
+      contentType: "application/json",
+    });
+    expect(out401).toContain("HTTP 401");
+    expect(out401).toContain("API Key");
+  });
+
+  it("identifies retryable transient gateway 5xx statuses without retrying 4xx/500", () => {
+    expect(isRetryableGatewayStatus(502)).toBe(true);
+    expect(isRetryableGatewayStatus(503)).toBe(true);
+    expect(isRetryableGatewayStatus(504)).toBe(true);
+    expect(isRetryableGatewayStatus(522)).toBe(true);
+    expect(isRetryableGatewayStatus(524)).toBe(true);
+    expect(isRetryableGatewayStatus(401)).toBe(false);
+    expect(isRetryableGatewayStatus(422)).toBe(false);
+    expect(isRetryableGatewayStatus(500)).toBe(false);
   });
 });

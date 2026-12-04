@@ -304,6 +304,110 @@ export interface ChargeQrisResult {
 export const CANONICAL_PRODUCTION_ORIGIN = "https://schedulex-seven.vercel.app";
 export const DEFAULT_QRIS_TTL_MS = 15 * 60 * 1000;
 
+const RETRYABLE_GATEWAY_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
+
+export function isRetryableGatewayStatus(status: number): boolean {
+  return RETRYABLE_GATEWAY_STATUSES.has(status);
+}
+
+/**
+ * Sanitizes raw upstream HTTP error responses (especially Cloudflare HTML 502/503/504 pages
+ * or Cloudflare RFC 9457 JSON problem payloads) into a crisp, customer-safe diagnostic string.
+ * Never leaks raw `<!DOCTYPE html>` or IE conditional comments into checkout UI or logs.
+ */
+export function formatUpstreamGatewayError(params: {
+  status: number;
+  rawBody: string;
+  contentType?: string | null;
+  cfRay?: string | null;
+  callbackUrl?: string;
+}): string {
+  const { status, rawBody, contentType, cfRay, callbackUrl } = params;
+  const trimmed = (rawBody || "").trim();
+  const raySuffix = cfRay ? ` [CF-Ray: ${cfRay.trim()}]` : "";
+
+  let callbackHost = "";
+  if (callbackUrl) {
+    try {
+      callbackHost = new URL(callbackUrl).hostname;
+    } catch {
+      callbackHost = callbackUrl;
+    }
+  }
+
+  // 1. Try structured JSON (Laravel validation / Cloudflare Problem JSON)
+  const looksJson =
+    Boolean(contentType && /json/i.test(contentType)) ||
+    (trimmed.startsWith("{") && trimmed.endsWith("}"));
+  if (looksJson && trimmed) {
+    try {
+      const parsed = JSON.parse(trimmed) as {
+        type?: string;
+        error?: string;
+        message?: string;
+        title?: string;
+        detail?: string;
+        error_name?: string;
+        instance?: string;
+        errors?: Record<string, string[] | string>;
+      };
+
+      // Cloudflare JSON 5xx (e.g., error_name: "origin_bad_gateway")
+      if (
+        parsed.error_name === "origin_bad_gateway" ||
+        (status >= 502 && status <= 526 && /cloudflare|origin/i.test(`${parsed.type ?? ""}${parsed.detail ?? ""}`))
+      ) {
+        const ray = cfRay || parsed.instance || "";
+        const rayTag = ray ? ` [CF-Ray: ${ray}]` : "";
+        return `Server proxy pembayaran Neriah Pro merespons HTTP ${status} (Bad Gateway — server origin neriahpro.com gagal membalas Cloudflare setelah validasi). Tidak ada saldo terpotong. Cek log container Coolify neriahpro.com (PHP-FPM / Midtrans charge) atau aktifkan Midtrans Server Key fallback di /admin.${rayTag}`;
+      }
+
+      if (status === 422 && parsed.errors) {
+        const flatErrors = Object.entries(parsed.errors)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`)
+          .join("; ");
+        const allowlistHint =
+          /callback_url|allowlist/i.test(flatErrors) && callbackHost
+            ? ` Host callback yang dikirim adalah "${callbackHost}". Pastikan di Coolify neriahpro.com variabel SCHEDULEX_ALLOWED_CALLBACK_HOSTS berisi "${callbackHost}" lalu Redeploy.`
+            : "";
+        return `Neriah Pro Proxy merespons HTTP 422 (${flatErrors || parsed.error || "Validation failed"}).${allowlistHint}`;
+      }
+
+      if (status === 401 || status === 403) {
+        const msg = parsed.error || parsed.message || "Unauthorized proxy token";
+        return `Autentikasi Proxy Neriah Pro ditolak (HTTP ${status}: ${msg}). Periksa kesesuaian API Key & Webhook Secret di /admin -> SaaS & Pembayaran dengan Coolify neriahpro.com.`;
+      }
+
+      const summary = parsed.detail || parsed.message || parsed.error || parsed.title;
+      if (summary) {
+        return `Neriah Pro Proxy merespons HTTP ${status}: ${String(summary).slice(0, 220)}${raySuffix}`;
+      }
+    } catch {
+      // Fall through to HTML / plain text handling
+    }
+  }
+
+  // 2. Detect HTML error pages (Cloudflare 502/503/504, Nginx, Coolify Traefik) — NEVER leak HTML tags!
+  const looksHtml =
+    Boolean(contentType && /text\/html/i.test(contentType)) ||
+    /^\s*(<!doctype\s+html|<html[\s>]|<!--)/i.test(trimmed);
+  if (looksHtml) {
+    const titleMatch = trimmed.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim().slice(0, 90) : "";
+    if (status >= 502 && status <= 526) {
+      return `Server proxy pembayaran Neriah Pro sedang gangguan upstream (HTTP ${status}${title ? ` — ${title}` : " Bad Gateway"}). Server origin neriahpro.com gagal membalas Cloudflare; tidak ada saldo terpotong. Cek log container Coolify neriahpro.com (PHP-FPM / Midtrans charge) lalu klik Coba Lagi.${raySuffix}`;
+    }
+    return `Server proxy pembayaran Neriah Pro merespons halaman error HTTP ${status}${title ? ` (${title})` : ""}. Silakan coba lagi sebentar lagi.${raySuffix}`;
+  }
+
+  // 3. Plain-text error fallback (strip any stray tags & collapse whitespace)
+  const cleanPlain = trimmed.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 220);
+  if (status >= 502 && status <= 526) {
+    return `Server proxy pembayaran Neriah Pro merespons HTTP ${status} (Bad Gateway)${cleanPlain ? `: ${cleanPlain}` : ""}. Cek log container Coolify neriahpro.com lalu klik Coba Lagi.${raySuffix}`;
+  }
+  return `Neriah Pro Proxy merespons HTTP ${status}${cleanPlain ? `: ${cleanPlain}` : ""}${raySuffix}`;
+}
+
 function normalizePublicHttpsOrigin(raw?: string | null): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -433,6 +537,9 @@ export async function chargeQrisViaGateway(params: {
   const defaultExpiry = new Date(Date.now() + DEFAULT_QRIS_TTL_MS).toISOString();
 
   // Mode 1: Neriah Pro Official Midtrans Production Proxy
+  let proxyFailureWarning: string | null = null;
+  let proxyCallbackUsed = callbackUrl;
+
   if (cfg.mode === "neriahpro_proxy" && cfg.neriahproProxyUrl && cfg.neriahproApiKey) {
     const invokeNeriahProxy = async (targetCallbackUrl: string) => {
       const bodyObj = {
@@ -456,33 +563,43 @@ export async function chargeQrisViaGateway(params: {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
           Authorization: `Bearer ${cfg.neriahproApiKey}`,
           ...(signature ? { "X-NeriahPro-Signature": signature } : {}),
         },
         body: rawBody,
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(15_000),
       });
       return { res, targetCallbackUrl };
     };
 
     try {
       let attempt = await invokeNeriahProxy(callbackUrl);
+      let errBodyText = "";
+
+      // Transient 502/503/504/52x self-healing retry (1 quick retry after 700ms for rolling restarts/blips)
+      if (!attempt.res.ok && isRetryableGatewayStatus(attempt.res.status)) {
+        await attempt.res.text().catch(() => "");
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        attempt = await invokeNeriahProxy(callbackUrl);
+      }
 
       // Self-healing fallback: if a preview/local callback host was rejected by Neriah Pro's SSRF allowlist,
       // automatically retry ONCE with the canonical production webhook URL.
       const canonicalCallback = `${CANONICAL_PRODUCTION_ORIGIN}/api/webhooks/neriahpro-midtrans`;
-      let firstErrText = "";
       if (!attempt.res.ok) {
-        firstErrText = (await attempt.res.text()).slice(0, 260);
+        errBodyText = await attempt.res.text().catch(() => "");
         const isCallbackAllowlistErr =
           attempt.res.status === 422 &&
-          /callback_url|allowlist/i.test(firstErrText) &&
+          /callback_url|allowlist/i.test(errBodyText) &&
           callbackUrl !== canonicalCallback;
         if (isCallbackAllowlistErr) {
           attempt = await invokeNeriahProxy(canonicalCallback);
-          firstErrText = "";
+          errBodyText = "";
         }
       }
+
+      proxyCallbackUsed = attempt.targetCallbackUrl;
 
       if (attempt.res.ok) {
         const json = (await attempt.res.json()) as {
@@ -509,41 +626,45 @@ export async function chargeQrisViaGateway(params: {
         };
       }
 
-      const errText = firstErrText || (await attempt.res.text()).slice(0, 260);
-      let callbackHost = "";
-      try {
-        callbackHost = new URL(attempt.targetCallbackUrl).hostname;
-      } catch {
-        callbackHost = attempt.targetCallbackUrl;
-      }
-      const allowlistHint =
-        attempt.res.status === 422 && /callback_url|allowlist/i.test(errText)
-          ? ` Host callback yang dikirim adalah "${callbackHost}". Pastikan di Coolify neriahpro.com variabel SCHEDULEX_ALLOWED_CALLBACK_HOSTS berisi "${callbackHost}" lalu Redeploy.`
-          : "";
+      const finalBody = errBodyText || (await attempt.res.text().catch(() => ""));
+      proxyFailureWarning = formatUpstreamGatewayError({
+        status: attempt.res.status,
+        rawBody: finalBody,
+        contentType: attempt.res.headers.get("content-type"),
+        cfRay: attempt.res.headers.get("cf-ray"),
+        callbackUrl: attempt.targetCallbackUrl,
+      });
 
-      return {
-        connected: false,
-        proxyProvider: "neriahpro_midtrans",
-        proxyTransactionId: null,
-        qrisImageUrl: null,
-        qrisString: null,
-        checkoutUrl: null,
-        expiresAt: defaultExpiry,
-        callbackUrlUsed: attempt.targetCallbackUrl,
-        warning: `Neriah Pro Proxy merespons HTTP ${attempt.res.status}: ${errText}${allowlistHint}`,
-      };
+      // Only fail over to Midtrans Direct on upstream 5xx outage when a backup Midtrans Server Key exists;
+      // for 4xx config/validation errors, surface the proxy diagnostic directly.
+      if (!(attempt.res.status >= 500 && cfg.midtransServerKey)) {
+        return {
+          connected: false,
+          proxyProvider: "neriahpro_midtrans",
+          proxyTransactionId: null,
+          qrisImageUrl: null,
+          qrisString: null,
+          checkoutUrl: null,
+          expiresAt: defaultExpiry,
+          callbackUrlUsed: attempt.targetCallbackUrl,
+          warning: proxyFailureWarning,
+        };
+      }
     } catch (err) {
-      return {
-        connected: false,
-        proxyProvider: "neriahpro_midtrans",
-        proxyTransactionId: null,
-        qrisImageUrl: null,
-        qrisString: null,
-        checkoutUrl: null,
-        expiresAt: defaultExpiry,
-        callbackUrlUsed: callbackUrl,
-        warning: `Gagal menghubungi Neriah Pro Proxy (${err instanceof Error ? err.message : "network error"}).`,
-      };
+      proxyFailureWarning = `Gagal menghubungi Neriah Pro Proxy (${err instanceof Error ? err.message : "network error"}).`;
+      if (!cfg.midtransServerKey) {
+        return {
+          connected: false,
+          proxyProvider: "neriahpro_midtrans",
+          proxyTransactionId: null,
+          qrisImageUrl: null,
+          qrisString: null,
+          checkoutUrl: null,
+          expiresAt: defaultExpiry,
+          callbackUrlUsed: callbackUrl,
+          warning: proxyFailureWarning,
+        };
+      }
     }
   }
 
@@ -603,9 +724,11 @@ export async function chargeQrisViaGateway(params: {
           qrisImageUrl: qrUrl,
           qrisString: json.qr_string || null,
           checkoutUrl: null,
-          expiresAt: json.expiry_time || defaultExpiry,
+          expiresAt: clampOrderExpiryIso(json.expiry_time),
+          callbackUrlUsed: proxyCallbackUsed,
         };
       }
+      const directErr = json.status_message || `Midtrans HTTP ${res.status}`;
       return {
         connected: false,
         proxyProvider: "midtrans_direct",
@@ -614,9 +737,11 @@ export async function chargeQrisViaGateway(params: {
         qrisString: null,
         checkoutUrl: null,
         expiresAt: defaultExpiry,
-        warning: json.status_message || `Midtrans HTTP ${res.status}`,
+        callbackUrlUsed: proxyCallbackUsed,
+        warning: proxyFailureWarning ? `${proxyFailureWarning} (Fallback Midtrans: ${directErr})` : directErr,
       };
     } catch (err) {
+      const directErr = err instanceof Error ? err.message : "Midtrans error";
       return {
         connected: false,
         proxyProvider: "midtrans_direct",
@@ -625,7 +750,8 @@ export async function chargeQrisViaGateway(params: {
         qrisString: null,
         checkoutUrl: null,
         expiresAt: defaultExpiry,
-        warning: err instanceof Error ? err.message : "Midtrans error",
+        callbackUrlUsed: proxyCallbackUsed,
+        warning: proxyFailureWarning ? `${proxyFailureWarning} (Fallback Midtrans: ${directErr})` : directErr,
       };
     }
   }
@@ -755,37 +881,53 @@ class MidtransProxyController extends Controller
         ]);
 
         // Memakai Midtrans Production Server Key resmi milik neriahpro.com -> QRIS atas nama "Neriah Pro"
-        $serverKey = config('services.midtrans.server_key', env('MIDTRANS_SERVER_KEY'));
+        $serverKey = (string) config('services.midtrans.server_key', env('MIDTRANS_SERVER_KEY', ''));
+        if ($serverKey === '') {
+            return response()->json(['ok' => false, 'error' => 'MIDTRANS_SERVER_KEY belum terkonfigurasi di neriahpro.com'], 503);
+        }
         $isProd = (bool) config('services.midtrans.is_production', env('MIDTRANS_IS_PRODUCTION', true));
         $endpoint = $isProd
             ? 'https://api.midtrans.com/v2/charge'
             : 'https://api.sandbox.midtrans.com/v2/charge';
 
-        $resp = Http::withBasicAuth($serverKey, '')
-            ->withHeaders(['X-Override-Notification' => $data['callback_url']])
-            ->post($endpoint, [
-                'payment_type' => 'qris',
-                'transaction_details' => [
-                    'order_id' => $data['order_code'],
-                    'gross_amount' => $data['gross_amount'],
-                ],
-                'qris' => ['acquirer' => 'gopay'],
-                'customer_details' => [
-                    'first_name' => $data['customer']['name'] ?? 'ScheduleX Member',
-                    'email' => $data['customer']['email'] ?? '',
-                ],
-            ]);
+        try {
+            $resp = Http::timeout(10)
+                ->acceptJson()
+                ->withBasicAuth($serverKey, '')
+                ->withHeaders(['X-Override-Notification' => $data['callback_url']])
+                ->post($endpoint, [
+                    'payment_type' => 'qris',
+                    'transaction_details' => [
+                        'order_id' => $data['order_code'],
+                        'gross_amount' => $data['gross_amount'],
+                    ],
+                    'qris' => ['acquirer' => 'gopay'],
+                    'customer_details' => [
+                        'first_name' => $data['customer']['name'] ?? 'ScheduleX Member',
+                        'email' => $data['customer']['email'] ?? '',
+                    ],
+                ]);
+        } catch (\\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'Upstream Midtrans connection error: ' . $e->getMessage(),
+            ], 502);
+        }
 
         $json = $resp->json() ?? [];
-        $qrUrl = collect($json['actions'] ?? [])->firstWhere('name', 'generate-qr-code')['url'] ?? null;
+        $qrAction = collect($json['actions'] ?? [])->firstWhere('name', 'generate-qr-code');
+        $qrUrl = is_array($qrAction) ? ($qrAction['url'] ?? null) : null;
+        $httpStatus = $resp->status();
+        $safeStatus = ($httpStatus >= 200 && $httpStatus < 600) ? $httpStatus : 502;
 
         return response()->json([
-            'ok' => $resp->successful(),
+            'ok' => $resp->successful() && ($qrUrl !== null || !empty($json['qr_string'])),
             'transaction_id' => $json['transaction_id'] ?? $data['order_code'],
+            'status_message' => $json['status_message'] ?? null,
             'qris_image_url' => $qrUrl,
             'qris_string' => $json['qr_string'] ?? null,
             'expires_at' => $json['expiry_time'] ?? now()->addMinutes(15)->toIso8601String(),
-        ], $resp->status());
+        ], $safeStatus);
     }
 }
 `;
