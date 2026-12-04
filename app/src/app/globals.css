@@ -845,8 +845,9 @@ body {
 }
 
 html[data-motion="calm"] .spotlight-ring,
-html[data-motion="calm"] .today-path-fill {
-  animation: none;
+html[data-motion="calm"] .today-path-fill,
+html[data-motion="calm"] .react-flow__edge.animated path {
+  animation: none !important;
   transition: none;
 }
 html[data-motion="calm"] .route-loader-sweep {

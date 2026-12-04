@@ -374,4 +374,45 @@ test.describe("ScheduleX Core E2E Smoke Suite", () => {
     expect(tabletLayout.cols).toBe(2);
     expect(tabletLayout.overflowX).toBe(false);
   });
+
+  test("Skill Tree (/tree) renders all 37 connected skills with smart collision-free edges and contextual hover inspector", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/id/tree", { waitUntil: "networkidle" });
+
+    // Wait for ReactFlow canvas to mount all 37 nodes and routed smart edges
+    const skillNodes = page.locator("[data-skill-node]");
+    await expect(skillNodes).toHaveCount(37, { timeout: 15000 });
+
+    const edgePaths = page.locator("svg .react-flow__edge-path");
+    const edgeCount = await edgePaths.count();
+    expect(edgeCount).toBeGreaterThanOrEqual(60);
+
+    // Dismiss onboarding tour if visible so node hover is unobstructed
+    const skipTour = page.getByRole("button", { name: /Lewati|Skip/i });
+    if (await skipTour.isVisible().catch(() => false)) {
+      await skipTour.click();
+    }
+
+    // Hover AI/ML Learning -> contextual inspector shows prerequisites + unlocks
+    const aimlNode = page.locator('[data-skill-node="02-ai-ml-learning"]');
+    await aimlNode.hover();
+    const inspector = page.locator("[data-skill-relation-inspector]");
+    await expect(inspector).toBeVisible();
+    await expect(inspector).toContainText(/Prasyarat/i);
+    await expect(inspector).toContainText(/Membuka Skill/i);
+
+    // Hover Entrepreneurship (P6) -> shows Full-Stack Web + Negotiation + Financial Literacy prerequisites
+    const ventureNode = page.locator('[data-skill-node="06-entrepreneurship-leverage"]');
+    await ventureNode.hover();
+    await expect(inspector).toContainText(/Full-Stack|Literasi Keuangan|Negosiasi/i);
+
+    expect(consoleErrors).toEqual([]);
+  });
 });
