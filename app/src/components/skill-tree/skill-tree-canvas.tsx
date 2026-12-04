@@ -41,7 +41,7 @@ const edgeTypes: EdgeTypes = {
   smartSkill: SmartSkillEdge,
 };
 
-const FIT_VIEW_OPTIONS = { padding: 0.14 };
+const FIT_VIEW_OPTIONS = { padding: 0.22 };
 const PRO_OPTIONS = { hideAttribution: true };
 const CANVAS_STYLE = { backgroundColor: "var(--canvas-bg)" };
 const MINIMAP_STYLE = { marginTop: 58, width: 176, height: 112 };
@@ -226,13 +226,16 @@ export function SkillTreeCanvas() {
 
         <PhaseLegend activePhase={activePhase} onSelectPhase={setActivePhase} />
 
-        {/* Contextual Dependency Inspector Pill (non-blocking bottom-center readout on node hover) */}
+        {/* Contextual Dependency Inspector Pill — Phase-aware docking (top when inspecting P4–P6, bottom when inspecting P0–P3) so highlighted cards & lines are NEVER covered! */}
         {hoveredInfo && (
           <div
             data-skill-relation-inspector
+            data-dock={hoveredInfo.skill.phase >= 4 ? "top" : "bottom"}
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute bottom-4 left-1/2 z-20 hidden w-[min(640px,calc(100vw-30rem))] -translate-x-1/2 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]/95 px-4 py-3 shadow-lg backdrop-blur-md lg:block"
+            className={`pointer-events-none absolute left-1/2 z-20 hidden w-[min(620px,calc(100vw-30rem))] -translate-x-1/2 rounded-[12px] border border-[var(--node-border)] bg-[var(--node-surface)]/95 px-4 py-3 shadow-lg backdrop-blur-md lg:block ${
+              hoveredInfo.skill.phase >= 4 ? "top-4" : "bottom-4"
+            }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2">
               <div className="flex min-w-0 items-center gap-2">

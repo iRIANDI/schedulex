@@ -95,12 +95,12 @@ function SkillNodeComponent({ data }: NodeProps) {
       className="group relative flex h-[96px] w-[224px] cursor-pointer flex-col justify-between overflow-hidden rounded-[10px] border px-3 py-2.5 transition-[opacity,border-color,background-color,box-shadow,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring"
       style={{
         backgroundColor: isDirectlyHovered
-          ? phase.tintVar
+          ? "var(--node-surface-hover)"
           : "var(--node-surface)",
         borderColor: isHighlighted ? phase.accentVar : "var(--node-border)",
-        opacity: isDimmed ? 0.22 : 1,
+        opacity: isDimmed ? 0.34 : 1,
         boxShadow: isDirectlyHovered
-          ? `0 0 0 1px ${phase.accentVar}, 0 8px 20px -8px rgba(0, 0, 0, 0.16)`
+          ? `0 0 0 1.5px ${phase.accentVar}, 0 8px 20px -8px rgba(0, 0, 0, 0.18)`
           : isHighlighted && hoveredSlug !== null
             ? "0 4px 12px -6px rgba(0, 0, 0, 0.12)"
             : "none",
