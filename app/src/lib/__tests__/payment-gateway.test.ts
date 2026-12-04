@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CANONICAL_PRODUCTION_ORIGIN,
+  chargeQrisViaGateway,
   clampOrderExpiryIso,
+  DEFAULT_PAYMENT_GATEWAY_CONFIG,
   formatUpstreamGatewayError,
   isRetryableGatewayStatus,
+  isUpstreamExpirySkewed,
   resolvePublicCallbackOrigin,
 } from "@/lib/payment-gateway";
 
@@ -51,6 +54,12 @@ describe("payment-gateway callback allowlist & anti-hold helpers", () => {
     const tenSecLater = new Date(now + 10 * 1000).toISOString();
     const clampedMinMs = Date.parse(clampOrderExpiryIso(tenSecLater, now));
     expect(clampedMinMs - now).toBe(2 * 60 * 1000);
+
+    // Already-past timezone-skewed expiry (e.g. Neriah Pro -8h UTC bug) falls back to full +15m
+    const eightHoursPast = new Date(now - 7.75 * 60 * 60 * 1000).toISOString();
+    expect(isUpstreamExpirySkewed(eightHoursPast, now)).toBe(true);
+    const recoveredMs = Date.parse(clampOrderExpiryIso(eightHoursPast, now));
+    expect(recoveredMs - now).toBe(15 * 60 * 1000);
   });
 
   it("never leaks raw Cloudflare HTML 502 markup into user-facing checkout warnings", () => {
@@ -122,5 +131,79 @@ describe("payment-gateway callback allowlist & anti-hold helpers", () => {
     expect(isRetryableGatewayStatus(401)).toBe(false);
     expect(isRetryableGatewayStatus(422)).toBe(false);
     expect(isRetryableGatewayStatus(500)).toBe(false);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("accepts Midtrans Snap checkout_url from Neriah Pro even when qris_image_url is null and flags skewed past expires_at", async () => {
+    const snapUrl =
+      "https://app.midtrans.com/snap/v4/redirection/9e1962f0-c664-4530-84b3-878a44b234d6";
+    const pastSkewed = new Date(Date.now() - 7.75 * 60 * 60 * 1000).toISOString();
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          transaction_id: "9e1962f0-c664-4530-84b3-878a44b234d6",
+          order_code: "NPRO-SCH-R2VH8VD571",
+          qris_image_url: null,
+          qris_string: null,
+          checkout_url: snapUrl,
+          expires_at: pastSkewed,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const res = await chargeQrisViaGateway({
+      cfg: {
+        ...DEFAULT_PAYMENT_GATEWAY_CONFIG,
+        mode: "neriahpro_proxy",
+        neriahproApiKey: "test-api-key",
+        neriahproWebhookSecret: "test-secret",
+      },
+      orderCode: "NPRO-SCH-R2VH8VD571",
+      amountIdr: 470000,
+      planTier: "basic",
+      billingCycle: "annual",
+      customerEmail: "buyer@example.com",
+      customerName: "Buyer",
+      callbackUrl: "https://schedulex-seven.vercel.app/api/webhooks/neriahpro-midtrans",
+    });
+
+    expect(res.connected).toBe(true);
+    expect(res.checkoutUrl).toBe(snapUrl);
+    expect(res.qrisImageUrl).toBeNull();
+    expect(res.upstreamExpirySkewed).toBe(true);
+    expect(Date.parse(res.expiresAt) - Date.now()).toBeGreaterThan(13 * 60 * 1000);
+  });
+
+  it("fails closed with clear warning if proxy returns HTTP 200 without any QRIS or Snap URL", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true, qris_image_url: null, checkout_url: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    const res = await chargeQrisViaGateway({
+      cfg: {
+        ...DEFAULT_PAYMENT_GATEWAY_CONFIG,
+        mode: "neriahpro_proxy",
+        neriahproApiKey: "test-api-key",
+      },
+      orderCode: "NPRO-SCH-EMPTY00001",
+      amountIdr: 49000,
+      planTier: "basic",
+      billingCycle: "monthly",
+      customerEmail: "buyer@example.com",
+      customerName: "Buyer",
+      callbackUrl: "https://schedulex-seven.vercel.app/api/webhooks/neriahpro-midtrans",
+    });
+
+    expect(res.connected).toBe(false);
+    expect(res.warning).toContain("HTTP 200");
   });
 });

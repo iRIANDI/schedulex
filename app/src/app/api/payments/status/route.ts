@@ -101,25 +101,44 @@ export async function GET(request: NextRequest) {
             });
           }
           if (upstream === "expire" || upstream === "expired" || upstream === "cancel" || upstream === "cancelled" || upstream === "deny") {
-            const mapped =
-              upstream === "expire" || upstream === "expired"
+            const isExpireSignal = upstream === "expire" || upstream === "expired";
+            const meta =
+              order.metadata && typeof order.metadata === "object"
+                ? (order.metadata as Record<string, unknown>)
+                : {};
+            const orderCreatedMs = order.created_at ? Date.parse(String(order.created_at)) : 0;
+            const orderAgeMs =
+              Number.isFinite(orderCreatedMs) && orderCreatedMs > 0 ? nowMs - orderCreatedMs : 0;
+            const localExpMs = order.expires_at ? Date.parse(String(order.expires_at)) : 0;
+            const localStillActive = Number.isFinite(localExpMs) && nowMs < localExpMs;
+
+            // Guard against upstream proxy clock/timezone skew (e.g. Neriah Pro saving expires_at -8h in UTC
+            // and immediately reporting "expired" 1 second after creation while Midtrans Snap is still live!).
+            const ignoreFalseUpstreamExpiry =
+              isExpireSignal &&
+              localStillActive &&
+              (Boolean(meta.upstreamExpirySkewed) || orderAgeMs < 2 * 60 * 1000);
+
+            if (!ignoreFalseUpstreamExpiry) {
+              const mapped = isExpireSignal
                 ? "expired"
                 : upstream === "cancel" || upstream === "cancelled"
                   ? "cancelled"
                   : "failed";
-            await db
-              .from("saas_payment_orders")
-              .update({ status: mapped, updated_at: nowIso })
-              .eq("id", order.id)
-              .eq("status", "pending");
-            return NextResponse.json({
-              ok: true,
-              orderCode,
-              status: mapped,
-              planTier: order.plan_tier,
-              expiresAt: order.expires_at,
-              serverNowIso: nowIso,
-            });
+              await db
+                .from("saas_payment_orders")
+                .update({ status: mapped, updated_at: nowIso })
+                .eq("id", order.id)
+                .eq("status", "pending");
+              return NextResponse.json({
+                ok: true,
+                orderCode,
+                status: mapped,
+                planTier: order.plan_tier,
+                expiresAt: order.expires_at,
+                serverNowIso: nowIso,
+              });
+            }
           }
         }
       } catch {

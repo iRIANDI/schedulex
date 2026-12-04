@@ -297,6 +297,7 @@ export interface ChargeQrisResult {
   qrisString: string | null;
   checkoutUrl: string | null;
   expiresAt: string;
+  upstreamExpirySkewed?: boolean;
   callbackUrlUsed?: string;
   warning?: string;
 }
@@ -460,14 +461,31 @@ export function resolvePublicCallbackOrigin(params: {
 }
 
 /**
+ * Detects whether an upstream `expires_at` timestamp is already in the past,
+ * e.g. when an upstream Laravel server accidentally subtracts a +08:00 timezone offset twice.
+ */
+export function isUpstreamExpirySkewed(
+  rawExpiry?: string | null,
+  nowMs: number = Date.now()
+): boolean {
+  if (!rawExpiry) return false;
+  const parsed = Date.parse(rawExpiry);
+  if (!Number.isFinite(parsed)) return true;
+  return parsed <= nowMs;
+}
+
+/**
  * Clamps gateway expiry timestamps to a safe finite window (2 min .. 30 min)
- * so an unpaid QRIS order can never hold indefinitely.
+ * so an unpaid QRIS/Snap order can never hold indefinitely AND never expires prematurely
+ * when an upstream proxy sends a timezone-skewed past `expires_at`.
  */
 export function clampOrderExpiryIso(rawExpiry?: string | null, nowMs: number = Date.now()): string {
   const fallbackMs = nowMs + DEFAULT_QRIS_TTL_MS;
   if (!rawExpiry) return new Date(fallbackMs).toISOString();
   const parsed = Date.parse(rawExpiry);
-  if (!Number.isFinite(parsed)) return new Date(fallbackMs).toISOString();
+  if (!Number.isFinite(parsed) || parsed <= nowMs) {
+    return new Date(fallbackMs).toISOString();
+  }
   const minMs = nowMs + 2 * 60 * 1000;
   const maxMs = nowMs + 30 * 60 * 1000;
   return new Date(Math.max(minMs, Math.min(maxMs, parsed))).toISOString();
@@ -603,7 +621,13 @@ export async function chargeQrisViaGateway(params: {
 
       if (attempt.res.ok) {
         const json = (await attempt.res.json()) as {
+          ok?: boolean;
+          error?: string;
+          message?: string;
+          status_message?: string;
           transaction_id?: string;
+          snap_token?: string;
+          token?: string;
           qris_image_url?: string;
           qris_url?: string;
           qr_string?: string;
@@ -612,16 +636,62 @@ export async function chargeQrisViaGateway(params: {
           redirect_url?: string;
           expires_at?: string;
           actions?: Array<{ name?: string; url?: string }>;
+          data?: {
+            transaction_id?: string;
+            snap_token?: string;
+            token?: string;
+            qris_image_url?: string;
+            qris_url?: string;
+            qr_string?: string;
+            qris_string?: string;
+            checkout_url?: string;
+            redirect_url?: string;
+            expires_at?: string;
+            actions?: Array<{ name?: string; url?: string }>;
+          };
         };
-        const qrAction = json.actions?.find((a) => a.name === "generate-qr-code")?.url;
+
+        const payload = json.data && typeof json.data === "object" ? { ...json, ...json.data } : json;
+        const qrAction = payload.actions?.find((a) => a.name === "generate-qr-code")?.url;
+        const snapToken = payload.snap_token || payload.token || null;
+        const qrisImageUrl = payload.qris_image_url || payload.qris_url || qrAction || null;
+        const qrisString = payload.qris_string || payload.qr_string || null;
+        const checkoutUrl =
+          payload.checkout_url ||
+          payload.redirect_url ||
+          (snapToken
+            ? `${cfg.midtransIsProduction ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com"}/snap/v4/redirection/${encodeURIComponent(snapToken)}`
+            : null);
+
+        const hasPayableArtifact = Boolean(qrisImageUrl || qrisString || checkoutUrl);
+        if (json.ok === false || !hasPayableArtifact) {
+          return {
+            connected: false,
+            proxyProvider: "neriahpro_midtrans",
+            proxyTransactionId: null,
+            qrisImageUrl: null,
+            qrisString: null,
+            checkoutUrl: null,
+            expiresAt: defaultExpiry,
+            callbackUrlUsed: attempt.targetCallbackUrl,
+            warning:
+              json.error ||
+              json.status_message ||
+              json.message ||
+              "Proxy Neriah Pro merespons HTTP 200 namun belum menyertakan tautan Midtrans Snap maupun kode QRIS.",
+          };
+        }
+
+        const nowMs = Date.now();
         return {
           connected: true,
           proxyProvider: "neriahpro_midtrans",
-          proxyTransactionId: json.transaction_id || orderCode,
-          qrisImageUrl: json.qris_image_url || json.qris_url || qrAction || null,
-          qrisString: json.qris_string || json.qr_string || null,
-          checkoutUrl: json.checkout_url || json.redirect_url || null,
-          expiresAt: clampOrderExpiryIso(json.expires_at),
+          proxyTransactionId: payload.transaction_id || snapToken || orderCode,
+          qrisImageUrl,
+          qrisString,
+          checkoutUrl,
+          expiresAt: clampOrderExpiryIso(payload.expires_at, nowMs),
+          upstreamExpirySkewed: isUpstreamExpirySkewed(payload.expires_at, nowMs),
           callbackUrlUsed: attempt.targetCallbackUrl,
         };
       }

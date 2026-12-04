@@ -108,6 +108,7 @@ export async function POST(request: NextRequest) {
       customerName,
       callbackUrl: effectiveCallbackUrl,
       connected: charge.connected,
+      ...(charge.upstreamExpirySkewed ? { upstreamExpirySkewed: true } : {}),
       ...(charge.warning ? { warning: charge.warning } : {}),
     },
     created_at: nowIso,
